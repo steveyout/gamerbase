@@ -1,37 +1,37 @@
-import Link from 'next/link'
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import Typography from '@mui/material/Typography'
-import Grid from '@mui/material/Grid'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import CardMedia from '@mui/material/CardMedia'
-import Stack from '@mui/material/Stack'
-import Chip from '@mui/material/Chip'
-import Rating from '@mui/material/Rating'
-import Button from '@mui/material/Button'
-import SpeedIcon from '@mui/icons-material/Speed'
-import { MainLayout } from 'src/layouts/main'
-import { AdSlot } from 'src/components/monetization/ad-slot'
-import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar'
-import { IgdbSearchDrawer } from 'src/components/games/igdb-search-drawer'
-import { BreadcrumbJsonLd } from 'src/components/seo/schema-markup'
+import Link from 'next/link';
+import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Grid';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardMedia from '@mui/material/CardMedia';
+import Stack from '@mui/material/Stack';
+import Chip from '@mui/material/Chip';
+import Rating from '@mui/material/Rating';
+import Button from '@mui/material/Button';
+import SpeedIcon from '@mui/icons-material/Speed';
+import { MainLayout } from 'src/layouts/main';
+import { AdSlot } from 'src/components/monetization/ad-slot';
+import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
+import { IgdbSearchDrawer } from 'src/components/games/igdb-search-drawer';
+import { BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 
-export const revalidate = 3600 // ISR: 1 hour
+export const revalidate = 3600; // ISR: 1 hour
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
 
 async function getGames() {
   try {
     const res = await fetch(`${API_URL}/games?limit=24`, {
       next: { revalidate: 3600 },
-    })
-    if (!res.ok) return []
-    const data = await res.json()
-    return data.data || data
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.data || data;
   } catch (error) {
-    console.error('Failed to load games catalog:', error)
-    return []
+    console.error('Failed to load games catalog:', error);
+    return [];
   }
 }
 
@@ -49,10 +49,10 @@ export const metadata = {
     url: 'https://gamerbase.gg/games',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
-}
+};
 
 export default async function GamesCatalogPage() {
-  const games = await getGames()
+  const games = await getGames();
 
   return (
     <MainLayout>
@@ -101,7 +101,7 @@ export default async function GamesCatalogPage() {
 
         <Grid container spacing={3}>
           {games.map((game: any) => {
-            const numericRating = Number(game.userRating || 0)
+            const numericRating = Number(game.userRating || 0);
 
             return (
               <Grid item xs={12} sm={6} md={4} lg={3} key={game.id}>
@@ -152,27 +152,28 @@ export default async function GamesCatalogPage() {
                     </Stack>
 
                     <Box sx={{ mt: 'auto', pt: 1 }}>
-                      <Button
-                        fullWidth
-                        variant="contained"
-                        size="small"
-                        startIcon={<SpeedIcon />}
-                        component={Link}
-                        href={`/games/${game.slug}`}
-                        sx={{ textTransform: 'none', fontWeight: 700 }}
-                      >
-                        Can I Run It?
-                      </Button>
+                      <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none', display: 'block', width: '100%' }}>
+                        <Button
+                          component="span"
+                          fullWidth
+                          variant="contained"
+                          size="small"
+                          startIcon={<SpeedIcon />}
+                          sx={{ textTransform: 'none', fontWeight: 700 }}
+                        >
+                          Can I Run It?
+                        </Button>
+                      </Link>
                     </Box>
                   </CardContent>
                 </Card>
               </Grid>
-            )
+            );
           })}
         </Grid>
 
         <AdSlot placement="in_content" slotId="games_catalog_bottom" />
       </Container>
     </MainLayout>
-  )
+  );
 }
