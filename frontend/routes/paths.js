@@ -111,8 +111,15 @@ export const paths = {
     games: `${ROOTS.ADMIN}/games`,
     benchmarks: `${ROOTS.ADMIN}/benchmarks`,
     cracks: `${ROOTS.ADMIN}/cracks`,
-    notifications: `${ROOTS.ADMIN}/notifications`,
     users: `${ROOTS.ADMIN}/users`,
+    // Communication
+    notifications: `${ROOTS.ADMIN}/notifications`,
+    emails: `${ROOTS.ADMIN}/emails`,
+    // System & Operations
+    seo: `${ROOTS.ADMIN}/seo`,
+    backup: `${ROOTS.ADMIN}/backup`,
+    auditLogs: `${ROOTS.ADMIN}/audit-logs`,
+    logs: `${ROOTS.ADMIN}/audit-logs`,
   },
   // GAMERBASE USER DASHBOARD (Personal Gaming Rig Intelligence)
   dashboard: {
@@ -134,8 +141,13 @@ export const paths = {
       games: `${ROOTS.ADMIN}/games`,
       benchmarks: `${ROOTS.ADMIN}/benchmarks`,
       cracks: `${ROOTS.ADMIN}/cracks`,
-      notifications: `${ROOTS.ADMIN}/notifications`,
       users: `${ROOTS.ADMIN}/users`,
+      notifications: `${ROOTS.ADMIN}/notifications`,
+      emails: `${ROOTS.ADMIN}/emails`,
+      seo: `${ROOTS.ADMIN}/seo`,
+      backup: `${ROOTS.ADMIN}/backup`,
+      auditLogs: `${ROOTS.ADMIN}/audit-logs`,
+      logs: `${ROOTS.ADMIN}/audit-logs`,
     },
     mail: `${ROOTS.DASHBOARD}/mail`,
     chat: `${ROOTS.DASHBOARD}/chat`,

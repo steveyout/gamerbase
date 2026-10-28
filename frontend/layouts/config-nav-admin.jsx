@@ -7,10 +7,10 @@ import { Iconify } from 'src/components/iconify';
 
 export const adminNavData = [
   /**
-   * Admin Command Center Navigation
+   * Command Center
    */
   {
-    subheader: 'Administration',
+    subheader: 'Command Center',
     items: [
       {
         title: 'Platform Overview',
@@ -22,6 +22,15 @@ export const adminNavData = [
           </Label>
         ),
       },
+    ],
+  },
+
+  /**
+   * Gaming Intelligence & Engine
+   */
+  {
+    subheader: 'Gaming Intelligence',
+    items: [
       {
         title: 'Game Intel & IGDB Sync',
         path: paths.admin.games,
@@ -33,24 +42,75 @@ export const adminNavData = [
         icon: <Iconify icon="solar:speedometer-low-bold-duotone" />,
       },
       {
-        title: 'DRM & Crack Manager',
+        title: 'DRM & Crack Tracker',
         path: paths.admin.cracks,
         icon: <Iconify icon="solar:lock-keyhole-minimalistic-bold-duotone" />,
       },
+    ],
+  },
+
+  /**
+   * User & Access Control
+   */
+  {
+    subheader: 'User Management',
+    items: [
       {
-        title: 'Notification Dispatch',
-        path: paths.admin.notifications,
-        icon: <Iconify icon="solar:plain-bold-duotone" />,
-      },
-      {
-        title: 'User & ACL Roles',
+        title: 'Users & ACL Roles',
         path: paths.admin.users,
         icon: <Iconify icon="solar:users-group-two-rounded-bold-duotone" />,
       },
     ],
   },
+
+  /**
+   * Communication Hub
+   */
   {
-    subheader: 'Navigation',
+    subheader: 'Communication',
+    items: [
+      {
+        title: 'Notification Dispatch',
+        path: paths.admin.notifications,
+        icon: <Iconify icon="solar:bell-bing-bold-duotone" />,
+      },
+      {
+        title: 'Email & Transports',
+        path: paths.admin.emails,
+        icon: <Iconify icon="solar:letter-bold-duotone" />,
+      },
+    ],
+  },
+
+  /**
+   * System & Operations
+   */
+  {
+    subheader: 'System & Operations',
+    items: [
+      {
+        title: 'SEO & Search Index',
+        path: paths.admin.seo,
+        icon: <Iconify icon="solar:globus-bold-duotone" />,
+      },
+      {
+        title: 'Database & Backups',
+        path: paths.admin.backup,
+        icon: <Iconify icon="solar:database-bold-duotone" />,
+      },
+      {
+        title: 'Security & Audit Logs',
+        path: paths.admin.auditLogs,
+        icon: <Iconify icon="solar:shield-check-bold-duotone" />,
+      },
+    ],
+  },
+
+  /**
+   * Quick Shortcuts
+   */
+  {
+    subheader: 'Shortcuts',
     items: [
       {
         title: 'Exit to Gamer Dashboard',

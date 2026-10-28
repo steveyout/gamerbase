@@ -76,7 +76,10 @@ export function DashboardLayout({ sx, children, data }) {
             }}
             slotsDisplay={{
               signIn: false,
+              signUp: false,
               purchase: false,
+              contacts: false,
+              workspaces: false,
               helpLink: false,
             }}
             slots={{
@@ -241,6 +244,7 @@ function useNavColorVars(theme, settings) {
             '--nav-item-caption-color': palette.grey[600],
             // subheader
             '--nav-subheader-color': palette.grey[600],
+            // hover
             '--nav-subheader-hover-color': palette.common.white,
             // item
             '--nav-item-color': palette.grey[500],
