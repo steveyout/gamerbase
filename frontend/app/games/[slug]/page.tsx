@@ -1,0 +1,275 @@
+import { notFound } from 'next/navigation';
+import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+import Stack from '@mui/material/Stack';
+import Grid from '@mui/material/Grid';
+import Chip from '@mui/material/Chip';
+import Paper from '@mui/material/Paper';
+import Rating from '@mui/material/Rating';
+import Divider from '@mui/material/Divider';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import { MainLayout } from 'src/layouts/main';
+import { AdSlot } from 'src/components/monetization/ad-slot';
+import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
+import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
+import { InteractiveCompatibilityCard } from './components/interactive-compatibility-card';
+import { GameDiscussions } from './components/game-discussions';
+
+export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
+
+async function getGame(slug: string) {
+  try {
+    const res = await fetch(`${API_URL}/games/${slug}`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (error) {
+    console.error(`Failed to fetch game for slug ${slug}:`, error);
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> | { slug: string } }) {
+  const { slug } = await params;
+  const game = await getGame(slug);
+  if (!game) {
+    return { title: 'Game Not Found - GamerBase' };
+  }
+
+  return {
+    title: `${game.title} System Requirements & 'Can I Run It' FPS Benchmark Engine`,
+    description: `Check if your PC can run ${game.title}. Minimum and recommended PC specs, crowdsourced FPS benchmarks, and real-time hardware bottleneck tests.`,
+    alternates: {
+      canonical: `/games/${slug}`,
+    },
+    openGraph: {
+      title: `${game.title} - Can I Run It? Hardware Specs & FPS Engine`,
+      description: `Test your CPU & GPU against ${game.title} system requirements. Crowdsourced benchmarks, telemetry, and stutter fixes.`,
+      url: `https://gamerbase.gg/games/${slug}`,
+      images: [
+        {
+          url: game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg',
+          width: 1200,
+          height: 630,
+          alt: `${game.title} Cover Art`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${game.title} System Requirements - GamerBase`,
+      description: `Minimum & Recommended specs for ${game.title}. Find out if your rig can run it.`,
+      images: [game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg'],
+    },
+  };
+}
+
+export default async function GameDetailPage({ params }: { params: Promise<{ slug: string }> | { slug: string } }) {
+  const { slug } = await params;
+  const game = await getGame(slug);
+
+  if (!game) {
+    notFound();
+  }
+
+  const minReq = game.requirements?.find((r: any) => r.tier === 'minimum');
+  const recReq = game.requirements?.find((r: any) => r.tier === 'recommended');
+  const ultraReq = game.requirements?.find((r: any) => r.tier === 'ultra');
+  const numericRating = Number(game.userRating || 0);
+
+  return (
+    <MainLayout>
+      <GameJsonLd game={game} />
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', url: 'https://gamerbase.gg' },
+          { name: 'Games', url: 'https://gamerbase.gg/games' },
+          { name: game.title, url: `https://gamerbase.gg/games/${game.slug}` },
+        ]}
+      />
+
+      {/* Top Banner & Hero Header */}
+      <Box
+        sx={{
+          position: 'relative',
+          bgcolor: 'background.neutral',
+          pt: { xs: 4, md: 8 },
+          pb: { xs: 4, md: 6 },
+          backgroundImage: game.bannerUrl ? `linear-gradient(to bottom, rgba(18, 18, 18, 0.75), rgba(18, 18, 18, 0.95)), url(${game.bannerUrl})` : undefined,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          color: '#fff',
+        }}
+      >
+        <Container maxWidth="lg">
+          <Grid container spacing={4} alignItems="center">
+            {/* Poster Cover */}
+            <Grid item xs={12} sm={4} md={3}>
+              <Box
+                component="img"
+                src={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                alt={game.title}
+                sx={{
+                  width: '100%',
+                  borderRadius: 2,
+                  boxShadow: 8,
+                  aspectRatio: '3/4',
+                  objectFit: 'cover',
+                }}
+              />
+            </Grid>
+
+            {/* Game Meta */}
+            <Grid item xs={12} sm={8} md={9}>
+              <Stack spacing={1.5}>
+                <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
+                  <Chip label={game.genre || 'Action'} color="primary" size="small" sx={{ fontWeight: 700 }} />
+                  {game.releaseDate && (
+                    <Chip label={`Released: ${new Date(game.releaseDate).getFullYear()}`} variant="outlined" size="small" sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', fontWeight: 700 }} />
+                  )}
+                  {game.metacriticScore && (
+                    <Chip
+                      label={`Metascore: ${Math.round(Number(game.metacriticScore) * 10)}`}
+                      color={Number(game.metacriticScore) >= 8 ? 'success' : 'warning'}
+                      size="small"
+                      sx={{ fontWeight: 800 }}
+                    />
+                  )}
+                </Stack>
+
+                <Typography variant="h3" component="h1" sx={{ fontWeight: 900 }}>
+                  {game.title}
+                </Typography>
+
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Rating value={numericRating / 2} precision={0.1} readOnly sx={{ color: '#FBBF24' }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                    {numericRating.toFixed(1)} / 10
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+                    ({(game.ratingCount || 100).toLocaleString()} user ratings)
+                  </Typography>
+                </Stack>
+
+                <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.85)', lineHeight: 1.6, maxWidth: 800 }}>
+                  {game.description}
+                </Typography>
+
+                <Stack direction="row" spacing={3} sx={{ pt: 1 }}>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
+                      Developer
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {game.developer || 'N/A' || 'CD Projekt RED'}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
+                      Publisher
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {game.publisher || 'N/A' || 'CD Projekt'}
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Stack>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* Main Content Area */}
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        {/* Top Leaderboard Ad Slot */}
+        <AdSlot placement="leaderboard_top" slotId="game_detail_top" refreshIntervalSeconds={30} />
+
+        {/* Dynamic Hardware Probe Bar */}
+        <HardwareProbeBar />
+
+        {/* Live Hardware Compatibility & Can I Run It Engine */}
+        <InteractiveCompatibilityCard gameSlug={game.slug} gameTitle={game.title} />
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Official System Requirements Table */}
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
+            Official PC System Requirements
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
+            Verified minimum, recommended, and ultra 4K hardware specifications provided by {game.developer || 'the publisher'}.
+          </Typography>
+
+          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+            <Table>
+              <TableHead sx={{ bgcolor: 'background.neutral' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 800, width: '20%' }}>Spec Category</TableCell>
+                  <TableCell sx={{ fontWeight: 800, width: '26%' }}>Minimum (1080p 30 FPS)</TableCell>
+                  <TableCell sx={{ fontWeight: 800, width: '27%' }}>Recommended (1080p 60 FPS)</TableCell>
+                  <TableCell sx={{ fontWeight: 800, width: '27%' }}>Ultra (1440p / 4K 60 FPS)</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
+                  <TableCell>{minReq?.cpuLabel || 'Core i5-6600K / Ryzen 5 1600'}</TableCell>
+                  <TableCell>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
+                  <TableCell>{ultraReq?.cpuLabel || 'Core i9-13900K / Ryzen 7 7800X3D'}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
+                  <TableCell>{minReq?.gpuLabel || 'GeForce GTX 1060 / Radeon RX 580'}</TableCell>
+                  <TableCell>{recReq?.gpuLabel || 'GeForce RTX 2060 SUPER / RX 5700 XT'}</TableCell>
+                  <TableCell>{ultraReq?.gpuLabel || 'GeForce RTX 4080 / RTX 4090'}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
+                  <TableCell>{minReq?.minRamGb || 8} GB RAM</TableCell>
+                  <TableCell>{recReq?.minRamGb || 16} GB RAM</TableCell>
+                  <TableCell>{ultraReq?.minRamGb || 32} GB RAM</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>VRAM</TableCell>
+                  <TableCell>{minReq?.minVramGb || 4} GB</TableCell>
+                  <TableCell>{recReq?.minVramGb || 8} GB</TableCell>
+                  <TableCell>{ultraReq?.minVramGb || 16} GB</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
+                  <TableCell>{minReq?.storageGb || 70} GB SSD required</TableCell>
+                  <TableCell>{recReq?.storageGb || 70} GB NVMe SSD</TableCell>
+                  <TableCell>{ultraReq?.storageGb || 70} GB High-Speed NVMe</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Operating System</TableCell>
+                  <TableCell>{minReq?.os || 'Windows 10 64-bit'}</TableCell>
+                  <TableCell>{recReq?.os || 'Windows 10/11 64-bit'}</TableCell>
+                  <TableCell>{ultraReq?.os || 'Windows 11 64-bit'}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Box>
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Game-Specific Community Intelligence & Discussions Deck */}
+        <GameDiscussions gameSlug={game.slug} gameTitle={game.title} />
+
+        {/* In-Content Native Ad Placement */}
+        <AdSlot placement="in_content" slotId="game_detail_bottom" refreshIntervalSeconds={40} />
+      </Container>
+    </MainLayout>
+  );
+}

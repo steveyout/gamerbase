@@ -1,0 +1,19 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fav_grad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="60%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="16" fill="#0A0E17" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#fav_grad)" stroke-width="2.5" />
+
+  <!-- Stylized G + Gamepad D-pad icon -->
+  <!-- Outer G arc -->
+  <path d="M46 22 C42 16 34 14 26 16 C16 19 12 28 12 36 C12 46 20 52 32 52 C42 52 48 46 48 38 H32 V30 H48 C49 30 50 31 50 33 C50 48 38 56 28 56 C14 56 6 46 6 32 C6 18 18 10 32 10 C42 10 50 14 54 20 L46 22 Z" fill="url(#fav_grad)" />
+
+  <!-- Glowing Center Node -->
+  <circle cx="32" cy="34" r="3" fill="#00F0FF" />
+</svg>

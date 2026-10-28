@@ -1,0 +1,10 @@
+packages:
+  - 'frontend'
+  - 'backend'
+
+allowBuilds:
+  '@swc/core': true
+  better-sqlite3: true
+  browser-tabs-lock: true
+  msgpackr-extract: true
+  protobufjs: true
