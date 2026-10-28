@@ -10,10 +10,12 @@ export const api = axios.create({
   },
 })
 
-// Attach access token if present in localStorage (client-side)
+// Attach access token if present in localStorage or sessionStorage (client-side)
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('gamerbase_token')
+    const token =
+      localStorage.getItem('gamerbase_token') ||
+      sessionStorage.getItem('jwt_access_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }

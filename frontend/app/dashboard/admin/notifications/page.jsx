@@ -1,8 +1,6 @@
-import { CONFIG } from 'src/config-global';
-import { AdminOverviewView } from 'src/sections/dashboard/admin-overview-view';
-
-export const metadata = { title: `Platform Notifications Dispatcher - ${CONFIG.site.name}` };
+import { redirect } from 'next/navigation';
+import { paths } from 'src/routes/paths';
 
 export default function Page() {
-  return <AdminOverviewView />;
+  redirect(paths.admin.notifications);
 }

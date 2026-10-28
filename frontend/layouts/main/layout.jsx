@@ -4,8 +4,8 @@ import Alert from '@mui/material/Alert';
 import { useTheme } from '@mui/material/styles';
 
 import { usePathname } from 'src/routes/hooks';
-
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useAuthContext } from 'src/auth/hooks';
 
 import { Main } from './main';
 import { NavMobile } from './nav/mobile';
@@ -37,6 +37,8 @@ export function MainLayout({ sx = undefined, data = undefined, children = null }
 
   const navData = data?.nav ?? mainNavData;
 
+  const { authenticated } = useAuthContext();
+
   return (
     <>
       <NavMobile data={navData} open={mobileNavOpen.value} onClose={mobileNavOpen.onFalse} />
@@ -50,13 +52,16 @@ export function MainLayout({ sx = undefined, data = undefined, children = null }
             layoutQuery={layoutQuery}
             onOpenNav={mobileNavOpen.onTrue}
             slotsDisplay={{
-              account: false,
+              signIn: !authenticated,
+              signUp: !authenticated,
+              purchase: false,
+              account: authenticated,
+              notifications: authenticated,
               helpLink: false,
               contacts: false,
               searchbar: false,
               workspaces: false,
               localization: false,
-              notifications: false,
             }}
             slots={{
               topArea: (

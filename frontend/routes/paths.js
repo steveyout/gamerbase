@@ -9,6 +9,7 @@ const ROOTS = {
   AUTH: '/auth',
   AUTH_DEMO: '/auth-demo',
   DASHBOARD: '/dashboard',
+  ADMIN: '/admin',
 };
 
 // ----------------------------------------------------------------------
@@ -104,24 +105,37 @@ export const paths = {
       verify: `${ROOTS.AUTH_DEMO}/centered/verify`,
     },
   },
-  // DASHBOARD
+  // GAMERBASE ADMIN COMMAND CENTER (Separate Dedicated Panel)
+  admin: {
+    root: ROOTS.ADMIN,
+    games: `${ROOTS.ADMIN}/games`,
+    benchmarks: `${ROOTS.ADMIN}/benchmarks`,
+    cracks: `${ROOTS.ADMIN}/cracks`,
+    notifications: `${ROOTS.ADMIN}/notifications`,
+    users: `${ROOTS.ADMIN}/users`,
+  },
+  // GAMERBASE USER DASHBOARD (Personal Gaming Rig Intelligence)
   dashboard: {
     root: ROOTS.DASHBOARD,
-    // GAMERBASE ADMIN COMMAND CENTER
-    admin: {
-      root: `${ROOTS.DASHBOARD}/admin`,
-      games: `${ROOTS.DASHBOARD}/admin/games`,
-      benchmarks: `${ROOTS.DASHBOARD}/admin/benchmarks`,
-      cracks: `${ROOTS.DASHBOARD}/admin/cracks`,
-      notifications: `${ROOTS.DASHBOARD}/admin/notifications`,
-      users: `${ROOTS.DASHBOARD}/admin/users`,
-    },
-    // GAMERBASE USER PORTAL
+    benchmarks: `${ROOTS.DASHBOARD}/benchmarks`,
+    discussions: `${ROOTS.DASHBOARD}/discussions`,
+    rig: `${ROOTS.DASHBOARD}/rig`,
+    notifications: `${ROOTS.DASHBOARD}/notifications`,
+    // Backward compatibility aliases
     userPortal: {
-      root: `${ROOTS.DASHBOARD}/user-portal`,
-      benchmarks: `${ROOTS.DASHBOARD}/user-portal/benchmarks`,
-      discussions: `${ROOTS.DASHBOARD}/user-portal/discussions`,
-      notifications: `${ROOTS.DASHBOARD}/user-portal/notifications`,
+      root: ROOTS.DASHBOARD,
+      benchmarks: `${ROOTS.DASHBOARD}/benchmarks`,
+      discussions: `${ROOTS.DASHBOARD}/discussions`,
+      notifications: `${ROOTS.DASHBOARD}/notifications`,
+      rig: `${ROOTS.DASHBOARD}/rig`,
+    },
+    admin: {
+      root: ROOTS.ADMIN,
+      games: `${ROOTS.ADMIN}/games`,
+      benchmarks: `${ROOTS.ADMIN}/benchmarks`,
+      cracks: `${ROOTS.ADMIN}/cracks`,
+      notifications: `${ROOTS.ADMIN}/notifications`,
+      users: `${ROOTS.ADMIN}/users`,
     },
     mail: `${ROOTS.DASHBOARD}/mail`,
     chat: `${ROOTS.DASHBOARD}/chat`,
@@ -149,63 +163,6 @@ export const paths = {
       edit: (id) => `${ROOTS.DASHBOARD}/user/${id}/edit`,
       demo: {
         edit: `${ROOTS.DASHBOARD}/user/${MOCK_ID}/edit`,
-      },
-    },
-    product: {
-      root: `${ROOTS.DASHBOARD}/product`,
-      new: `${ROOTS.DASHBOARD}/product/new`,
-      details: (id) => `${ROOTS.DASHBOARD}/product/${id}`,
-      edit: (id) => `${ROOTS.DASHBOARD}/product/${id}/edit`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/product/${MOCK_ID}`,
-        edit: `${ROOTS.DASHBOARD}/product/${MOCK_ID}/edit`,
-      },
-    },
-    invoice: {
-      root: `${ROOTS.DASHBOARD}/invoice`,
-      new: `${ROOTS.DASHBOARD}/invoice/new`,
-      details: (id) => `${ROOTS.DASHBOARD}/invoice/${id}`,
-      edit: (id) => `${ROOTS.DASHBOARD}/invoice/${id}/edit`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/invoice/${MOCK_ID}`,
-        edit: `${ROOTS.DASHBOARD}/invoice/${MOCK_ID}/edit`,
-      },
-    },
-    post: {
-      root: `${ROOTS.DASHBOARD}/post`,
-      new: `${ROOTS.DASHBOARD}/post/new`,
-      details: (title) => `${ROOTS.DASHBOARD}/post/${paramCase(title)}`,
-      edit: (title) => `${ROOTS.DASHBOARD}/post/${paramCase(title)}/edit`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/post/${paramCase(MOCK_TITLE)}`,
-        edit: `${ROOTS.DASHBOARD}/post/${paramCase(MOCK_TITLE)}/edit`,
-      },
-    },
-    order: {
-      root: `${ROOTS.DASHBOARD}/order`,
-      details: (id) => `${ROOTS.DASHBOARD}/order/${id}`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/order/${MOCK_ID}`,
-      },
-    },
-    job: {
-      root: `${ROOTS.DASHBOARD}/job`,
-      new: `${ROOTS.DASHBOARD}/job/new`,
-      details: (id) => `${ROOTS.DASHBOARD}/job/${id}`,
-      edit: (id) => `${ROOTS.DASHBOARD}/job/${id}/edit`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/job/${MOCK_ID}`,
-        edit: `${ROOTS.DASHBOARD}/job/${MOCK_ID}/edit`,
-      },
-    },
-    tour: {
-      root: `${ROOTS.DASHBOARD}/tour`,
-      new: `${ROOTS.DASHBOARD}/tour/new`,
-      details: (id) => `${ROOTS.DASHBOARD}/tour/${id}`,
-      edit: (id) => `${ROOTS.DASHBOARD}/tour/${id}/edit`,
-      demo: {
-        details: `${ROOTS.DASHBOARD}/tour/${MOCK_ID}`,
-        edit: `${ROOTS.DASHBOARD}/tour/${MOCK_ID}/edit`,
       },
     },
   },

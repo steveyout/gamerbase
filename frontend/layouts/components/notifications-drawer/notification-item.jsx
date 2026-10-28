@@ -1,229 +1,117 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
-import Avatar from '@mui/material/Avatar';
 import Typography from '@mui/material/Typography';
 import ListItemText from '@mui/material/ListItemText';
 import ListItemAvatar from '@mui/material/ListItemAvatar';
 import ListItemButton from '@mui/material/ListItemButton';
+import Chip from '@mui/material/Chip';
 
 import { fToNow } from 'src/utils/format-time';
-
-import { CONFIG } from 'src/config-global';
-
-import { Label } from 'src/components/label';
-import { FileThumbnail } from 'src/components/file-thumbnail';
+import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
-export function NotificationItem({ notification }) {
+const NOTIF_ICONS = {
+  crack_alert: { icon: 'solar:shield-warning-bold', color: 'error.main' },
+  benchmark_verified: { icon: 'solar:check-circle-bold', color: 'success.main' },
+  rank_up: { icon: 'solar:cup-star-bold', color: '#00F0FF' },
+  system: { icon: 'solar:bell-bing-bold', color: 'primary.main' },
+  discussion_reply: { icon: 'solar:chat-round-dots-bold', color: 'warning.main' },
+};
+
+export function NotificationItem({ notification, onClick }) {
+  const iconMeta = NOTIF_ICONS[notification.type] || {
+    icon: 'solar:info-circle-bold',
+    color: 'primary.main',
+  };
+
+  const isUnRead = notification.isRead === false || notification.isUnRead === true;
+
   const renderAvatar = (
     <ListItemAvatar>
-      {notification.avatarUrl ? (
-        <Avatar src={notification.avatarUrl} sx={{ bgcolor: 'background.neutral' }} />
-      ) : (
-        <Stack
-          alignItems="center"
-          justifyContent="center"
-          sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: 'background.neutral' }}
-        >
-          <Box
-            component="img"
-            src={`${CONFIG.site.basePath}/assets/icons/notification/${(notification.type === 'order' && 'ic-order') || (notification.type === 'chat' && 'ic-chat') || (notification.type === 'mail' && 'ic-mail') || (notification.type === 'delivery' && 'ic-delivery')}.svg`}
-            sx={{ width: 24, height: 24 }}
-          />
-        </Stack>
-      )}
+      <Stack
+        alignItems="center"
+        justifyContent="center"
+        sx={{
+          width: 40,
+          height: 40,
+          borderRadius: '50%',
+          bgcolor: 'background.neutral',
+          border: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        <Iconify icon={iconMeta.icon} sx={{ color: iconMeta.color, width: 22, height: 22 }} />
+      </Stack>
     </ListItemAvatar>
   );
 
   const renderText = (
     <ListItemText
       disableTypography
-      primary={reader(notification.title)}
+      primary={
+        <Typography variant="subtitle2" sx={{ fontWeight: isUnRead ? 800 : 600, color: 'text.primary' }}>
+          {notification.title}
+        </Typography>
+      }
       secondary={
-        <Stack
-          direction="row"
-          alignItems="center"
-          sx={{ typography: 'caption', color: 'text.disabled' }}
-          divider={
-            <Box
-              sx={{
-                width: 2,
-                height: 2,
-                bgcolor: 'currentColor',
-                mx: 0.5,
-                borderRadius: '50%',
-              }}
-            />
-          }
-        >
-          {fToNow(notification.createdAt)}
-          {notification.category}
+        <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+          {notification.message && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, lineHeight: 1.4 }}>
+              {notification.message}
+            </Typography>
+          )}
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ typography: 'caption', color: 'text.disabled' }}>
+            <span>{notification.createdAt ? fToNow(notification.createdAt) : 'Just now'}</span>
+            {notification.type && (
+              <Chip
+                label={notification.type.replace('_', ' ').toUpperCase()}
+                size="small"
+                sx={{ height: 18, fontSize: 9, fontWeight: 800 }}
+              />
+            )}
+          </Stack>
         </Stack>
       }
     />
   );
 
-  const renderUnReadBadge = notification.isUnRead && (
+  const renderUnReadBadge = isUnRead && (
     <Box
       sx={{
-        top: 26,
+        top: 24,
         width: 8,
         height: 8,
-        right: 20,
+        right: 18,
         borderRadius: '50%',
-        bgcolor: 'info.main',
+        bgcolor: '#00F0FF',
+        boxShadow: '0 0 6px #00F0FF',
         position: 'absolute',
       }}
     />
   );
 
-  const friendAction = (
-    <Stack spacing={1} direction="row" sx={{ mt: 1.5 }}>
-      <Button size="small" variant="contained">
-        Accept
-      </Button>
-      <Button size="small" variant="outlined">
-        Decline
-      </Button>
-    </Stack>
-  );
-
-  const projectAction = (
-    <Stack alignItems="flex-start">
-      <Box
-        sx={{
-          p: 1.5,
-          my: 1.5,
-          borderRadius: 1.5,
-          color: 'text.secondary',
-          bgcolor: 'background.neutral',
-        }}
-      >
-        {reader(
-          `<p><strong>@Jaydon Frankie</strong> feedback by asking questions or just leave a note of appreciation.</p>`
-        )}
-      </Box>
-
-      <Button size="small" variant="contained">
-        Reply
-      </Button>
-    </Stack>
-  );
-
-  const fileAction = (
-    <Stack
-      spacing={1}
-      direction="row"
-      sx={{
-        pl: 1,
-        p: 1.5,
-        mt: 1.5,
-        borderRadius: 1.5,
-        bgcolor: 'background.neutral',
-      }}
-    >
-      <FileThumbnail file="http://localhost:8080/httpsdesign-suriname-2015.mp3" />
-
-      <Stack spacing={1} direction={{ xs: 'column', sm: 'row' }} flexGrow={1} sx={{ minWidth: 0 }}>
-        <ListItemText
-          disableTypography
-          primary={
-            <Typography variant="subtitle2" component="div" sx={{ color: 'text.secondary' }} noWrap>
-              design-suriname-2015.mp3
-            </Typography>
-          }
-          secondary={
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ typography: 'caption', color: 'text.disabled' }}
-              divider={
-                <Box
-                  sx={{
-                    mx: 0.5,
-                    width: 2,
-                    height: 2,
-                    borderRadius: '50%',
-                    bgcolor: 'currentColor',
-                  }}
-                />
-              }
-            >
-              <span>2.3 GB</span>
-              <span>30 min ago</span>
-            </Stack>
-          }
-        />
-
-        <Button size="small" variant="outlined">
-          Download
-        </Button>
-      </Stack>
-    </Stack>
-  );
-
-  const tagsAction = (
-    <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ mt: 1.5 }}>
-      <Label variant="outlined" color="info">
-        Design
-      </Label>
-      <Label variant="outlined" color="warning">
-        Dashboard
-      </Label>
-      <Label variant="outlined">Design system</Label>
-    </Stack>
-  );
-
-  const paymentAction = (
-    <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-      <Button size="small" variant="contained">
-        Pay
-      </Button>
-      <Button size="small" variant="outlined">
-        Decline
-      </Button>
-    </Stack>
-  );
-
   return (
     <ListItemButton
+      onClick={onClick}
       disableRipple
       sx={{
-        p: 2.5,
+        p: 2,
         alignItems: 'flex-start',
         borderBottom: (theme) => `dashed 1px ${theme.vars.palette.divider}`,
+        bgcolor: isUnRead ? 'rgba(0, 240, 255, 0.04)' : 'transparent',
+        '&:hover': {
+          bgcolor: isUnRead ? 'rgba(0, 240, 255, 0.08)' : 'action.hover',
+        },
       }}
     >
       {renderUnReadBadge}
 
       {renderAvatar}
 
-      <Stack sx={{ flexGrow: 1 }}>
+      <Stack sx={{ flexGrow: 1, pr: isUnRead ? 2 : 0 }}>
         {renderText}
-        {notification.type === 'friend' && friendAction}
-        {notification.type === 'project' && projectAction}
-        {notification.type === 'file' && fileAction}
-        {notification.type === 'tags' && tagsAction}
-        {notification.type === 'payment' && paymentAction}
       </Stack>
     </ListItemButton>
-  );
-}
-
-// ----------------------------------------------------------------------
-
-function reader(data) {
-  return (
-    <Box
-      dangerouslySetInnerHTML={{ __html: data }}
-      sx={{
-        mb: 0.5,
-        '& p': { typography: 'body2', m: 0 },
-        '& a': { color: 'inherit', textDecoration: 'none' },
-        '& strong': { typography: 'subtitle2' },
-      }}
-    />
   );
 }

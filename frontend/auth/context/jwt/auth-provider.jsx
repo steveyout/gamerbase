@@ -12,6 +12,14 @@ import { setSession, isValidToken } from './utils';
 
 // ----------------------------------------------------------------------
 
+function calculateRankTier(karma = 0) {
+  if (karma >= 10000) return 'Rig Overlord';
+  if (karma >= 5000) return 'Silicon Master';
+  if (karma >= 2500) return 'Benchmark Architect';
+  if (karma >= 1000) return 'Telemetry Veteran';
+  return 'PC Rig Builder';
+}
+
 export function AuthProvider({ children }) {
   const { state, setState } = useSetState({
     user: null,
@@ -57,7 +65,11 @@ export function AuthProvider({ children }) {
       user: state.user
         ? {
             ...state.user,
+            displayName: state.user.fullName || state.user.displayName || 'Gamer',
+            photoURL: state.user.avatarUrl || state.user.photoURL || '',
             role: state.user?.role ?? 'user',
+            karma: state.user?.karma ?? 0,
+            rankTier: state.user?.rankTier || calculateRankTier(state.user?.karma ?? 0),
           }
         : null,
       checkUserSession,

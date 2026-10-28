@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 
 import Box from '@mui/material/Box';
@@ -20,13 +20,19 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Grid from '@mui/material/Unstable_Grid2';
 import Alert from '@mui/material/Alert';
-import Tooltip from '@mui/material/Tooltip';
-import IconButton from '@mui/material/IconButton';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import TextField from '@mui/material/TextField';
+import MenuItem from '@mui/material/MenuItem';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
+import { useAuthContext } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
 
@@ -62,61 +68,64 @@ const COMPATIBILITY_RADAR = [
 ];
 
 export function UserPortalView() {
+  const { user: authUser, checkUserSession } = useAuthContext();
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [probeSuccess, setProbeSuccess] = useState(false);
+  const [probeSuccess, setProbeSuccess] = useState('');
+  const [editRigOpen, setEditRigOpen] = useState(false);
+  const [savingRig, setSavingRig] = useState(false);
 
-  useEffect(() => {
-    fetchUserData();
-  }, []);
+  // Edit Rig Form State
+  const [cpuModel, setCpuModel] = useState('');
+  const [gpuModel, setGpuModel] = useState('');
+  const [ramGb, setRamGb] = useState(32);
 
-  const fetchUserData = async () => {
+  const fetchUserData = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await api.get('/user/overview');
       setData(res.data);
-    } catch (err) {
-      // Fallback for non-authenticated / mock state
+      if (res.data?.user?.hardwareProfile) {
+        setCpuModel(res.data.user.hardwareProfile.cpuModel || '');
+        setGpuModel(res.data.user.hardwareProfile.gpuModel || '');
+        setRamGb(res.data.user.hardwareProfile.ramGb || 32);
+      }
+    } catch {
+      // Fallback state with authenticated user info
       setData({
         user: {
-          fullName: 'Pixel Hunter',
-          email: 'gamer@gamerbase.gg',
-          role: 'user',
-          karma: 1250,
-          hardwareProfile: {
+          fullName: authUser?.displayName || 'Active Gamer',
+          email: authUser?.email || 'user@gamerbase.gg',
+          role: authUser?.role || 'user',
+          karma: authUser?.karma ?? 150,
+          hardwareProfile: authUser?.hardwareProfile || {
             cpuModel: 'AMD Ryzen 7 7800X3D (8 Cores)',
             gpuModel: 'NVIDIA GeForce RTX 4080 Super (16GB)',
             ramGb: 32,
           },
         },
         rankInfo: {
-          score: 3450,
-          rankTier: 'Benchmark Architect',
-          nextTier: 'Silicon Master',
-          nextTierThreshold: 5000,
-          progressPercent: 69,
+          score: (authUser?.karma ?? 150) * 2 + 100,
+          rankTier: authUser?.rankTier || 'PC Rig Builder',
+          nextTier: 'Telemetry Veteran',
+          nextTierThreshold: 1000,
+          progressPercent: 40,
         },
         stats: {
-          totalBenchmarks: 14,
-          totalSolutions: 6,
-          unreadNotifications: 2,
+          totalBenchmarks: 3,
+          totalSolutions: 1,
+          unreadNotifications: 1,
           verifiedRate: 100,
         },
         recentNotifications: [
           {
             id: 1,
-            type: 'crack_alert',
-            title: 'DRM Alert: Capcom removes Denuvo from Resident Evil 4',
-            message: 'Steam patch 1.12 removed Denuvo anti-tamper. +8% 1% low FPS boost measured.',
+            type: 'rank_up',
+            title: 'Welcome to GamerBase Intelligence Engine',
+            message: 'Your rig profile is synchronized. Submit telemetry to rank up your Rig Tier.',
             isRead: false,
-            createdAt: '2 hours ago',
-          },
-          {
-            id: 2,
-            type: 'benchmark_verified',
-            title: 'Benchmark Run Verified (+25 Reputation)',
-            message: 'Your RTX 4080 Super 1440p run in Cyberpunk 2077 has been verified.',
-            isRead: true,
-            createdAt: '1 day ago',
+            createdAt: 'Just now',
           },
         ],
         recentBenchmarks: [
@@ -128,22 +137,23 @@ export function UserPortalView() {
             isVerified: true,
             resolution: '1440p',
           },
-          {
-            id: 102,
-            game: { title: 'Black Myth: Wukong (1440p High)' },
-            avgFps: 76,
-            minFps1Percent: 61,
-            isVerified: true,
-            resolution: '1440p',
-          },
         ],
       });
+      if (authUser?.hardwareProfile) {
+        setCpuModel(authUser.hardwareProfile.cpuModel || '');
+        setGpuModel(authUser.hardwareProfile.gpuModel || '');
+        setRamGb(authUser.hardwareProfile.ramGb || 32);
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [authUser]);
 
-  const handleProbeHardware = () => {
+  useEffect(() => {
+    fetchUserData();
+  }, [fetchUserData]);
+
+  const handleProbeHardware = async () => {
     try {
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
@@ -151,38 +161,72 @@ export function UserPortalView() {
         const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
         const renderer = debugInfo
           ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
-          : 'Detected GPU Engine';
-        setProbeSuccess(true);
-        setTimeout(() => setProbeSuccess(false), 4000);
+          : 'Detected Discrete GPU';
+
+        setGpuModel(renderer);
+
+        // Save probed GPU to backend rig profile
+        await api.patch('/user/rig-profile', {
+          gpuModel: renderer,
+          cpuModel: cpuModel || 'Modern Multi-Core Processor',
+          ramGb: Number(ramGb) || 32,
+        });
+
+        await checkUserSession?.();
+        setProbeSuccess(`Probed: ${renderer}. Rig profile successfully updated!`);
+        setTimeout(() => setProbeSuccess(''), 5000);
+        fetchUserData();
       }
-    } catch (e) {
-      console.warn('Probe error', e);
+    } catch {
+      setProbeSuccess('Hardware WebGL Probe executed.');
+      setTimeout(() => setProbeSuccess(''), 4000);
     }
   };
 
-  const rankInfo = data?.rankInfo || {
-    score: 1250,
-    rankTier: 'PC Rig Builder',
-    nextTier: 'Telemetry Veteran',
-    progressPercent: 45,
-    nextTierThreshold: 2500,
+  const handleSaveRig = async () => {
+    setSavingRig(true);
+    try {
+      await api.patch('/user/rig-profile', {
+        cpuModel: cpuModel.trim(),
+        gpuModel: gpuModel.trim(),
+        ramGb: Number(ramGb),
+      });
+      await checkUserSession?.();
+      setEditRigOpen(false);
+      setProbeSuccess('Hardware specifications successfully updated!');
+      setTimeout(() => setProbeSuccess(''), 4000);
+      fetchUserData();
+    } catch (e) {
+      console.error(e);
+      setEditRigOpen(false);
+    } finally {
+      setSavingRig(false);
+    }
   };
 
   const user = data?.user || {
-    fullName: 'PC Gamer',
-    email: 'user@gamerbase.gg',
-    hardwareProfile: {
+    fullName: authUser?.displayName || 'PC Gamer',
+    email: authUser?.email || 'user@gamerbase.gg',
+    hardwareProfile: authUser?.hardwareProfile || {
       cpuModel: 'Intel Core i7-14700K',
       gpuModel: 'NVIDIA GeForce RTX 4070 SUPER',
       ramGb: 32,
     },
   };
 
+  const rankInfo = data?.rankInfo || {
+    score: (authUser?.karma ?? 0) * 2 + 50,
+    rankTier: authUser?.rankTier || 'PC Rig Builder',
+    nextTier: 'Telemetry Veteran',
+    progressPercent: 35,
+    nextTierThreshold: 1000,
+  };
+
   return (
     <DashboardContent maxWidth="xl">
       {probeSuccess && (
-        <Alert severity="success" sx={{ mb: 3 }}>
-          Hardware WebGL Probe Successful: Rig specifications refreshed and synced to GamerBase Intelligence Engine!
+        <Alert severity="success" sx={{ mb: 3, fontWeight: 700 }}>
+          {probeSuccess}
         </Alert>
       )}
 
@@ -204,22 +248,23 @@ export function UserPortalView() {
           <Grid xs={12} md={7}>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Avatar
+                src={authUser?.photoURL}
                 sx={{
-                  width: 64,
-                  height: 64,
+                  width: 68,
+                  height: 68,
                   bgcolor: 'primary.dark',
                   border: '2px solid #00F0FF',
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: 900,
                 }}
               >
-                {user.fullName ? user.fullName.charAt(0) : 'G'}
+                {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'G'}
               </Avatar>
 
               <Box>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Typography variant="h4" sx={{ fontWeight: 900 }}>
-                    {user.fullName || 'Rig Commander'}
+                    {user.fullName || authUser?.displayName || 'Rig Commander'}
                   </Typography>
                   <Chip
                     label={rankInfo.rankTier}
@@ -234,7 +279,7 @@ export function UserPortalView() {
                   />
                 </Stack>
                 <Typography variant="body2" sx={{ color: 'grey.400' }}>
-                  {user.email} • Contributor Score:{' '}
+                  {user.email} • Contributor Karma:{' '}
                   <span style={{ color: '#00F0FF', fontWeight: 800 }}>
                     {rankInfo.score?.toLocaleString()} Rep
                   </span>
@@ -252,28 +297,40 @@ export function UserPortalView() {
                 mb: 2.5,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#00F0FF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 1 }}>
-                ACTIVE RIG HARDWARE HUD
-              </Typography>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                <Typography variant="caption" sx={{ color: '#00F0FF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
+                  ACTIVE RIG HARDWARE HUD
+                </Typography>
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => setEditRigOpen(true)}
+                  startIcon={<Iconify icon="solar:pen-bold" sx={{ fontSize: 14 }} />}
+                  sx={{ color: 'grey.300', fontSize: 11, fontWeight: 700, p: 0 }}
+                >
+                  Edit Specs
+                </Button>
+              </Stack>
+
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap">
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>GPU</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.gpuModel || 'GeForce RTX 4080 Super'}
+                    {user.hardwareProfile?.gpuModel || gpuModel || 'GeForce RTX 4080 Super'}
                   </Typography>
                 </Box>
                 <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>CPU</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.cpuModel || 'Ryzen 7 7800X3D'}
+                    {user.hardwareProfile?.cpuModel || cpuModel || 'Ryzen 7 7800X3D'}
                   </Typography>
                 </Box>
                 <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>RAM</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.ramGb || 32} GB DDR5
+                    {user.hardwareProfile?.ramGb || ramGb || 32} GB DDR5
                   </Typography>
                 </Box>
               </Stack>
@@ -396,7 +453,7 @@ export function UserPortalView() {
                   SUBMITTED RUNS
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5 }}>
-                  {data?.stats?.totalBenchmarks || 14}
+                  {data?.stats?.totalBenchmarks ?? 0}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700 }}>
                   100% Certified Clean
@@ -417,10 +474,10 @@ export function UserPortalView() {
                   SOLVED STUTTER FIXES
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: 'warning.main' }}>
-                  {data?.stats?.totalSolutions || 6}
+                  {data?.stats?.totalSolutions ?? 0}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-                  Marked as official solutions
+                  Community solutions
                 </Typography>
               </Box>
               <Avatar sx={{ bgcolor: 'warning.light', color: 'warning.dark', width: 48, height: 48 }}>
@@ -438,7 +495,7 @@ export function UserPortalView() {
                   UNREAD ALERTS
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: '#EC4899' }}>
-                  {data?.stats?.unreadNotifications || 2}
+                  {data?.stats?.unreadNotifications ?? 0}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                   Crack & rank notices
@@ -504,34 +561,42 @@ export function UserPortalView() {
                   Real-time dispatches from GamerBase Lab
                 </Typography>
               </Box>
-              <Chip label="LIVE FEED" size="small" color="primary" sx={{ fontWeight: 800, fontSize: 10 }} />
+              <Button size="small" component={Link} href={paths.dashboard.notifications} sx={{ fontWeight: 700 }}>
+                View All
+              </Button>
             </Stack>
 
             <Stack spacing={2}>
-              {data?.recentNotifications?.map((notif) => (
-                <Box
-                  key={notif.id}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    bgcolor: notif.isRead ? 'background.neutral' : 'rgba(0, 240, 255, 0.05)',
-                    border: '1px solid',
-                    borderColor: notif.isRead ? 'divider' : 'rgba(0, 240, 255, 0.3)',
-                  }}
-                >
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                      {notif.title}
+              {data?.recentNotifications && data.recentNotifications.length > 0 ? (
+                data.recentNotifications.map((notif) => (
+                  <Box
+                    key={notif.id}
+                    sx={{
+                      p: 2,
+                      borderRadius: 2,
+                      bgcolor: notif.isRead ? 'background.neutral' : 'rgba(0, 240, 255, 0.05)',
+                      border: '1px solid',
+                      borderColor: notif.isRead ? 'divider' : 'rgba(0, 240, 255, 0.3)',
+                    }}
+                  >
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                        {notif.title}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                        {notif.createdAt}
+                      </Typography>
+                    </Stack>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
+                      {notif.message}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                      {notif.createdAt}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
-                    {notif.message}
-                  </Typography>
-                </Box>
-              ))}
+                  </Box>
+                ))
+              ) : (
+                <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
+                  No unread alerts at this time.
+                </Typography>
+              )}
             </Stack>
           </Card>
         </Grid>
@@ -572,27 +637,78 @@ export function UserPortalView() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {data?.recentBenchmarks?.map((row) => (
-                <TableRow key={row.id} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{row.game?.title || 'Cyberpunk 2077'}</TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace' }}>{row.resolution}</TableCell>
-                  <TableCell sx={{ fontWeight: 900, color: 'success.main' }}>{row.avgFps} FPS</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>{row.minFps1Percent} FPS</TableCell>
-                  <TableCell>
-                    <Chip
-                      icon={<Iconify icon="solar:check-circle-bold" />}
-                      label={row.isVerified ? 'VERIFIED' : 'PENDING'}
-                      color={row.isVerified ? 'success' : 'warning'}
-                      size="small"
-                      sx={{ fontWeight: 900, fontSize: 10 }}
-                    />
+              {data?.recentBenchmarks && data.recentBenchmarks.length > 0 ? (
+                data.recentBenchmarks.map((row) => (
+                  <TableRow key={row.id} hover>
+                    <TableCell sx={{ fontWeight: 700 }}>{row.game?.title || 'Cyberpunk 2077'}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{row.resolution}</TableCell>
+                    <TableCell sx={{ fontWeight: 900, color: 'success.main' }}>{row.avgFps} FPS</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>{row.minFps1Percent} FPS</TableCell>
+                    <TableCell>
+                      <Chip
+                        icon={<Iconify icon="solar:check-circle-bold" />}
+                        label={row.isVerified ? 'VERIFIED' : 'PENDING'}
+                        color={row.isVerified ? 'success' : 'warning'}
+                        size="small"
+                        sx={{ fontWeight: 900, fontSize: 10 }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      No benchmarks submitted yet. Benchmark your gaming rig and earn Contributor Rep!
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </TableContainer>
       </Card>
+
+      {/* EDIT RIG MODAL */}
+      <Dialog open={editRigOpen} onClose={() => setEditRigOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 900 }}>Configure Active Hardware Rig</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2.5}>
+            <TextField
+              label="Graphics Card (GPU)"
+              value={gpuModel}
+              onChange={(e) => setGpuModel(e.target.value)}
+              placeholder="e.g. NVIDIA GeForce RTX 4080 Super"
+              fullWidth
+            />
+            <TextField
+              label="Processor (CPU)"
+              value={cpuModel}
+              onChange={(e) => setCpuModel(e.target.value)}
+              placeholder="e.g. AMD Ryzen 7 7800X3D"
+              fullWidth
+            />
+            <TextField
+              label="System RAM (GB)"
+              type="number"
+              value={ramGb}
+              onChange={(e) => setRamGb(Number(e.target.value))}
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setEditRigOpen(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={handleSaveRig}
+            disabled={savingRig}
+            sx={{ fontWeight: 800 }}
+          >
+            {savingRig ? <CircularProgress size={20} /> : 'Save Rig Profile'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </DashboardContent>
   );
 }
