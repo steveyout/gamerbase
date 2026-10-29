@@ -23,6 +23,9 @@ export type ScannedRoutes = {
     'benchmarks.index': { paramsTuple?: []; params?: {} }
     'benchmarks.game_aggregates': { paramsTuple: [ParamValue]; params: {'gameId': ParamValue} }
     'benchmarks.store': { paramsTuple?: []; params?: {} }
+    'telemetry.game_gpu': { paramsTuple: [ParamValue,ParamValue]; params: {'gameSlug': ParamValue,'gpuSlug': ParamValue} }
+    'telemetry.compare_gpus': { paramsTuple: [ParamValue,ParamValue]; params: {'gpuA': ParamValue,'gpuB': ParamValue} }
+    'telemetry.stutter_fix': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'community.boards': { paramsTuple?: []; params?: {} }
     'community.latest_discussions': { paramsTuple?: []; params?: {} }
     'community.top_contributors': { paramsTuple?: []; params?: {} }
@@ -43,6 +46,12 @@ export type ScannedRoutes = {
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
     'user_portal.mark_notification_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user_portal.update_rig_profile': { paramsTuple?: []; params?: {} }
+    'user.avatar.update': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.store': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.vote': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'public.avatars.list': { paramsTuple?: []; params?: {} }
     'admin.get_stats': { paramsTuple?: []; params?: {} }
     'admin.list_users': { paramsTuple?: []; params?: {} }
     'admin.update_user_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -52,6 +61,7 @@ export type ScannedRoutes = {
     'admin.verify_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.cracks.list': { paramsTuple?: []; params?: {} }
     'admin.upsert_crack': { paramsTuple?: []; params?: {} }
+    'admin.crack_submissions.moderate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.list_notifications': { paramsTuple?: []; params?: {} }
     'admin.create_notification': { paramsTuple?: []; params?: {} }
     'admin.delete_notification': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -68,6 +78,9 @@ export type ScannedRoutes = {
     'hardware.search': { paramsTuple?: []; params?: {} }
     'benchmarks.index': { paramsTuple?: []; params?: {} }
     'benchmarks.game_aggregates': { paramsTuple: [ParamValue]; params: {'gameId': ParamValue} }
+    'telemetry.game_gpu': { paramsTuple: [ParamValue,ParamValue]; params: {'gameSlug': ParamValue,'gpuSlug': ParamValue} }
+    'telemetry.compare_gpus': { paramsTuple: [ParamValue,ParamValue]; params: {'gpuA': ParamValue,'gpuB': ParamValue} }
+    'telemetry.stutter_fix': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'community.boards': { paramsTuple?: []; params?: {} }
     'community.latest_discussions': { paramsTuple?: []; params?: {} }
     'community.top_contributors': { paramsTuple?: []; params?: {} }
@@ -78,6 +91,9 @@ export type ScannedRoutes = {
     'user_portal.get_benchmarks': { paramsTuple?: []; params?: {} }
     'user_portal.get_discussions': { paramsTuple?: []; params?: {} }
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'public.avatars.list': { paramsTuple?: []; params?: {} }
     'admin.get_stats': { paramsTuple?: []; params?: {} }
     'admin.list_users': { paramsTuple?: []; params?: {} }
     'admin.list_games': { paramsTuple?: []; params?: {} }
@@ -97,6 +113,9 @@ export type ScannedRoutes = {
     'hardware.search': { paramsTuple?: []; params?: {} }
     'benchmarks.index': { paramsTuple?: []; params?: {} }
     'benchmarks.game_aggregates': { paramsTuple: [ParamValue]; params: {'gameId': ParamValue} }
+    'telemetry.game_gpu': { paramsTuple: [ParamValue,ParamValue]; params: {'gameSlug': ParamValue,'gpuSlug': ParamValue} }
+    'telemetry.compare_gpus': { paramsTuple: [ParamValue,ParamValue]; params: {'gpuA': ParamValue,'gpuB': ParamValue} }
+    'telemetry.stutter_fix': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'community.boards': { paramsTuple?: []; params?: {} }
     'community.latest_discussions': { paramsTuple?: []; params?: {} }
     'community.top_contributors': { paramsTuple?: []; params?: {} }
@@ -107,6 +126,9 @@ export type ScannedRoutes = {
     'user_portal.get_benchmarks': { paramsTuple?: []; params?: {} }
     'user_portal.get_discussions': { paramsTuple?: []; params?: {} }
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
+    'public.avatars.list': { paramsTuple?: []; params?: {} }
     'admin.get_stats': { paramsTuple?: []; params?: {} }
     'admin.list_users': { paramsTuple?: []; params?: {} }
     'admin.list_games': { paramsTuple?: []; params?: {} }
@@ -131,6 +153,8 @@ export type ScannedRoutes = {
     'calculators.bottleneck': { paramsTuple?: []; params?: {} }
     'calculators.psu': { paramsTuple?: []; params?: {} }
     'calculators.display_bandwidth': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.store': { paramsTuple?: []; params?: {} }
+    'user.crack_submissions.vote': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.sync_igdb': { paramsTuple?: []; params?: {} }
     'admin.upsert_crack': { paramsTuple?: []; params?: {} }
     'admin.create_notification': { paramsTuple?: []; params?: {} }
@@ -138,8 +162,10 @@ export type ScannedRoutes = {
   PATCH: {
     'user_portal.mark_notification_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user_portal.update_rig_profile': { paramsTuple?: []; params?: {} }
+    'user.avatar.update': { paramsTuple?: []; params?: {} }
     'admin.update_user_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.verify_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.crack_submissions.moderate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'admin.delete_notification': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 const STATIC_GAME_SLUGS = [
   'cyberpunk-2077',
+  'cyberpunk-2077-phantom-liberty',
   'black-myth-wukong',
   'elden-ring',
   'baldurs-gate-3',
@@ -16,6 +17,19 @@ const STATIC_GAME_SLUGS = [
   'hogwarts-legacy',
   'forza-horizon-5',
   'call-of-duty-modern-warfare-iii',
+];
+
+const TOP_GPU_SLUGS = [
+  'geforce-rtx-4070-super',
+  'radeon-rx-7800-xt',
+  'geforce-rtx-4090',
+  'geforce-rtx-3060',
+];
+
+const TOP_COMPARISONS = [
+  'geforce-rtx-4070-super-vs-radeon-rx-7800-xt',
+  'geforce-rtx-4090-vs-geforce-rtx-4070-super',
+  'geforce-rtx-3060-vs-geforce-gtx-1660-super',
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -51,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/cracks`,
       lastModified: new Date(),
       changeFrequency: 'daily',
-      priority: 0.85,
+      priority: 0.9,
     },
     {
       url: `${baseUrl}/community`,
@@ -103,12 +117,57 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Graceful fallback to pre-seeded static slugs
   }
 
+  // 1. Pillar Game Pages
   const gameRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
     url: `${baseUrl}/games/${slug}`,
     lastModified: new Date(),
     changeFrequency: 'daily',
+    priority: 0.85,
+  }));
+
+  // 2. High-Intent Can-I-Run-It Game Landing Pages
+  const canIRunItRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
+    url: `${baseUrl}/games/${slug}/can-i-run-it`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly',
     priority: 0.8,
   }));
 
-  return [...coreRoutes, ...gameRoutes];
+  // 3. High-Intent Stutter Fix Hubs
+  const stutterFixRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
+    url: `${baseUrl}/games/${slug}/stutter-fix`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
+
+  // 4. Granular Programmatic GPU Benchmarks
+  const benchmarkRoutes: MetadataRoute.Sitemap = [];
+  for (const slug of gameSlugs.slice(0, 10)) {
+    for (const gpuSlug of TOP_GPU_SLUGS) {
+      benchmarkRoutes.push({
+        url: `${baseUrl}/games/${slug}/benchmarks/${gpuSlug}`,
+        lastModified: new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.75,
+      });
+    }
+  }
+
+  // 5. Direct GPU Comparison Matchups
+  const comparisonRoutes: MetadataRoute.Sitemap = TOP_COMPARISONS.map((comp) => ({
+    url: `${baseUrl}/compare/${comp}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly',
+    priority: 0.75,
+  }));
+
+  return [
+    ...coreRoutes,
+    ...gameRoutes,
+    ...canIRunItRoutes,
+    ...stutterFixRoutes,
+    ...benchmarkRoutes,
+    ...comparisonRoutes,
+  ];
 }

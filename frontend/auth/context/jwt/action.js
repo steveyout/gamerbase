@@ -31,12 +31,13 @@ export const signInWithPassword = async ({ email, password }) => {
 /** **************************************
  * Sign up
  *************************************** */
-export const signUp = async ({ email, password, fullName, firstName, lastName }) => {
+export const signUp = async ({ email, password, fullName, firstName, lastName, avatarUrl }) => {
   const name = fullName || `${firstName || ''} ${lastName || ''}`.trim() || 'Gamer';
   const params = {
     email,
     password,
     fullName: name,
+    avatarUrl,
   };
 
   try {

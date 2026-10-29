@@ -120,6 +120,24 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"benchmarks"]],
     types: placeholder as Registry['benchmarks.store']['types'],
   },
+  'telemetry.game_gpu': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/telemetry/:gameSlug/:gpuSlug',
+    tokens: [[0,"api"],[0,"v1"],[0,"telemetry"],[1,"gameSlug"],[1,"gpuSlug"]],
+    types: placeholder as Registry['telemetry.game_gpu']['types'],
+  },
+  'telemetry.compare_gpus': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/compare/gpus/:gpuA/:gpuB',
+    tokens: [[0,"api"],[0,"v1"],[0,"compare"],[0,"gpus"],[1,"gpuA"],[1,"gpuB"]],
+    types: placeholder as Registry['telemetry.compare_gpus']['types'],
+  },
+  'telemetry.stutter_fix': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:slug/stutter-fix',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"slug"],[0,"stutter-fix"]],
+    types: placeholder as Registry['telemetry.stutter_fix']['types'],
+  },
   'community.boards': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/community/boards',
@@ -240,6 +258,42 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"rig-profile"]],
     types: placeholder as Registry['user_portal.update_rig_profile']['types'],
   },
+  'user.avatar.update': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/user/avatar',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"avatar"]],
+    types: placeholder as Registry['user.avatar.update']['types'],
+  },
+  'user.crack_submissions.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/user/crack-submissions',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"crack-submissions"]],
+    types: placeholder as Registry['user.crack_submissions.index']['types'],
+  },
+  'user.crack_submissions.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/user/crack-submissions',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"crack-submissions"]],
+    types: placeholder as Registry['user.crack_submissions.store']['types'],
+  },
+  'user.crack_submissions.vote': {
+    methods: ["POST"],
+    pattern: '/api/v1/user/crack-submissions/:id/vote',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"crack-submissions"],[1,"id"],[0,"vote"]],
+    types: placeholder as Registry['user.crack_submissions.vote']['types'],
+  },
+  'public.crack_submissions.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/crack-submissions/public',
+    tokens: [[0,"api"],[0,"v1"],[0,"crack-submissions"],[0,"public"]],
+    types: placeholder as Registry['public.crack_submissions.index']['types'],
+  },
+  'public.avatars.list': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/avatars',
+    tokens: [[0,"api"],[0,"v1"],[0,"avatars"]],
+    types: placeholder as Registry['public.avatars.list']['types'],
+  },
   'admin.get_stats': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/admin/stats',
@@ -293,6 +347,12 @@ const routes = {
     pattern: '/api/v1/admin/cracks',
     tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"cracks"]],
     types: placeholder as Registry['admin.upsert_crack']['types'],
+  },
+  'admin.crack_submissions.moderate': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/admin/crack-submissions/:id/moderate',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"crack-submissions"],[1,"id"],[0,"moderate"]],
+    types: placeholder as Registry['admin.crack_submissions.moderate']['types'],
   },
   'admin.list_notifications': {
     methods: ["GET","HEAD"],

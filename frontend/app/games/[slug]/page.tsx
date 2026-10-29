@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
@@ -14,6 +15,15 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+
+import SpeedIcon from '@mui/icons-material/Speed';
+import BugReportIcon from '@mui/icons-material/BugReport';
+import BoltIcon from '@mui/icons-material/Bolt';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ShieldIcon from '@mui/icons-material/Shield';
+
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
@@ -49,7 +59,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${game.title} System Requirements & 'Can I Run It' FPS Benchmark Engine`,
     description: `Check if your PC can run ${game.title}. Minimum and recommended PC specs, crowdsourced FPS benchmarks, and real-time hardware bottleneck tests.`,
     alternates: {
-      canonical: `/games/${slug}`,
+      canonical: `https://gamerbase.gg/games/${slug}`,
     },
     openGraph: {
       title: `${game.title} - Can I Run It? Hardware Specs & FPS Engine`,
@@ -58,9 +68,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [
         {
           url: game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg',
-          width: 1200,
-          height: 630,
-          alt: `${game.title} Cover Art`,
         },
       ],
     },
@@ -85,6 +92,13 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
   const recReq = game.requirements?.find((r: any) => r.tier === 'recommended');
   const ultraReq = game.requirements?.find((r: any) => r.tier === 'ultra');
   const numericRating = Number(game.userRating || 0);
+
+  const topGpuClusters = [
+    { name: 'RTX 4070 SUPER', slug: 'geforce-rtx-4070-super', tag: '1440p Sweetspot' },
+    { name: 'Radeon RX 7800 XT', slug: 'radeon-rx-7800-xt', tag: '16GB VRAM Value' },
+    { name: 'RTX 4090', slug: 'geforce-rtx-4090', tag: '4K Ultra Champion' },
+    { name: 'RTX 3060', slug: 'geforce-rtx-3060', tag: '1080p Popular' },
+  ];
 
   return (
     <MainLayout>
@@ -190,6 +204,156 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
 
       {/* Main Content Area */}
       <Container maxWidth="lg" sx={{ py: 4 }}>
+        {/* Modular Programmatic Sub-Intent Clusters Hub */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 2.5,
+            mb: 4,
+            borderRadius: 2.5,
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 1.5, color: 'primary.main', textTransform: 'uppercase', letterSpacing: 1 }}>
+            Telemetry & Optimization Clusters
+          </Typography>
+
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2,
+                  height: '100%',
+                  borderRadius: 2,
+                  transition: 'all 0.2s',
+                  '&:hover': { borderColor: 'primary.main', boxShadow: 3 },
+                }}
+              >
+                <SpeedIcon color="primary" sx={{ mb: 1 }} />
+                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+                  Can I Run It?
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  Interactive WebGL hardware match & clearance check
+                </Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  fullWidth
+                  component={Link}
+                  href={`/games/${game.slug}/can-i-run-it`}
+                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Test My Rig
+                </Button>
+              </Card>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={3}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2,
+                  height: '100%',
+                  borderRadius: 2,
+                  transition: 'all 0.2s',
+                  '&:hover': { borderColor: 'warning.main', boxShadow: 3 },
+                }}
+              >
+                <BugReportIcon color="warning" sx={{ mb: 1 }} />
+                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+                  Stutter Fixes
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  DirectStorage, DX12 shader cache & ini tweaks
+                </Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="warning"
+                  fullWidth
+                  component={Link}
+                  href={`/games/${game.slug}/stutter-fix`}
+                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  View Fixes
+                </Button>
+              </Card>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={3}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2,
+                  height: '100%',
+                  borderRadius: 2,
+                  transition: 'all 0.2s',
+                  '&:hover': { borderColor: 'success.main', boxShadow: 3 },
+                }}
+              >
+                <BoltIcon color="success" sx={{ mb: 1 }} />
+                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+                  GPU Telemetry Hub
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  Granular 1% low and 1440p frametime benchmarks
+                </Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="success"
+                  fullWidth
+                  component={Link}
+                  href={`/games/${game.slug}/benchmarks/geforce-rtx-4070-super`}
+                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  RTX 4070S FPS
+                </Button>
+              </Card>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={3}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2,
+                  height: '100%',
+                  borderRadius: 2,
+                  transition: 'all 0.2s',
+                  '&:hover': { borderColor: 'info.main', boxShadow: 3 },
+                }}
+              >
+                <ShieldIcon color="info" sx={{ mb: 1 }} />
+                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+                  Crack Status
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  Denuvo DRM bypass verification & scene history
+                </Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="info"
+                  fullWidth
+                  component={Link}
+                  href="/cracks"
+                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Check DRM
+                </Button>
+              </Card>
+            </Grid>
+          </Grid>
+        </Paper>
+
         {/* Top Leaderboard Ad Slot */}
         <AdSlot placement="leaderboard_top" slotId="game_detail_top" refreshIntervalSeconds={30} />
 
@@ -260,6 +424,54 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
               </TableBody>
             </Table>
           </TableContainer>
+        </Box>
+
+        {/* Modular Internal Linking: Popular GPU Telemetry Clusters */}
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
+            {game.title} Specific GPU Benchmarks
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+            Real-world 1% low frametimes and 1440p preset telemetry across top graphics cards:
+          </Typography>
+
+          <Grid container spacing={2}>
+            {topGpuClusters.map((cluster) => (
+              <Grid item xs={12} sm={6} md={3} key={cluster.slug}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    borderRadius: 2,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    height: '100%',
+                    transition: 'border-color 0.2s',
+                    '&:hover': { borderColor: 'primary.main' },
+                  }}
+                >
+                  <Box sx={{ mb: 1.5 }}>
+                    <Chip label={cluster.tag} size="small" color="primary" sx={{ height: 18, fontSize: 10, fontWeight: 800, mb: 1 }} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+                      {cluster.name}
+                    </Typography>
+                  </Box>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    fullWidth
+                    component={Link}
+                    href={`/games/${game.slug}/benchmarks/${cluster.slug}`}
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{ textTransform: 'none', fontWeight: 800 }}
+                  >
+                    View FPS
+                  </Button>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
         </Box>
 
         <Divider sx={{ my: 4 }} />

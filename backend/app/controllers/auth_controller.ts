@@ -15,6 +15,7 @@ export default class AuthController {
       fullName: resolvedName,
       email: payload.email,
       password: payload.password,
+      avatarUrl: payload.avatarUrl || null,
       role: 'user',
       karma: 0,
     })

@@ -1,5 +1,5 @@
 import { CONFIG } from 'src/config-global';
-import { DashboardLayout } from 'src/layouts/dashboard';
+import { MainLayout } from 'src/layouts/main';
 
 import { AuthGuard } from 'src/auth/guard';
 
@@ -7,12 +7,12 @@ import { AuthGuard } from 'src/auth/guard';
 
 export default function Layout({ children }) {
   if (CONFIG.auth.skip) {
-    return <DashboardLayout>{children}</DashboardLayout>;
+    return <MainLayout>{children}</MainLayout>;
   }
 
   return (
     <AuthGuard>
-      <DashboardLayout>{children}</DashboardLayout>
+      <MainLayout>{children}</MainLayout>
     </AuthGuard>
   );
 }

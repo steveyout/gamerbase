@@ -3,6 +3,7 @@ import BenchmarkSubmission from '#models/benchmark_submission'
 import CommunityPost from '#models/community_post'
 import Notification from '#models/notification'
 import { updateRigProfileValidator } from '#validators/user_portal_validator'
+import { GAME_AVATARS } from '../constants/game_avatars.js'
 
 export default class UserPortalController {
   /**
@@ -193,6 +194,44 @@ export default class UserPortalController {
     return response.ok({
       message: 'Rig profile updated successfully',
       hardwareProfile: user.hardwareProfile,
+    })
+  }
+
+  /**
+   * List Curated Game-Based Avatars (like Reddit Avatar Vault)
+   * GET /api/v1/avatars
+   */
+  async listAvatars({ response }: HttpContext) {
+    return response.ok(GAME_AVATARS)
+  }
+
+  /**
+   * Equip / Change Gaming Avatar
+   * PATCH /api/v1/user/avatar
+   */
+  async updateAvatar({ auth, request, response }: HttpContext) {
+    const user = auth.user!
+    const avatarUrl = request.input('avatarUrl')
+
+    if (!avatarUrl || typeof avatarUrl !== 'string') {
+      return response.badRequest({ error: 'Valid avatarUrl is required' })
+    }
+
+    user.avatarUrl = avatarUrl
+    await user.save()
+
+    return response.ok({
+      message: 'Gaming avatar equipped successfully!',
+      avatarUrl: user.avatarUrl,
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+        karma: user.karma,
+        avatarUrl: user.avatarUrl,
+        hardwareProfile: user.hardwareProfile,
+      },
     })
   }
 }

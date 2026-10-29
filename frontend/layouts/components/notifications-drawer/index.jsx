@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { io } from 'socket.io-client';
 import { useBoolean } from 'src/hooks/use-boolean';
 import { paths } from 'src/routes/paths';
 import { Label } from 'src/components/label';
@@ -25,6 +26,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { CustomTabs } from 'src/components/custom-tabs';
 import { api } from 'src/utils/api';
 import { useAuthContext } from 'src/auth/hooks';
+import { playNotificationSound } from 'src/utils/notification-sound';
 
 import { NotificationItem } from './notification-item';
 
@@ -32,7 +34,7 @@ import { NotificationItem } from './notification-item';
 
 export function NotificationsDrawer({ sx, ...other }) {
   const drawer = useBoolean();
-  const { authenticated } = useAuthContext();
+  const { user, authenticated } = useAuthContext();
 
   const [currentTab, setCurrentTab] = useState('all');
   const [notifications, setNotifications] = useState([]);
@@ -60,6 +62,44 @@ export function NotificationsDrawer({ sx, ...other }) {
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  // Real-time notification receiver via WebSockets
+  useEffect(() => {
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3333';
+    const socket = io(socketUrl, { transports: ['websocket'] });
+
+    if (user?.id) {
+      socket.emit('authenticate_user', user.id);
+    }
+
+    socket.on('notification', (newNotif) => {
+      setNotifications((prev) => [
+        {
+          id: newNotif.id || Date.now(),
+          title: newNotif.title,
+          message: newNotif.message,
+          type: newNotif.type || 'system',
+          isRead: false,
+          isUnRead: true,
+          createdAt: new Date().toISOString(),
+          link: newNotif.link,
+        },
+        ...prev,
+      ]);
+
+      if (newNotif.type === 'crack_alert') {
+        playNotificationSound('crack');
+      } else if (newNotif.type === 'rank_up' || newNotif.type === 'benchmark_verified') {
+        playNotificationSound('reward');
+      } else {
+        playNotificationSound('post');
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user?.id]);
 
   const handleChangeTab = useCallback((event, newValue) => {
     setCurrentTab(newValue);
@@ -159,7 +199,7 @@ export function NotificationsDrawer({ sx, ...other }) {
           </Typography>
         </Box>
       ) : (
-        <Box component="ul" sx={{ p: 0, m: 0 }}>
+        <Box component="ul">
           {filteredNotifications.map((notification) => (
             <Box component="li" key={notification.id} sx={{ display: 'block' }}>
               <NotificationItem
@@ -180,10 +220,8 @@ export function NotificationsDrawer({ sx, ...other }) {
         whileTap="tap"
         whileHover="hover"
         variants={varHover(1.05)}
-        onClick={() => {
-          drawer.onTrue();
-          fetchNotifications();
-        }}
+        color={drawer.value ? 'primary' : 'default'}
+        onClick={drawer.onTrue}
         sx={sx}
         {...other}
       >
@@ -191,12 +229,7 @@ export function NotificationsDrawer({ sx, ...other }) {
           <SvgIcon>
             <path
               fill="currentColor"
-              d="M18.75 9v.704c0 .845.24 1.671.692 2.374l1.108 1.723c1.011 1.574.239 3.713-1.52 4.21a25.794 25.794 0 0 1-14.06 0c-1.759-.497-2.531-2.636-1.52-4.21l1.108-1.723a4.393 4.393 0 0 0 .693-2.374V9c0-3.866 3.022-7 6.749-7s6.75 3.134 6.75 7"
-              opacity="0.5"
-            />
-            <path
-              fill="currentColor"
-              d="M12.75 6a.75.75 0 0 0-1.5 0v4a.75.75 0 0 0 1.5 0zM7.243 18.545a5.002 5.002 0 0 0 9.513 0c-3.145.59-6.367.59-9.513 0"
+              d="M18.75 9v.704c0 .845.24 1.671.692 2.374l1.109 1.724c1.011 1.574.239 3.713-1.52 4.242c-4.453 1.341-9.605 1.341-14.059 0c-1.759-.53-2.532-2.668-1.52-4.242l1.108-1.724c.453-.703.693-1.53.693-2.374V9c0-3.97 3.033-7.228 6.927-7.484a2 2 0 0 1 3.992 0C16.217 1.772 19.25 5.03 19.25 9M12 22a3 3 0 0 0 2.816-2H9.184A3 3 0 0 0 12 22"
             />
           </SvgIcon>
         </Badge>
@@ -215,17 +248,18 @@ export function NotificationsDrawer({ sx, ...other }) {
 
         {renderList}
 
-        <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ p: 2.5, borderTop: '1px solid', borderColor: 'divider' }}>
           <Button
             fullWidth
-            size="medium"
+            size="large"
+            color="inherit"
             variant="outlined"
             component={Link}
             href={paths.dashboard.notifications}
             onClick={drawer.onFalse}
             sx={{ fontWeight: 800 }}
           >
-            Open All Notifications
+            Open Intelligence Hub
           </Button>
         </Box>
       </Drawer>

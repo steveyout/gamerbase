@@ -50,13 +50,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/auth/hardware-profile'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/user').hardwareProfileValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').hardwareProfileValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['updateHardwareProfile']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['updateHardwareProfile']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['updateHardwareProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['updateHardwareProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/auth_controller').default['updateHardwareProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'auth.logout': {
@@ -252,6 +252,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/benchmarks_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/benchmarks_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/benchmarks_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'telemetry.game_gpu': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/telemetry/:gameSlug/:gpuSlug'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { gameSlug: ParamValue; gpuSlug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getGameGpuTelemetry']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getGameGpuTelemetry']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getGameGpuTelemetry']>>>
+    }
+  }
+  'telemetry.compare_gpus': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/compare/gpus/:gpuA/:gpuB'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { gpuA: ParamValue; gpuB: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['compareGpus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['compareGpus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['compareGpus']>>>
+    }
+  }
+  'telemetry.stutter_fix': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:slug/stutter-fix'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getStutterFixData']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getStutterFixData']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/telemetry_seo_controller').default['getStutterFixData']>>>
     }
   }
   'community.boards': {
@@ -505,13 +544,91 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/api/v1/user/rig-profile'
     types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user_portal_validator').updateRigProfileValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user_portal_validator').updateRigProfileValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'user.avatar.update': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/user/avatar'
+    types: {
       body: {}
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateRigProfile']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateAvatar']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateAvatar']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateAvatar']>>>
+    }
+  }
+  'user.crack_submissions.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/user/crack-submissions'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+    }
+  }
+  'user.crack_submissions.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/user/crack-submissions'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crack_submission_validator').createCrackSubmissionValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/crack_submission_validator').createCrackSubmissionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'user.crack_submissions.vote': {
+    methods: ["POST"]
+    pattern: '/api/v1/user/crack-submissions/:id/vote'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crack_submission_validator').voteCrackSubmissionValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/crack_submission_validator').voteCrackSubmissionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['vote']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['vote']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['vote']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'public.crack_submissions.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/crack-submissions/public'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+    }
+  }
+  'public.avatars.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/avatars'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['listAvatars']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['listAvatars']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['listAvatars']>>>
     }
   }
   'admin.get_stats': {
@@ -544,13 +661,13 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/api/v1/admin/users/:id/role'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').updateUserRoleValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').updateUserRoleValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.list_games': {
@@ -570,13 +687,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/admin/games/sync-igdb'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').syncIgdbValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').syncIgdbValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.list_benchmarks': {
@@ -596,13 +713,13 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/api/v1/admin/benchmarks/:id/verify'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').verifyBenchmarkValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').verifyBenchmarkValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.cracks.list': {
@@ -622,13 +739,26 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/admin/cracks'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').upsertCrackValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').upsertCrackValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.crack_submissions.moderate': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/crack-submissions/:id/moderate'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
     }
   }
   'admin.list_notifications': {
@@ -648,13 +778,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/admin/notifications'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').createNotificationValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').createNotificationValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createNotification']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createNotification']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createNotification']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createNotification']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createNotification']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.delete_notification': {

@@ -31,6 +31,11 @@ class SocketService {
     })
   }
 
+  public broadcastNewPost(post: any) {
+    if (!this.io) return
+    this.io.emit('new_post', post)
+  }
+
   public broadcastNewComment(postId: number, comment: any) {
     if (!this.io) return
     this.io.to(`post:${postId}`).emit('new_comment', comment)
@@ -42,14 +47,51 @@ class SocketService {
     this.io.emit('global_post_vote_updated', { postId, ...data })
   }
 
+  public broadcastPostReaction(postId: number, data: { helpfulReactionsCount: number; score: number }) {
+    if (!this.io) return
+    this.io.emit('post_reaction_updated', { postId, ...data })
+  }
+
   public broadcastCommentVote(commentId: number, data: { score: number; upvotesCount: number; downvotesCount: number }) {
     if (!this.io) return
     this.io.emit('comment_vote_updated', { commentId, ...data })
   }
 
-  public dispatchNotification(userId: number, notification: { type: string; title: string; message: string; data?: any }) {
+  public broadcastNewCrackSubmission(submission: any) {
     if (!this.io) return
-    this.io.to(`user:${userId}`).emit('notification', notification)
+    this.io.emit('new_crack_submission', submission)
+  }
+
+  public broadcastCrackSubmissionVote(
+    submissionId: number,
+    data: {
+      upvotesCount: number
+      downvotesCount: number
+      score: number
+      verificationStatus: string
+      karmaAwarded?: boolean
+      crack?: any
+    }
+  ) {
+    if (!this.io) return
+    this.io.emit('crack_submission_vote_updated', { submissionId, ...data })
+  }
+
+  public broadcastCrackStatusUpdated(crack: any) {
+    if (!this.io) return
+    this.io.emit('crack_status_updated', crack)
+  }
+
+  public dispatchNotification(
+    userId: number | null,
+    notification: { type: string; title: string; message: string; link?: string; data?: any }
+  ) {
+    if (!this.io) return
+    if (userId) {
+      this.io.to(`user:${userId}`).emit('notification', notification)
+    } else {
+      this.io.emit('notification', notification)
+    }
   }
 }
 

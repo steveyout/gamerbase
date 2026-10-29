@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import CommunityBoard from '#models/community_board'
 import CommunityPost from '#models/community_post'
 import CommunityComment from '#models/community_comment'
+import CommunityVote from '#models/community_vote'
 import Game from '#models/game'
 import User from '#models/user'
 import { DeadlockSafeVotingService } from '#services/deadlock_safe_voting_service'
@@ -14,18 +15,47 @@ export default class CommunityController {
     return response.json(boards)
   }
 
-  public async latestDiscussions({ response }: HttpContext) {
+  public async latestDiscussions({ auth, response }: HttpContext) {
     const posts = await CommunityPost.query()
       .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
       .orderBy('score', 'desc')
       .orderBy('created_at', 'desc')
       .limit(6)
-    return response.json(posts)
+
+    let userPostVotesMap: Record<number, number> = {}
+
+    try {
+      if (await auth.check()) {
+        const currentUser = auth.user!
+        const postIds = posts.map((p) => p.id)
+        if (postIds.length > 0) {
+          const userVotes = await CommunityVote.query()
+            .where('user_id', currentUser.id)
+            .where('voteable_type', 'post')
+            .whereIn('voteable_id', postIds)
+
+          for (const v of userVotes) {
+            userPostVotesMap[v.voteableId] = v.value
+          }
+        }
+      }
+    } catch {}
+
+    const postsWithUserVote = posts.map((p) => ({
+      ...p.serialize(),
+      userVote: userPostVotesMap[p.id] || 0,
+    }))
+
+    return response.json(postsWithUserVote)
   }
 
-  public async boardPosts({ params, request, response }: HttpContext) {
-    const board = await CommunityBoard.query().where('slug', params.boardSlug).firstOrFail()
+  public async boardPosts({ auth, params, request, response }: HttpContext) {
+    const board = await CommunityBoard.query().where('slug', params.boardSlug).first()
+    if (!board) {
+      return response.status(404).json({ error: 'Board not found', board: null, posts: { data: [] } })
+    }
+
     const sort = request.input('sort', 'hot') // 'hot', 'top', 'new'
     const page = request.input('page', 1)
     const limit = request.input('limit', 25)
@@ -44,22 +74,94 @@ export default class CommunityController {
     }
 
     const posts = await postsQuery.paginate(page, limit)
-    return response.json({ board, posts })
+    let userPostVotesMap: Record<number, number> = {}
+
+    try {
+      if (await auth.check()) {
+        const currentUser = auth.user!
+        const postIds = posts.all().map((p) => p.id)
+        if (postIds.length > 0) {
+          const userVotes = await CommunityVote.query()
+            .where('user_id', currentUser.id)
+            .where('voteable_type', 'post')
+            .whereIn('voteable_id', postIds)
+
+          for (const v of userVotes) {
+            userPostVotesMap[v.voteableId] = v.value
+          }
+        }
+      }
+    } catch {}
+
+    const meta = posts.getMeta()
+    const dataWithUserVote = posts.all().map((p) => ({
+      ...p.serialize(),
+      userVote: userPostVotesMap[p.id] || 0,
+    }))
+
+    return response.json({
+      board,
+      posts: {
+        meta,
+        data: dataWithUserVote,
+      },
+    })
   }
 
-  public async postDetail({ params, response }: HttpContext) {
+  public async postDetail({ auth, params, response }: HttpContext) {
     const post = await CommunityPost.query()
       .where('slug', params.postSlug)
       .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
-      .firstOrFail()
+      .first()
+
+    if (!post) {
+      return response.status(404).json({ error: 'Post not found', post: null, comments: [] })
+    }
 
     const comments = await CommunityComment.query()
       .where('post_id', post.id)
       .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
       .orderBy('path', 'asc')
 
-    return response.json({ post, comments })
+    let userVote = 0
+    let commentVotesMap: Record<number, number> = {}
+
+    try {
+      if (await auth.check()) {
+        const currentUser = auth.user!
+        const userVotes = await CommunityVote.query()
+          .where('user_id', currentUser.id)
+          .where((q) => {
+            q.where((q1) => q1.where('voteable_type', 'post').where('voteable_id', post.id))
+            if (comments.length > 0) {
+              q.orWhere((q2) =>
+                q2.where('voteable_type', 'comment').whereIn('voteable_id', comments.map((c) => c.id))
+              )
+            }
+          })
+
+        for (const v of userVotes) {
+          if (v.voteableType === 'post') {
+            userVote = v.value
+          } else if (v.voteableType === 'comment') {
+            commentVotesMap[v.voteableId] = v.value
+          }
+        }
+      }
+    } catch {}
+
+    const serializedPost = {
+      ...post.serialize(),
+      userVote,
+    }
+
+    const serializedComments = comments.map((c) => ({
+      ...c.serialize(),
+      userVote: commentVotesMap[c.id] || 0,
+    }))
+
+    return response.json({ post: serializedPost, comments: serializedComments })
   }
 
   /**
@@ -151,6 +253,10 @@ export default class CommunityController {
     })
 
     await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+    await post.load('board')
+
+    socketService.broadcastNewPost(post)
+
     return response.status(201).json(post)
   }
 
@@ -175,6 +281,11 @@ export default class CommunityController {
       author.karma = (author.karma || 0) + 10
       await author.save()
     }
+
+    socketService.broadcastPostReaction(post.id, {
+      helpfulReactionsCount: post.helpfulReactionsCount,
+      score: post.score,
+    })
 
     return response.json({
       success: true,
@@ -255,6 +366,8 @@ export default class CommunityController {
 
     await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
     await post.load('board')
+
+    socketService.broadcastNewPost(post)
 
     return response.status(201).json(post)
   }

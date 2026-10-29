@@ -126,12 +126,13 @@ const MuiChip = {
           ...(!ownerState.disabled &&
             ownerState.color === 'default' && {
               color: theme.vars.palette.common.white,
-              backgroundColor: theme.vars.palette.text.primary,
+              backgroundColor: theme.vars.palette.grey[800],
               [`& .${chipClasses.avatar}`]: { color: theme.vars.palette.text.primary },
               '&:hover': { backgroundColor: theme.vars.palette.grey[700] },
               [stylesMode.dark]: {
-                color: theme.vars.palette.grey[800],
-                '&:hover': { backgroundColor: theme.vars.palette.grey[100] },
+                color: theme.vars.palette.common.white,
+                backgroundColor: theme.vars.palette.grey[800],
+                '&:hover': { backgroundColor: theme.vars.palette.grey[700] },
               },
             }),
         },

@@ -84,6 +84,65 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string
   );
 }
 
+export function FaqJsonLd({ faqs }: { faqs: Array<{ question: string; answer: string }> }) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  );
+}
+
+export function GpuProductJsonLd({
+  model,
+  brand,
+  vramGb,
+  syntheticScore,
+}: {
+  model: string;
+  brand: string;
+  vramGb?: number;
+  syntheticScore?: number;
+}) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: model,
+    brand: {
+      '@type': 'Brand',
+      name: brand,
+    },
+    description: `${model} gaming graphics card with ${vramGb || 12}GB VRAM and synthetic gaming score of ${syntheticScore || 18000}.`,
+    category: 'Graphics Card (GPU)',
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'USD',
+      lowPrice: '329.99',
+      highPrice: '1599.99',
+    },
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+    />
+  );
+}
+
 export function WebSiteJsonLd() {
   const schema = {
     '@context': 'https://schema.org',

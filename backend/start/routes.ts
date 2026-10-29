@@ -18,6 +18,8 @@ const CommunityController = () => import('#controllers/community_controller')
 const CalculatorsController = () => import('#controllers/calculators_controller')
 const AdminController = () => import('#controllers/admin_controller')
 const UserPortalController = () => import('#controllers/user_portal_controller')
+const CrackSubmissionsController = () => import('#controllers/crack_submissions_controller')
+const TelemetrySeoController = () => import('#controllers/telemetry_seo_controller')
 
 router.get('/', () => {
   return {
@@ -83,6 +85,11 @@ router
       })
       .prefix('benchmarks')
 
+    // ---------------- PROGRAMMATIC SEO TELEMETRY & COMPARISONS ----------------
+    router.get('telemetry/:gameSlug/:gpuSlug', [TelemetrySeoController, 'getGameGpuTelemetry']).as('telemetry.game_gpu')
+    router.get('compare/gpus/:gpuA/:gpuB', [TelemetrySeoController, 'compareGpus']).as('telemetry.compare_gpus')
+    router.get('games/:slug/stutter-fix', [TelemetrySeoController, 'getStutterFixData']).as('telemetry.stutter_fix')
+
     // ---------------- UGC COMMUNITY BOARDS & THREADS ----------------
     router
       .group(() => {
@@ -131,9 +138,19 @@ router
         router.get('notifications', [UserPortalController, 'getNotifications'])
         router.patch('notifications/:id/read', [UserPortalController, 'markNotificationRead'])
         router.patch('rig-profile', [UserPortalController, 'updateRigProfile'])
+        router.patch('avatar', [UserPortalController, 'updateAvatar']).as('user.avatar.update')
+
+        // Crack Submissions & Peer Validation for authenticated users
+        router.get('crack-submissions', [CrackSubmissionsController, 'index']).as('user.crack_submissions.index')
+        router.post('crack-submissions', [CrackSubmissionsController, 'store']).as('user.crack_submissions.store')
+        router.post('crack-submissions/:id/vote', [CrackSubmissionsController, 'vote']).as('user.crack_submissions.vote')
       })
       .prefix('user')
       .use(middleware.auth())
+
+    // Public / semi-public view of crack submissions for non-logged-in callers
+    router.get('crack-submissions/public', [CrackSubmissionsController, 'index']).as('public.crack_submissions.index')
+    router.get('avatars', [UserPortalController, 'listAvatars']).as('public.avatars.list')
 
     // ---------------- ADMIN PANEL & ACCESS CONTROL ----------------
     router
@@ -147,6 +164,7 @@ router
         router.patch('benchmarks/:id/verify', [AdminController, 'verifyBenchmark']).use(middleware.role(['admin', 'moderator']))
         router.get('cracks', [AdminController, 'listCracks']).as('admin.cracks.list')
         router.post('cracks', [AdminController, 'upsertCrack']).use(middleware.role(['admin', 'moderator']))
+        router.patch('crack-submissions/:id/moderate', [CrackSubmissionsController, 'moderate']).as('admin.crack_submissions.moderate').use(middleware.role(['admin', 'moderator']))
         router.get('notifications', [AdminController, 'listNotifications'])
         router.post('notifications', [AdminController, 'createNotification']).use(middleware.role(['admin']))
         router.delete('notifications/:id', [AdminController, 'deleteNotification']).use(middleware.role(['admin']))

@@ -8,6 +8,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
+import Box from '@mui/material/Box';
+import Avatar from '@mui/material/Avatar';
+import Chip from '@mui/material/Chip';
+import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -21,6 +25,8 @@ import { useBoolean } from 'src/hooks/use-boolean';
 
 import { Iconify } from 'src/components/iconify';
 import { Form, Field } from 'src/components/hook-form';
+import { GameAvatarPickerDialog } from 'src/components/avatar/game-avatar-picker-dialog';
+import { GAME_AVATARS, getAvatarByUrl } from 'src/utils/game-avatars';
 
 import { signUp } from 'src/auth/context/jwt';
 import { useAuthContext } from 'src/auth/hooks';
@@ -59,8 +65,12 @@ export function JwtSignUpView() {
   const router = useRouter();
 
   const password = useBoolean();
+  const avatarPickerOpen = useBoolean();
 
+  const [selectedAvatarUrl, setSelectedAvatarUrl] = useState(GAME_AVATARS[0].imageUrl);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const currentAvatar = getAvatarByUrl(selectedAvatarUrl) || GAME_AVATARS[0];
 
   const defaultValues = {
     firstName: '',
@@ -89,6 +99,7 @@ export function JwtSignUpView() {
         password: data.password,
         firstName: data.firstName,
         lastName: data.lastName,
+        avatarUrl: selectedAvatarUrl,
       });
       await checkUserSession?.();
 
@@ -119,7 +130,7 @@ export function JwtSignUpView() {
   });
 
   const renderHead = (
-    <Stack spacing={1.5} sx={{ mb: 5 }}>
+    <Stack spacing={1.5} sx={{ mb: 4 }}>
       <Typography variant="h5">Create your GamerBase account</Typography>
 
       <Stack direction="row" spacing={0.5}>
@@ -134,8 +145,70 @@ export function JwtSignUpView() {
     </Stack>
   );
 
+  const renderAvatarPicker = (
+    <Box
+      sx={{
+        p: 2,
+        borderRadius: 2,
+        bgcolor: 'background.neutral',
+        border: '1px solid',
+        borderColor: 'divider',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 2,
+      }}
+    >
+      <Stack direction="row" spacing={2} alignItems="center">
+        <Avatar
+          src={currentAvatar.imageUrl}
+          alt={currentAvatar.name}
+          sx={{
+            width: 48,
+            height: 48,
+            border: `2px solid ${currentAvatar.badgeColor}`,
+            boxShadow: `0 0 10px ${currentAvatar.badgeColor}40`,
+          }}
+        />
+        <Box>
+          <Stack direction="row" spacing={0.75} alignItems="center">
+            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              {currentAvatar.name}
+            </Typography>
+            <Chip
+              label={currentAvatar.game}
+              size="small"
+              sx={{
+                height: 18,
+                fontSize: 10,
+                fontWeight: 700,
+                bgcolor: `${currentAvatar.badgeColor}15`,
+                color: currentAvatar.badgeColor,
+              }}
+            />
+          </Stack>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            Gaming Avatar Vault • {currentAvatar.flair}
+          </Typography>
+        </Box>
+      </Stack>
+
+      <Button
+        variant="outlined"
+        size="small"
+        onClick={avatarPickerOpen.onTrue}
+        startIcon={<Iconify icon="solar:gamepad-bold" />}
+        sx={{ fontWeight: 700, fontSize: 12 }}
+      >
+        Change
+      </Button>
+    </Box>
+  );
+
   const renderForm = (
-    <Stack spacing={3}>
+    <Stack spacing={2.5}>
+      {renderAvatarPicker}
+
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
         <Field.Text
           name="firstName"
@@ -227,6 +300,14 @@ export function JwtSignUpView() {
       </Form>
 
       {renderTerms}
+
+      <GameAvatarPickerDialog
+        open={avatarPickerOpen.value}
+        onClose={avatarPickerOpen.onFalse}
+        selectedAvatarUrl={selectedAvatarUrl}
+        onSelectAvatar={(url) => setSelectedAvatarUrl(url)}
+        title="Choose Your Gaming Avatar"
+      />
     </>
   );
 }

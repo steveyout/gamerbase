@@ -154,6 +154,66 @@ export class CommunityVoteSchema extends BaseModel {
   declare voteableType: string
 }
 
+export class CrackSubmissionSchema extends BaseModel {
+  static $columns = ['crackDate', 'createdAt', 'downvotesCount', 'drmProtection', 'gameId', 'gameTitle', 'id', 'karmaAwarded', 'notes', 'proofUrl', 'proposedStatus', 'sceneGroup', 'score', 'slug', 'updatedAt', 'upvotesCount', 'userId', 'verificationStatus'] as const
+  $columns = CrackSubmissionSchema.$columns
+  @column.date()
+  declare crackDate: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare downvotesCount: number
+  @column()
+  declare drmProtection: string
+  @column()
+  declare gameId: number | null
+  @column()
+  declare gameTitle: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare karmaAwarded: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare proofUrl: string | null
+  @column()
+  declare proposedStatus: string
+  @column()
+  declare sceneGroup: string | null
+  @column()
+  declare score: number
+  @column()
+  declare slug: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare upvotesCount: number
+  @column()
+  declare userId: number
+  @column()
+  declare verificationStatus: string
+}
+
+export class CrackSubmissionVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'reason', 'submissionId', 'updatedAt', 'userId', 'voteType'] as const
+  $columns = CrackSubmissionVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare submissionId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+  @column()
+  declare voteType: string
+}
+
 export class CrowdsourcedBenchmarkSchema extends BaseModel {
   static $columns = ['avgFps', 'cpuId', 'createdAt', 'gameId', 'gpuId', 'graphicsPreset', 'id', 'isVerified', 'minFps01Percent', 'minFps1Percent', 'notes', 'os', 'ramGb', 'resolution', 'updatedAt', 'upvotesCount', 'userId'] as const
   $columns = CrowdsourcedBenchmarkSchema.$columns

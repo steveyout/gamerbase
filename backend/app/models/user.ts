@@ -34,7 +34,10 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   @column()
   declare avatarUrl: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? (typeof value === 'string' ? value : JSON.stringify(value)) : null),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
   declare hardwareProfile: {
     cpuId?: number
     cpuModel?: string

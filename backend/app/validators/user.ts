@@ -33,6 +33,7 @@ export const signupValidator = vine.compile(
     fullName: vine.string().trim().minLength(1).maxLength(100).optional(),
     firstName: vine.string().trim().maxLength(50).optional(),
     lastName: vine.string().trim().maxLength(50).optional(),
+    avatarUrl: vine.string().trim().optional(),
     email: vine
       .string()
       .trim()

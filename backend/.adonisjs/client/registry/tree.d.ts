@@ -22,6 +22,12 @@ export interface ApiDefinition {
     cracks: {
       list: typeof routes['public.cracks.list']
     }
+    crackSubmissions: {
+      index: typeof routes['public.crack_submissions.index']
+    }
+    avatars: {
+      list: typeof routes['public.avatars.list']
+    }
   }
   hardware: {
     search: typeof routes['hardware.search']
@@ -32,6 +38,11 @@ export interface ApiDefinition {
     index: typeof routes['benchmarks.index']
     gameAggregates: typeof routes['benchmarks.game_aggregates']
     store: typeof routes['benchmarks.store']
+  }
+  telemetry: {
+    gameGpu: typeof routes['telemetry.game_gpu']
+    compareGpus: typeof routes['telemetry.compare_gpus']
+    stutterFix: typeof routes['telemetry.stutter_fix']
   }
   community: {
     boards: typeof routes['community.boards']
@@ -59,6 +70,16 @@ export interface ApiDefinition {
     markNotificationRead: typeof routes['user_portal.mark_notification_read']
     updateRigProfile: typeof routes['user_portal.update_rig_profile']
   }
+  user: {
+    avatar: {
+      update: typeof routes['user.avatar.update']
+    }
+    crackSubmissions: {
+      index: typeof routes['user.crack_submissions.index']
+      store: typeof routes['user.crack_submissions.store']
+      vote: typeof routes['user.crack_submissions.vote']
+    }
+  }
   admin: {
     getStats: typeof routes['admin.get_stats']
     listUsers: typeof routes['admin.list_users']
@@ -71,6 +92,9 @@ export interface ApiDefinition {
       list: typeof routes['admin.cracks.list']
     }
     upsertCrack: typeof routes['admin.upsert_crack']
+    crackSubmissions: {
+      moderate: typeof routes['admin.crack_submissions.moderate']
+    }
     listNotifications: typeof routes['admin.list_notifications']
     createNotification: typeof routes['admin.create_notification']
     deleteNotification: typeof routes['admin.delete_notification']

@@ -24,6 +24,7 @@ import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import Tooltip from '@mui/material/Tooltip'
 
 import SpeedIcon from '@mui/icons-material/Speed'
 import BoltIcon from '@mui/icons-material/Bolt'
@@ -40,11 +41,18 @@ import PinIcon from '@mui/icons-material/PushPin'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import VolumeUpIcon from '@mui/icons-material/VolumeUp'
+import VolumeOffIcon from '@mui/icons-material/VolumeOff'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 
+import { io, Socket } from 'socket.io-client'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
 import { paths } from 'src/routes/paths'
+import { useAuthContext } from 'src/auth/hooks'
+import { playNotificationSound, isSoundEnabled, setSoundEnabled } from 'src/utils/notification-sound'
 
 interface Post {
   id: number
@@ -53,6 +61,7 @@ interface Post {
   content: string
   category?: string
   score: number
+  userVote?: number
   helpfulReactionsCount?: number
   isSolution?: boolean
   commentsCount: number
@@ -97,6 +106,7 @@ const FALLBACK_POSTS: Post[] = [
     content: 'By locking worker threads to physical CPU cores and bypassing legacy secondary pagefile hooks, 1% low frame time stability improved by +34% across 1440p and 4K testing.',
     category: 'stutter_fix',
     score: 184,
+    userVote: 0,
     helpfulReactionsCount: 94,
     isSolution: true,
     commentsCount: 38,
@@ -118,6 +128,7 @@ const FALLBACK_POSTS: Post[] = [
     content: 'Comprehensive 12-game telemetry run. The 7900 XT leads in raw rasterization by 6%, but NVIDIA driver 560.81 maintains significantly tighter 0.1% low frame time variance in Unreal Engine 5 titles.',
     category: 'performance',
     score: 242,
+    userVote: 0,
     helpfulReactionsCount: 78,
     isSolution: false,
     commentsCount: 52,
@@ -139,6 +150,7 @@ const FALLBACK_POSTS: Post[] = [
     content: 'Tested power supply rail fluctuations under RTX 4090 load spikes. Ensure the sense pins have full insertion depth to prevent 600W OCP shutdown triggers.',
     category: 'modding',
     score: 156,
+    userVote: 0,
     helpfulReactionsCount: 61,
     isSolution: true,
     commentsCount: 29,
@@ -207,12 +219,15 @@ const FALLBACK_LEADERBOARD: LeaderboardUser[] = [
 ]
 
 export default function CommunityFeedPage() {
+  const { authenticated } = useAuthContext()
+
   const [sort, setSort] = useState<'hot' | 'top' | 'new'>('hot')
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [posts, setPosts] = useState<Post[]>(FALLBACK_POSTS)
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>(FALLBACK_LEADERBOARD)
   const [loading, setLoading] = useState(false)
   const [openModal, setOpenModal] = useState(false)
+  const [soundActive, setSoundActive] = useState(true)
 
   // New post form state & validation
   const [title, setTitle] = useState('')
@@ -221,6 +236,17 @@ export default function CommunityFeedPage() {
   const [formErrors, setFormErrors] = useState<{ title?: string; content?: string }>({})
   const [submitting, setSubmitting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
+
+  useEffect(() => {
+    setSoundActive(isSoundEnabled())
+  }, [])
+
+  const toggleSound = () => {
+    const next = !soundActive
+    setSoundActive(next)
+    setSoundEnabled(next)
+    if (next) playNotificationSound('vote')
+  }
 
   const fetchCommunityData = () => {
     setLoading(true)
@@ -250,7 +276,94 @@ export default function CommunityFeedPage() {
     fetchCommunityData()
   }, [sort])
 
-  const handleHelpfulReact = (postId: number) => {
+  // Live WebSocket listener for community posts, reactions, and votes
+  useEffect(() => {
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3333'
+    const socket: Socket = io(socketUrl, { transports: ['websocket'] })
+
+    socket.on('new_post', (newPost: Post) => {
+      setPosts((prev) => {
+        if (prev.some((p) => p.id === newPost.id)) return prev
+        return [newPost, ...prev]
+      })
+      playNotificationSound('post')
+      setToastMessage(`🔔 Live Intel: "${newPost.title.slice(0, 48)}..." just published!`)
+      setTimeout(() => setToastMessage(''), 4500)
+    })
+
+    socket.on('post_reaction_updated', (data: { postId: number; helpfulReactionsCount: number; score: number }) => {
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === data.postId
+            ? { ...p, helpfulReactionsCount: data.helpfulReactionsCount, score: data.score }
+            : p
+        )
+      )
+    })
+
+    socket.on('global_post_vote_updated', (data: { postId: number; score: number }) => {
+      setPosts((prev) =>
+        prev.map((p) => (p.id === data.postId ? { ...p, score: data.score } : p))
+      )
+    })
+
+    return () => {
+      socket.disconnect()
+    }
+  }, [])
+
+  /**
+   * Reddit-style Post Voting:
+   * - Cannot vote twice; cannot hold both upvote and downvote
+   * - Clicking current vote retracts it (delta = -requestedValue, userVote = 0)
+   * - Clicking opposite vote switches it (delta = requestedValue * 2, userVote = requestedValue)
+   * - Unauthenticated guests blocked with prompt
+   */
+  const handleVotePost = async (postId: number, requestedValue: 1 | -1) => {
+    if (!authenticated) {
+      setToastMessage('Please sign in to upvote or downvote community posts.')
+      setTimeout(() => setToastMessage(''), 4500)
+      return
+    }
+
+    const targetPost = posts.find((p) => p.id === postId)
+    const currentVote = targetPost?.userVote || 0
+    const isRetract = currentVote === requestedValue
+    const isSwitch = currentVote !== 0 && currentVote !== requestedValue
+    const nextVote = isRetract ? 0 : requestedValue
+    const delta = isRetract ? -requestedValue : isSwitch ? requestedValue * 2 : requestedValue
+
+    playNotificationSound(requestedValue === 1 ? 'vote' : 'flag')
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, score: p.score + delta, userVote: nextVote } : p))
+    )
+
+    try {
+      const res = await api.post('/community/vote', {
+        voteableType: 'post',
+        voteableId: postId,
+        value: requestedValue,
+      })
+      if (res.data) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, score: res.data.score, userVote: res.data.userVote } : p
+          )
+        )
+      }
+    } catch {
+      fetchCommunityData()
+    }
+  }
+
+  const handleHelpfulReact = async (postId: number) => {
+    if (!authenticated) {
+      setToastMessage('Please sign in to react to community intel.')
+      setTimeout(() => setToastMessage(''), 4500)
+      return
+    }
+
+    playNotificationSound('vote')
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id === postId) {
@@ -263,6 +376,12 @@ export default function CommunityFeedPage() {
         return p
       })
     )
+
+    try {
+      await api.post(`/community/posts/${postId}/useful`)
+    } catch {
+      // Keep optimistic update
+    }
 
     setToastMessage('Helpful Rig Reaction submitted! Author earned +10 Contributor Rep.')
     setTimeout(() => setToastMessage(''), 3500)
@@ -291,6 +410,12 @@ export default function CommunityFeedPage() {
   }
 
   const handleCreatePost = async () => {
+    if (!authenticated) {
+      setToastMessage('Please sign in to publish community intel.')
+      setTimeout(() => setToastMessage(''), 4500)
+      return
+    }
+
     if (!validatePostForm()) return
 
     setSubmitting(true)
@@ -317,8 +442,9 @@ export default function CommunityFeedPage() {
 
         if (res.ok) {
           const resData = await res.json()
-          if (resData.post) {
-            setPosts([resData.post, ...posts])
+          if (resData.post || resData.id) {
+            const postObj = resData.post || resData
+            setPosts((prev) => [postObj, ...prev.filter((p) => p.id !== postObj.id)])
             createdSuccess = true
           }
         }
@@ -335,6 +461,7 @@ export default function CommunityFeedPage() {
         content: content.trim(),
         category,
         score: 1,
+        userVote: 1,
         helpfulReactionsCount: 1,
         isSolution: false,
         commentsCount: 0,
@@ -349,15 +476,17 @@ export default function CommunityFeedPage() {
           hardwareProfile: { gpuModel: 'My Tested GPU', cpuModel: 'Tested CPU', ramGb: 32 },
         },
       }
-      setPosts([newPost, ...posts])
+      setPosts((prev) => [newPost, ...prev])
     }
+
+    playNotificationSound('reward')
 
     setSubmitting(false)
     setOpenModal(false)
     setTitle('')
     setContent('')
     setFormErrors({})
-    setToastMessage('Your Gaming Intel thread has been published!')
+    setToastMessage('Your Gaming Intel thread has been published across the network!')
     setTimeout(() => setToastMessage(''), 4000)
   }
 
@@ -379,7 +508,7 @@ export default function CommunityFeedPage() {
           >
             <Box>
               <Chip
-                label="COMMUNITY-POWERED GAMING INTELLIGENCE"
+                label="COMMUNITY-POWERED GAMING INTELLIGENCE • LIVE WEBSOCKETS"
                 color="primary"
                 size="small"
                 sx={{
@@ -395,22 +524,43 @@ export default function CommunityFeedPage() {
                 Gamer Intelligence & Optimization Deck
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 750 }}>
-                High-signal technical threads, frametime pacing diagnostics, driver regression workarounds, and telemetry submissions tagged with verified PC specifications.
+                High-signal technical threads, frametime pacing diagnostics, driver regression workarounds, and telemetry submissions tagged with verified PC specifications across <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>g/optimizations</Box>, <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>g/pc-gaming</Box>, and <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>g/telemetry</Box>.
               </Typography>
             </Box>
 
-            <Button
-              variant="contained"
-              size="large"
-              startIcon={<AddIcon />}
-              onClick={() => {
-                setFormErrors({})
-                setOpenModal(true)
-              }}
-              sx={{ fontWeight: 800, textTransform: 'none', px: 3.5, whiteSpace: 'nowrap' }}
-            >
-              Post Gaming Intel
-            </Button>
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Tooltip title={soundActive ? 'Notification sound enabled (Click to mute)' : 'Notification sound muted (Click to enable)'}>
+                <IconButton
+                  onClick={toggleSound}
+                  sx={{
+                    border: '1px solid',
+                    borderColor: soundActive ? 'primary.main' : 'divider',
+                    color: soundActive ? 'primary.main' : 'text.disabled',
+                    bgcolor: 'background.paper',
+                  }}
+                >
+                  {soundActive ? <VolumeUpIcon /> : <VolumeOffIcon />}
+                </IconButton>
+              </Tooltip>
+
+              <Button
+                variant="contained"
+                size="large"
+                startIcon={<AddIcon />}
+                onClick={() => {
+                  if (!authenticated) {
+                    setToastMessage('Please sign in to publish new community intel.')
+                    setTimeout(() => setToastMessage(''), 4500)
+                    return
+                  }
+                  setFormErrors({})
+                  setOpenModal(true)
+                }}
+                sx={{ fontWeight: 800, textTransform: 'none', px: 3.5, whiteSpace: 'nowrap' }}
+              >
+                Post Gaming Intel
+              </Button>
+            </Stack>
           </Stack>
         </Container>
       </Box>
@@ -419,7 +569,10 @@ export default function CommunityFeedPage() {
         <AdSlot placement="leaderboard_top" slotId="community_top" />
 
         {toastMessage && (
-          <Alert severity="success" sx={{ mb: 3, fontWeight: 700 }}>
+          <Alert
+            severity={toastMessage.includes('sign in') ? 'warning' : 'success'}
+            sx={{ mb: 3, fontWeight: 700 }}
+          >
             {toastMessage}
           </Alert>
         )}
@@ -487,7 +640,7 @@ export default function CommunityFeedPage() {
                     key={post.id}
                     variant="outlined"
                     sx={{
-                      p: { xs: 2.5, md: 3 },
+                      display: 'flex',
                       borderRadius: 2.5,
                       bgcolor: 'background.paper',
                       borderColor: post.isSolution ? 'success.main' : 'divider',
@@ -497,155 +650,222 @@ export default function CommunityFeedPage() {
                         borderColor: 'primary.main',
                         boxShadow: 4,
                       },
+                      overflow: 'hidden',
                     }}
                   >
-                    {/* Header Row: Channel + Solution Badge + Rig Tag HUD */}
-                    <Stack
-                      direction={{ xs: 'column', sm: 'row' }}
-                      justifyContent="space-between"
-                      alignItems={{ sm: 'center' }}
-                      spacing={1}
-                      sx={{ mb: 1.5 }}
+                    {/* Reddit-style Vertical Vote Column: Mutually Exclusive & Retractable */}
+                    <Box
+                      sx={{
+                        width: 52,
+                        bgcolor: 'background.neutral',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        py: 2,
+                        px: 0.5,
+                        flexShrink: 0,
+                        borderRight: '1px solid',
+                        borderColor: 'divider',
+                      }}
                     >
-                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                        <Chip
-                          label={post.board?.name || 'General Intel'}
-                          size="small"
-                          color="primary"
-                          sx={{ fontWeight: 800, fontSize: 10, height: 22 }}
-                        />
-                        {post.isSolution && (
+                      <IconButton
+                        size="small"
+                        onClick={() => handleVotePost(post.id, 1)}
+                        sx={{
+                          color: post.userVote === 1 ? '#FF4500' : 'text.secondary',
+                          bgcolor: post.userVote === 1 ? 'rgba(255, 69, 0, 0.14)' : 'transparent',
+                          '&:hover': {
+                            color: '#FF4500',
+                            bgcolor: 'rgba(255, 69, 0, 0.2)',
+                          },
+                        }}
+                      >
+                        <ArrowUpwardIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontWeight: 900,
+                          my: 0.5,
+                          fontSize: 12,
+                          color:
+                            post.userVote === 1
+                              ? '#FF4500'
+                              : post.userVote === -1
+                              ? '#7193FF'
+                              : 'text.primary',
+                        }}
+                      >
+                        {post.score}
+                      </Typography>
+
+                      <IconButton
+                        size="small"
+                        onClick={() => handleVotePost(post.id, -1)}
+                        sx={{
+                          color: post.userVote === -1 ? '#7193FF' : 'text.secondary',
+                          bgcolor: post.userVote === -1 ? 'rgba(113, 147, 255, 0.14)' : 'transparent',
+                          '&:hover': {
+                            color: '#7193FF',
+                            bgcolor: 'rgba(113, 147, 255, 0.2)',
+                          },
+                        }}
+                      >
+                        <ArrowDownwardIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Box>
+
+                    {/* Post Card Content */}
+                    <Box sx={{ flexGrow: 1, p: { xs: 2.5, md: 3 } }}>
+                      {/* Header Row: Channel + Solution Badge + Rig Tag HUD */}
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        alignItems={{ sm: 'center' }}
+                        spacing={1}
+                        sx={{ mb: 1.5 }}
+                      >
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                           <Chip
-                            icon={<CheckCircleIcon sx={{ fontSize: 14 }} />}
-                            label="VERIFIED FRAME FIX"
-                            color="success"
+                            label={`g/${post.board?.slug || 'pc-gaming'}`}
                             size="small"
-                            sx={{ fontWeight: 900, fontSize: 10, letterSpacing: 0.5, height: 22 }}
+                            color="primary"
+                            sx={{ fontWeight: 800, fontSize: 10, height: 22 }}
+                          />
+                          {post.isSolution && (
+                            <Chip
+                              icon={<CheckCircleIcon sx={{ fontSize: 14 }} />}
+                              label="VERIFIED FRAME FIX"
+                              color="success"
+                              size="small"
+                              sx={{ fontWeight: 900, fontSize: 10, letterSpacing: 0.5, height: 22 }}
+                            />
+                          )}
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                            {post.createdAt}
+                          </Typography>
+                        </Stack>
+
+                        {/* Author Hardware Tag */}
+                        {post.author?.hardwareProfile && (
+                          <Chip
+                            icon={<SpeedIcon sx={{ fontSize: 14 }} />}
+                            label={`${post.author.hardwareProfile.gpuModel || 'GPU'} • ${post.author.hardwareProfile.cpuModel || 'CPU'}`}
+                            size="small"
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 10,
+                              fontFamily: 'monospace',
+                              bgcolor: 'background.neutral',
+                              color: 'text.primary',
+                              border: '1px solid rgba(0, 240, 255, 0.3)',
+                              maxWidth: { xs: '100%', sm: 260 },
+                              '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
+                            }}
                           />
                         )}
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                          {post.createdAt}
-                        </Typography>
                       </Stack>
 
-                      {/* Author Hardware Tag */}
-                      {post.author?.hardwareProfile && (
-                        <Chip
-                          icon={<SpeedIcon sx={{ fontSize: 14 }} />}
-                          label={`${post.author.hardwareProfile.gpuModel || 'GPU'} • ${post.author.hardwareProfile.cpuModel || 'CPU'}`}
-                          size="small"
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: 10,
-                            fontFamily: 'monospace',
-                            bgcolor: 'background.neutral',
-                            color: 'text.primary',
-                            border: '1px solid rgba(0, 240, 255, 0.3)',
-                            maxWidth: { xs: '100%', sm: 260 },
-                            '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
-                          }}
-                        />
-                      )}
-                    </Stack>
+                      {/* Post Title & Content */}
+                      <Typography
+                        variant="h6"
+                        component={Link}
+                        href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
+                        sx={{
+                          fontWeight: 800,
+                          color: 'text.primary',
+                          textDecoration: 'none',
+                          display: 'block',
+                          mb: 1.25,
+                          lineHeight: 1.35,
+                          '&:hover': { color: 'primary.main' },
+                        }}
+                      >
+                        {post.title}
+                      </Typography>
 
-                    {/* Post Title & Content */}
-                    <Typography
-                      variant="h6"
-                      component={Link}
-                      href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
-                      sx={{
-                        fontWeight: 800,
-                        color: 'text.primary',
-                        textDecoration: 'none',
-                        display: 'block',
-                        mb: 1.25,
-                        lineHeight: 1.35,
-                        '&:hover': { color: 'primary.main' },
-                      }}
-                    >
-                      {post.title}
-                    </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: 'text.secondary',
+                          lineHeight: 1.6,
+                          mb: 2.5,
+                        }}
+                      >
+                        {post.content}
+                      </Typography>
 
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        lineHeight: 1.6,
-                        mb: 2.5,
-                      }}
-                    >
-                      {post.content}
-                    </Typography>
-
-                    {/* Footer Row: Gamer Profile, Helpful Reaction, Replies */}
-                    <Stack
-                      direction={{ xs: 'column', sm: 'row' }}
-                      justifyContent="space-between"
-                      alignItems={{ sm: 'center' }}
-                      spacing={1.5}
-                      sx={{ pt: 2, borderTop: '1px solid', borderColor: 'divider' }}
-                    >
-                      <Stack direction="row" spacing={1.25} alignItems="center">
-                        <Avatar
-                          src={post.author?.avatarUrl}
-                          sx={{ width: 28, height: 28, bgcolor: 'primary.dark', fontSize: 12, fontWeight: 800 }}
-                        >
-                          {post.author?.fullName?.charAt(0) || 'G'}
-                        </Avatar>
-                        <Box>
-                          <Stack direction="row" spacing={1} alignItems="center">
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
-                              {post.author?.fullName || 'Anonymous Gamer'}
+                      {/* Footer Row: Gamer Profile, Helpful Reaction, Replies */}
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        alignItems={{ sm: 'center' }}
+                        spacing={1.5}
+                        sx={{ pt: 2, borderTop: '1px solid', borderColor: 'divider' }}
+                      >
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <Avatar
+                            src={post.author?.avatarUrl}
+                            sx={{ width: 28, height: 28, bgcolor: 'primary.dark', fontSize: 12, fontWeight: 800 }}
+                          >
+                            {post.author?.fullName?.charAt(0) || 'G'}
+                          </Avatar>
+                          <Box>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
+                                g/{post.author?.fullName || 'Anonymous Gamer'}
+                              </Typography>
+                              <Chip
+                                label={post.author?.rankTier || 'Rig Builder'}
+                                size="small"
+                                sx={{
+                                  height: 18,
+                                  fontSize: 9,
+                                  fontWeight: 900,
+                                  bgcolor: 'rgba(0, 240, 255, 0.1)',
+                                  color: '#00F0FF',
+                                  border: '1px solid rgba(0, 240, 255, 0.3)',
+                                }}
+                              />
+                            </Stack>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                              {post.author?.karma || 100} Rep Points • Contributor
                             </Typography>
-                            <Chip
-                              label={post.author?.rankTier || 'Rig Builder'}
-                              size="small"
-                              sx={{
-                                height: 18,
-                                fontSize: 9,
-                                fontWeight: 900,
-                                bgcolor: 'rgba(0, 240, 255, 0.1)',
-                                color: '#00F0FF',
-                                border: '1px solid rgba(0, 240, 255, 0.3)',
-                              }}
-                            />
-                          </Stack>
-                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                            {post.author?.karma || 100} Rep Points • Contributor
-                          </Typography>
-                        </Box>
-                      </Stack>
+                          </Box>
+                        </Stack>
 
-                      <Stack direction="row" spacing={1.5} alignItems="center">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="primary"
-                          startIcon={<BoltIcon sx={{ color: '#00F0FF' }} />}
-                          onClick={() => handleHelpfulReact(post.id)}
-                          sx={{
-                            fontWeight: 800,
-                            fontSize: 12,
-                            textTransform: 'none',
-                            whiteSpace: 'nowrap',
-                            borderColor: 'rgba(0, 240, 255, 0.4)',
-                          }}
-                        >
-                          Helpful Rig Fix ({post.helpfulReactionsCount || post.score || 0})
-                        </Button>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="primary"
+                            startIcon={<BoltIcon sx={{ color: '#00F0FF' }} />}
+                            onClick={() => handleHelpfulReact(post.id)}
+                            sx={{
+                              fontWeight: 800,
+                              fontSize: 12,
+                              textTransform: 'none',
+                              whiteSpace: 'nowrap',
+                              borderColor: 'rgba(0, 240, 255, 0.4)',
+                            }}
+                          >
+                            Helpful Rig Fix ({post.helpfulReactionsCount || post.score || 0})
+                          </Button>
 
-                        <Button
-                          size="small"
-                          color="inherit"
-                          startIcon={<ChatBubbleOutlineIcon sx={{ fontSize: 16 }} />}
-                          component={Link}
-                          href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
-                          sx={{ textTransform: 'none', color: 'text.secondary', fontWeight: 700, fontSize: 12, whiteSpace: 'nowrap' }}
-                        >
-                          {post.commentsCount} Replies
-                        </Button>
+                          <Button
+                            size="small"
+                            color="inherit"
+                            startIcon={<ChatBubbleOutlineIcon sx={{ fontSize: 16 }} />}
+                            component={Link}
+                            href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
+                            sx={{ textTransform: 'none', color: 'text.secondary', fontWeight: 700, fontSize: 12, whiteSpace: 'nowrap' }}
+                          >
+                            {post.commentsCount} Replies
+                          </Button>
+                        </Stack>
                       </Stack>
-                    </Stack>
+                    </Box>
                   </Card>
                 ))}
               </Stack>
@@ -664,7 +884,7 @@ export default function CommunityFeedPage() {
                   </Typography>
                 </Stack>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5, fontSize: 13 }}>
-                  Ranked by useful submissions: verified telemetry benchmarks (+25 Rep), solved stutter fixes (+15 Rep), and community upvotes.
+                  Ranked by useful submissions: verified telemetry benchmarks (+25 Rep), solved stutter fixes (+15 Rep), and community consensus votes.
                 </Typography>
 
                 <Stack spacing={2} sx={{ mb: 2.5 }}>
@@ -693,7 +913,7 @@ export default function CommunityFeedPage() {
                             }}
                           />
                           <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                            {c.fullName}
+                            g/{c.fullName}
                           </Typography>
                         </Stack>
                         <Typography variant="caption" sx={{ fontWeight: 900, color: 'primary.main' }}>
@@ -767,7 +987,7 @@ export default function CommunityFeedPage() {
 
       {/* Create Discussion Modal with Client-Side Validation */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Post Gaming Intel or Stutter Fix</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Post Gaming Intel to g/pc-gaming</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <TextField

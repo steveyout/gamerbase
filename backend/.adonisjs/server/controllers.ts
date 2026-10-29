@@ -10,9 +10,11 @@ export const controllers = {
   Benchmarks: () => import('#controllers/benchmarks_controller'),
   Calculators: () => import('#controllers/calculators_controller'),
   Community: () => import('#controllers/community_controller'),
+  CrackSubmissions: () => import('#controllers/crack_submissions_controller'),
   Games: () => import('#controllers/games_controller'),
   Hardware: () => import('#controllers/hardware_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   Profile: () => import('#controllers/profile_controller'),
   UserPortal: () => import('#controllers/user_portal_controller'),
+  TelemetrySeo: () => import('#controllers/telemetry_seo_controller'),
 }
