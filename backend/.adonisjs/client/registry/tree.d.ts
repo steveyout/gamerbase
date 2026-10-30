@@ -9,6 +9,12 @@ export interface ApiDefinition {
     updateHardwareProfile: typeof routes['auth.update_hardware_profile']
     logout: typeof routes['auth.logout']
   }
+  users: {
+    publicProfile: typeof routes['users.public_profile']
+  }
+  platform: {
+    stats: typeof routes['platform.stats']
+  }
   games: {
     index: typeof routes['games.index']
     featured: typeof routes['games.featured']
@@ -22,6 +28,7 @@ export interface ApiDefinition {
     cracks: {
       list: typeof routes['public.cracks.list']
     }
+    dropdownOptions: typeof routes['public.dropdown_options']
     crackSubmissions: {
       index: typeof routes['public.crack_submissions.index']
     }
@@ -52,6 +59,7 @@ export interface ApiDefinition {
     storeGameDiscussion: typeof routes['community.store_game_discussion']
     reactHelpful: typeof routes['community.react_helpful']
     boardPosts: typeof routes['community.board_posts']
+    feed: typeof routes['community.feed']
     postDetail: typeof routes['community.post_detail']
     storePost: typeof routes['community.store_post']
     storeComment: typeof routes['community.store_comment']
@@ -82,6 +90,7 @@ export interface ApiDefinition {
   }
   admin: {
     getStats: typeof routes['admin.get_stats']
+    listAuditLogs: typeof routes['admin.list_audit_logs']
     listUsers: typeof routes['admin.list_users']
     updateUserRole: typeof routes['admin.update_user_role']
     listGames: typeof routes['admin.list_games']
@@ -98,5 +107,12 @@ export interface ApiDefinition {
     listNotifications: typeof routes['admin.list_notifications']
     createNotification: typeof routes['admin.create_notification']
     deleteNotification: typeof routes['admin.delete_notification']
+    listDropdownOptions: typeof routes['admin.list_dropdown_options']
+    createDropdownOption: typeof routes['admin.create_dropdown_option']
+    deleteDropdownOption: typeof routes['admin.delete_dropdown_option']
+    listThreads: typeof routes['admin.list_threads']
+    createThread: typeof routes['admin.create_thread']
+    updateThread: typeof routes['admin.update_thread']
+    deleteThread: typeof routes['admin.delete_thread']
   }
 }

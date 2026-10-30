@@ -1,0 +1,51 @@
+{
+  "app_title": "GamerBase",
+  "tagline": "Игровая аналитика и проверка совместимости ПК",
+  "nav": {
+    "games": "Игры и DRM",
+    "can_i_run_it": "Потянет ли ПК?",
+    "benchmarks": "Бенчмарки",
+    "cracks": "Статус взлома",
+    "community": "Сообщество",
+    "calculators": "Калькуляторы",
+    "login": "Войти",
+    "register": "Регистрация",
+    "logout": "Выйти"
+  },
+  "hardware": {
+    "detector": "Детектор оборудования",
+    "probe_title": "Определение конфигурации и тест совместимости",
+    "reprobe": "Повторить проверку",
+    "detected_gpu": "Обнаруженная видеокарта",
+    "detected_cpu": "Обнаруженный процессор",
+    "resolution": "Целевое разрешение",
+    "refresh_rate": "Частота экрана",
+    "fps": "Целевой FPS"
+  },
+  "games_page": {
+    "title": "Каталог ПК-игр и реестр защиты DRM",
+    "subtitle": "Системные требования, статус защиты Denuvo и реальная телеметрия частоты кадров.",
+    "search_placeholder": "Поиск игр по названию, разработчику или издателю...",
+    "drm_filter_all": "Все игры",
+    "drm_filter_cracked": "Взломано",
+    "drm_filter_uncracked": "Не взломано (Denuvo)",
+    "drm_filter_drm_free": "Без DRM",
+    "view_grid": "Сетка",
+    "view_ledger": "Таблица DRM",
+    "rec_spec": "Рекомендуемые требования",
+    "test_my_rig": "Потянет ли ПК?",
+    "details": "Подробности и данные",
+    "denuvo_active": "Denuvo активна",
+    "cracked_badge": "Взломано",
+    "drm_free_badge": "Без защиты (DRM-Free)"
+  },
+  "community": {
+    "threads": "Темы",
+    "all_discussions": "Все обсуждения",
+    "create_post": "Создать пост",
+    "upvote": "За",
+    "downvote": "Против",
+    "helpful": "Полезное решение для ПК",
+    "comments": "Комментарии"
+  }
+}

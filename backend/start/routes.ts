@@ -20,6 +20,7 @@ const AdminController = () => import('#controllers/admin_controller')
 const UserPortalController = () => import('#controllers/user_portal_controller')
 const CrackSubmissionsController = () => import('#controllers/crack_submissions_controller')
 const TelemetrySeoController = () => import('#controllers/telemetry_seo_controller')
+const ProfileController = () => import('#controllers/profile_controller')
 
 router.get('/', () => {
   return {
@@ -42,6 +43,10 @@ router
       })
       .prefix('auth')
 
+    // ---------------- PUBLIC GAMER PROFILES & PLATFORM STATS ----------------
+    router.get('users/:identifier/public-profile', [ProfileController, 'showPublic']).as('users.public_profile')
+    router.get('platform-stats', [ProfileController, 'platformStats']).as('platform.stats')
+
     // ---------------- GAMES & SPECS ROUTES ----------------
     router
       .group(() => {
@@ -54,6 +59,9 @@ router
 
     // ---------------- DRM & CRACKS TRACKER PUBLIC ROUTE ----------------
     router.get('cracks', [AdminController, 'listCracks']).as('public.cracks.list')
+
+    // ---------------- PLATFORM & DROPDOWN OPTIONS PUBLIC ROUTE ----------------
+    router.get('dropdown-options', [AdminController, 'getPublicDropdownOptions']).as('public.dropdown_options')
 
     // ---------------- IGDB INTEGRATION ROUTES ----------------
     router
@@ -104,6 +112,7 @@ router
           .post('posts/:postId/useful', [CommunityController, 'reactHelpful'])
           .use(middleware.auth())
         router.get('boards/:boardSlug/posts', [CommunityController, 'boardPosts'])
+        router.get('posts', [CommunityController, 'feed'])
         router.get('posts/:postSlug', [CommunityController, 'postDetail'])
         router
           .post('posts', [CommunityController, 'storePost'])
@@ -156,6 +165,7 @@ router
     router
       .group(() => {
         router.get('stats', [AdminController, 'getStats'])
+        router.get('audit-logs', [AdminController, 'listAuditLogs'])
         router.get('users', [AdminController, 'listUsers']).use(middleware.role(['admin']))
         router.patch('users/:id/role', [AdminController, 'updateUserRole']).use(middleware.role(['admin']))
         router.get('games', [AdminController, 'listGames'])
@@ -168,6 +178,17 @@ router
         router.get('notifications', [AdminController, 'listNotifications'])
         router.post('notifications', [AdminController, 'createNotification']).use(middleware.role(['admin']))
         router.delete('notifications/:id', [AdminController, 'deleteNotification']).use(middleware.role(['admin']))
+
+        // Dropdown & Platform Options Management
+        router.get('dropdown-options', [AdminController, 'listDropdownOptions'])
+        router.post('dropdown-options', [AdminController, 'createDropdownOption']).use(middleware.role(['admin', 'moderator']))
+        router.delete('dropdown-options/:id', [AdminController, 'deleteDropdownOption']).use(middleware.role(['admin', 'moderator']))
+
+        // Gaming Community Threads & Boards Management
+        router.get('threads', [AdminController, 'listThreads'])
+        router.post('threads', [AdminController, 'createThread']).use(middleware.role(['admin', 'moderator']))
+        router.put('threads/:id', [AdminController, 'updateThread']).use(middleware.role(['admin', 'moderator']))
+        router.delete('threads/:id', [AdminController, 'deleteThread']).use(middleware.role(['admin']))
       })
       .prefix('admin')
       .use(middleware.auth())

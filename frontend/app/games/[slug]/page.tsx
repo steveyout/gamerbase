@@ -5,6 +5,7 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Grid';
+import Skeleton from '@mui/material/Skeleton';
 import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Rating from '@mui/material/Rating';
@@ -30,6 +31,7 @@ import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { InteractiveCompatibilityCard } from './components/interactive-compatibility-card';
 import { GameDiscussions } from './components/game-discussions';
+import { GameIntelHub } from 'src/components/games/game-intel-hub';
 
 export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
 
@@ -37,7 +39,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1
 
 async function getGame(slug: string) {
   try {
-    const res = await fetch(`${API_URL}/games/${slug}`, {
+    const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '')
+    const res = await fetch(`${API_URL}/games/${cleanSlug}`, {
       next: { revalidate: 3600 },
     });
     if (!res.ok) return null;
@@ -132,6 +135,8 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 component="img"
                 src={game.coverUrl || '/assets/placeholder-cover.jpg'}
                 alt={game.title}
+                loading="lazy"
+                decoding="async"
                 sx={{
                   width: '100%',
                   borderRadius: 2,
@@ -204,6 +209,8 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
 
       {/* Main Content Area */}
       <Container maxWidth="lg" sx={{ py: 4 }}>
+        {/* Next-Gen Technical Telemetry & Port Intel Hub */}
+        <GameIntelHub intel={game.intel} gameTitle={game.title} />
         {/* Modular Programmatic Sub-Intent Clusters Hub */}
         <Paper
           variant="outlined"
@@ -239,17 +246,27 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                   Interactive WebGL hardware match & clearance check
                 </Typography>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  fullWidth
-                  component={Link}
-                  href={`/games/${game.slug}/can-i-run-it`}
-                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  Test My Rig
-                </Button>
+                <Link href={`/games/${game.slug}/can-i-run-it`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                    fullWidth
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      color: 'primary.main',
+                      borderColor: 'primary.main',
+                      '&:hover': {
+                        borderColor: 'primary.light',
+                        bgcolor: 'rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.1)',
+                      },
+                    }}
+                  >
+                    Test My Rig
+                  </Button>
+                </Link>
               </Card>
             </Grid>
 
@@ -271,18 +288,27 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                   DirectStorage, DX12 shader cache & ini tweaks
                 </Typography>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="warning"
-                  fullWidth
-                  component={Link}
-                  href={`/games/${game.slug}/stutter-fix`}
-                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  View Fixes
-                </Button>
+                <Link href={`/games/${game.slug}/stutter-fix`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="warning"
+                    fullWidth
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      color: 'warning.main',
+                      borderColor: 'warning.main',
+                      '&:hover': {
+                        borderColor: 'warning.light',
+                        bgcolor: 'rgba(var(--palette-warning-mainChannel, 255 171 0) / 0.1)',
+                      },
+                    }}
+                  >
+                    View Fixes
+                  </Button>
+                </Link>
               </Card>
             </Grid>
 
@@ -304,18 +330,27 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                   Granular 1% low and 1440p frametime benchmarks
                 </Typography>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="success"
-                  fullWidth
-                  component={Link}
-                  href={`/games/${game.slug}/benchmarks/geforce-rtx-4070-super`}
-                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  RTX 4070S FPS
-                </Button>
+                <Link href={`/games/${game.slug}/benchmarks/geforce-rtx-4070-super`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="success"
+                    fullWidth
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      color: 'success.main',
+                      borderColor: 'success.main',
+                      '&:hover': {
+                        borderColor: 'success.light',
+                        bgcolor: 'rgba(var(--palette-success-mainChannel, 34 197 94) / 0.1)',
+                      },
+                    }}
+                  >
+                    RTX 4070S FPS
+                  </Button>
+                </Link>
               </Card>
             </Grid>
 
@@ -337,18 +372,27 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                   Denuvo DRM bypass verification & scene history
                 </Typography>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="info"
-                  fullWidth
-                  component={Link}
-                  href="/cracks"
-                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  Check DRM
-                </Button>
+                <Link href="/cracks" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="info"
+                    fullWidth
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      color: 'info.main',
+                      borderColor: 'info.main',
+                      '&:hover': {
+                        borderColor: 'info.light',
+                        bgcolor: 'rgba(var(--palette-info-mainChannel, 0 184 217) / 0.1)',
+                      },
+                    }}
+                  >
+                    Check DRM
+                  </Button>
+                </Link>
               </Card>
             </Grid>
           </Grid>
@@ -374,56 +418,58 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
             Verified minimum, recommended, and ultra 4K hardware specifications provided by {game.developer || 'the publisher'}.
           </Typography>
 
-          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-            <Table>
-              <TableHead sx={{ bgcolor: 'background.neutral' }}>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 800, width: '20%' }}>Spec Category</TableCell>
-                  <TableCell sx={{ fontWeight: 800, width: '26%' }}>Minimum (1080p 30 FPS)</TableCell>
-                  <TableCell sx={{ fontWeight: 800, width: '27%' }}>Recommended (1080p 60 FPS)</TableCell>
-                  <TableCell sx={{ fontWeight: 800, width: '27%' }}>Ultra (1440p / 4K 60 FPS)</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
-                  <TableCell>{minReq?.cpuLabel || 'Core i5-6600K / Ryzen 5 1600'}</TableCell>
-                  <TableCell>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
-                  <TableCell>{ultraReq?.cpuLabel || 'Core i9-13900K / Ryzen 7 7800X3D'}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
-                  <TableCell>{minReq?.gpuLabel || 'GeForce GTX 1060 / Radeon RX 580'}</TableCell>
-                  <TableCell>{recReq?.gpuLabel || 'GeForce RTX 2060 SUPER / RX 5700 XT'}</TableCell>
-                  <TableCell>{ultraReq?.gpuLabel || 'GeForce RTX 4080 / RTX 4090'}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
-                  <TableCell>{minReq?.minRamGb || 8} GB RAM</TableCell>
-                  <TableCell>{recReq?.minRamGb || 16} GB RAM</TableCell>
-                  <TableCell>{ultraReq?.minRamGb || 32} GB RAM</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>VRAM</TableCell>
-                  <TableCell>{minReq?.minVramGb || 4} GB</TableCell>
-                  <TableCell>{recReq?.minVramGb || 8} GB</TableCell>
-                  <TableCell>{ultraReq?.minVramGb || 16} GB</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
-                  <TableCell>{minReq?.storageGb || 70} GB SSD required</TableCell>
-                  <TableCell>{recReq?.storageGb || 70} GB NVMe SSD</TableCell>
-                  <TableCell>{ultraReq?.storageGb || 70} GB High-Speed NVMe</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Operating System</TableCell>
-                  <TableCell>{minReq?.os || 'Windows 10 64-bit'}</TableCell>
-                  <TableCell>{recReq?.os || 'Windows 10/11 64-bit'}</TableCell>
-                  <TableCell>{ultraReq?.os || 'Windows 11 64-bit'}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <Paper variant="outlined" sx={{ borderRadius: 2 }}>
+            <TableContainer>
+              <Table>
+                <TableHead sx={{ bgcolor: 'background.neutral' }}>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800, width: '20%' }}>Spec Category</TableCell>
+                    <TableCell sx={{ fontWeight: 800, width: '26%' }}>Minimum (1080p 30 FPS)</TableCell>
+                    <TableCell sx={{ fontWeight: 800, width: '27%' }}>Recommended (1080p 60 FPS)</TableCell>
+                    <TableCell sx={{ fontWeight: 800, width: '27%' }}>Ultra (1440p / 4K 60 FPS)</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
+                    <TableCell>{minReq?.cpuLabel || 'Core i5-6600K / Ryzen 5 1600'}</TableCell>
+                    <TableCell>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
+                    <TableCell>{ultraReq?.cpuLabel || 'Core i9-13900K / Ryzen 7 7800X3D'}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
+                    <TableCell>{minReq?.gpuLabel || 'GeForce GTX 1060 / Radeon RX 580'}</TableCell>
+                    <TableCell>{recReq?.gpuLabel || 'GeForce RTX 2060 SUPER / RX 5700 XT'}</TableCell>
+                    <TableCell>{ultraReq?.gpuLabel || 'GeForce RTX 4080 / RTX 4090'}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
+                    <TableCell>{minReq?.minRamGb || 8} GB RAM</TableCell>
+                    <TableCell>{recReq?.minRamGb || 16} GB RAM</TableCell>
+                    <TableCell>{ultraReq?.minRamGb || 32} GB RAM</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>VRAM</TableCell>
+                    <TableCell>{minReq?.minVramGb || 4} GB</TableCell>
+                    <TableCell>{recReq?.minVramGb || 8} GB</TableCell>
+                    <TableCell>{ultraReq?.minVramGb || 16} GB</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
+                    <TableCell>{minReq?.storageGb || 70} GB SSD required</TableCell>
+                    <TableCell>{recReq?.storageGb || 70} GB NVMe SSD</TableCell>
+                    <TableCell>{ultraReq?.storageGb || 70} GB High-Speed NVMe</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Operating System</TableCell>
+                    <TableCell>{minReq?.os || 'Windows 10 64-bit'}</TableCell>
+                    <TableCell>{recReq?.os || 'Windows 10/11 64-bit'}</TableCell>
+                    <TableCell>{ultraReq?.os || 'Windows 11 64-bit'}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         </Box>
 
         {/* Modular Internal Linking: Popular GPU Telemetry Clusters */}
@@ -447,8 +493,11 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     height: '100%',
-                    transition: 'border-color 0.2s',
-                    '&:hover': { borderColor: 'primary.main' },
+                    transition: 'all 0.2s',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: '0 0 16px rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.2)',
+                    },
                   }}
                 >
                   <Box sx={{ mb: 1.5 }}>
@@ -457,17 +506,29 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       {cluster.name}
                     </Typography>
                   </Box>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    fullWidth
-                    component={Link}
-                    href={`/games/${game.slug}/benchmarks/${cluster.slug}`}
-                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                    sx={{ textTransform: 'none', fontWeight: 800 }}
-                  >
-                    View FPS
-                  </Button>
+                  <Link href={`/games/${game.slug}/benchmarks/${cluster.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="primary"
+                      fullWidth
+                      endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                      sx={{
+                        textTransform: 'none',
+                        fontWeight: 800,
+                        color: 'primary.main',
+                        borderColor: 'primary.main',
+                        transition: 'all 0.2s',
+                        '&:hover': {
+                          borderColor: 'primary.light',
+                          bgcolor: 'rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.1)',
+                          boxShadow: '0 0 12px rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.3)',
+                        },
+                      }}
+                    >
+                      View FPS
+                    </Button>
+                  </Link>
                 </Paper>
               </Grid>
             ))}

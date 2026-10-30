@@ -1,6 +1,51 @@
 {
-  "demo": {
-    "lang": "Chinese",
-    "description": "您的下一个项目的起点基于 MUI。简单的定制可帮助您更快、更好地构建应用程序。"
+  "app_title": "GamerBase",
+  "tagline": "游戏智能与硬件配置检测引擎",
+  "nav": {
+    "games": "游戏与DRM",
+    "can_i_run_it": "能否运行？",
+    "benchmarks": "性能基准",
+    "cracks": "破解状态",
+    "community": "玩家社区",
+    "calculators": "硬件计算器",
+    "login": "登录",
+    "register": "立即开始",
+    "logout": "退出登录"
+  },
+  "hardware": {
+    "detector": "硬件检测器",
+    "probe_title": "硬件智能与配置通关检测",
+    "reprobe": "重新检测硬件",
+    "detected_gpu": "检测到的显卡",
+    "detected_cpu": "检测到的处理器",
+    "resolution": "目标分辨率",
+    "refresh_rate": "屏幕刷新率",
+    "fps": "目标帧率"
+  },
+  "games_page": {
+    "title": "PC游戏库与DRM监控台账",
+    "subtitle": "探索官方配置要求、Denuvo加密状态及真实帧率性能数据。",
+    "search_placeholder": "按游戏名称、开发商或发行商搜索...",
+    "drm_filter_all": "全部游戏",
+    "drm_filter_cracked": "已破解",
+    "drm_filter_uncracked": "未破解 (Denuvo)",
+    "drm_filter_drm_free": "无加密 (DRM-Free)",
+    "view_grid": "网格视图",
+    "view_ledger": "DRM安全台账",
+    "rec_spec": "推荐配置",
+    "test_my_rig": "能否运行？",
+    "details": "详情与情报",
+    "denuvo_active": "Denuvo加密生效",
+    "cracked_badge": "已破解",
+    "drm_free_badge": "无加密 (DRM-Free)"
+  },
+  "community": {
+    "threads": "版块",
+    "all_discussions": "所有讨论",
+    "create_post": "发布帖子",
+    "upvote": "点赞",
+    "downvote": "踩",
+    "helpful": "实测有效方案",
+    "comments": "评论"
   }
 }

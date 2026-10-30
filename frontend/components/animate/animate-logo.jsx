@@ -33,7 +33,7 @@ export function AnimateLogo1({ logo, sx, ...other }) {
         }}
         sx={{ display: 'inline-flex' }}
       >
-        {logo ?? <Logo disableLink width={64} height={64} />}
+        {logo ?? <Logo disableLink isSingle width={64} height={64} />}
       </Box>
 
       <Box
@@ -91,7 +91,7 @@ export function AnimateLogo2({ logo, sx, ...other }) {
       }}
       {...other}
     >
-      {logo ?? <Logo sx={{ zIndex: 9 }} />}
+      {logo ?? <Logo disableLink isSingle sx={{ zIndex: 9 }} />}
 
       <Box
         component={m.div}

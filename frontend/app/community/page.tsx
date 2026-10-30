@@ -37,22 +37,23 @@ import WhatshotIcon from '@mui/icons-material/Whatshot'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import AccessTimeIcon from '@mui/icons-material/AccessTime'
 import AddIcon from '@mui/icons-material/Add'
-import PinIcon from '@mui/icons-material/PushPin'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
-import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import VolumeUpIcon from '@mui/icons-material/VolumeUp'
 import VolumeOffIcon from '@mui/icons-material/VolumeOff'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import AcUnitIcon from '@mui/icons-material/AcUnit'
+import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
 
 import { io, Socket } from 'socket.io-client'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
+import { PostFeedSkeleton } from 'src/components/community/community-skeleton'
+import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete'
 import { paths } from 'src/routes/paths'
 import { useAuthContext } from 'src/auth/hooks'
 import { playNotificationSound, isSoundEnabled, setSoundEnabled } from 'src/utils/notification-sound'
+import { fRelativeOrDate } from 'src/utils/format-time'
 
 interface Post {
   id: number
@@ -63,6 +64,7 @@ interface Post {
   score: number
   userVote?: number
   helpfulReactionsCount?: number
+  userHasReacted?: boolean
   isSolution?: boolean
   commentsCount: number
   isPinned: boolean
@@ -92,153 +94,50 @@ interface LeaderboardUser {
 
 const CATEGORY_MAP: Record<string, { label: string; icon: any; color: 'primary' | 'secondary' | 'warning' | 'info' | 'success' }> = {
   all: { label: 'All Intel', icon: <ForumIcon fontSize="small" />, color: 'primary' },
+  game_discussion: { label: 'Game Discussions', icon: <SportsEsportsIcon fontSize="small" />, color: 'info' },
   performance: { label: 'FPS & Performance', icon: <SpeedIcon fontSize="small" />, color: 'primary' },
   stutter_fix: { label: 'Shader Stutter Fix', icon: <BugReportIcon fontSize="small" />, color: 'warning' },
   optimal_settings: { label: 'Optimal Settings', icon: <TuneIcon fontSize="small" />, color: 'success' },
   modding: { label: 'Engine INI / Modding', icon: <ConstructionIcon fontSize="small" />, color: 'secondary' },
 }
 
-const FALLBACK_POSTS: Post[] = [
-  {
-    id: 1,
-    title: 'DirectStorage Thread Fix: Eliminates 1% Low Dips and Stuttering in Heavy Open Worlds',
-    slug: 'directstorage-thread-fix',
-    content: 'By locking worker threads to physical CPU cores and bypassing legacy secondary pagefile hooks, 1% low frame time stability improved by +34% across 1440p and 4K testing.',
-    category: 'stutter_fix',
-    score: 184,
-    userVote: 0,
-    helpfulReactionsCount: 94,
-    isSolution: true,
-    commentsCount: 38,
-    isPinned: true,
-    createdAt: '2 hours ago',
-    board: { name: 'Optimization Deck', slug: 'optimizations' },
-    author: {
-      fullName: 'RigArchitect',
-      avatarUrl: '',
-      karma: 5120,
-      rankTier: 'Rig Overlord',
-      hardwareProfile: { gpuModel: 'RTX 4080', cpuModel: 'Ryzen 7 7800X3D', ramGb: 32 },
-    },
-  },
-  {
-    id: 2,
-    title: 'RTX 4070 Ti Super vs RX 7900 XT: Frame Pacing and Driver Regression Benchmark Analysis',
-    slug: 'rtx-4070-ti-s-vs-rx-7900-xt',
-    content: 'Comprehensive 12-game telemetry run. The 7900 XT leads in raw rasterization by 6%, but NVIDIA driver 560.81 maintains significantly tighter 0.1% low frame time variance in Unreal Engine 5 titles.',
-    category: 'performance',
-    score: 242,
-    userVote: 0,
-    helpfulReactionsCount: 78,
-    isSolution: false,
-    commentsCount: 52,
-    isPinned: false,
-    createdAt: '4 hours ago',
-    board: { name: 'Telemetry Lab', slug: 'telemetry' },
-    author: {
-      fullName: 'FrameChaser',
-      avatarUrl: '',
-      karma: 3420,
-      rankTier: 'Silicon Master',
-      hardwareProfile: { gpuModel: 'RTX 4070 Ti Super', cpuModel: 'Core i7-14700K', ramGb: 32 },
-    },
-  },
-  {
-    id: 3,
-    title: 'ATX 3.1 & 12V-2x6 Power Cable Guide: Mitigating Millisecond Voltage Excursions',
-    slug: 'atx-3-1-power-cable-guide',
-    content: 'Tested power supply rail fluctuations under RTX 4090 load spikes. Ensure the sense pins have full insertion depth to prevent 600W OCP shutdown triggers.',
-    category: 'modding',
-    score: 156,
-    userVote: 0,
-    helpfulReactionsCount: 61,
-    isSolution: true,
-    commentsCount: 29,
-    isPinned: false,
-    createdAt: '8 hours ago',
-    board: { name: 'Rig Engineering', slug: 'engineering' },
-    author: {
-      fullName: 'VoltMaster',
-      avatarUrl: '',
-      karma: 8740,
-      rankTier: 'Rig Overlord',
-      hardwareProfile: { gpuModel: 'RTX 4090', cpuModel: 'Core i9-13900K', ramGb: 64 },
-    },
-  },
-]
-
-const FALLBACK_LEADERBOARD: LeaderboardUser[] = [
-  {
-    rank: 1,
-    id: 1,
-    fullName: 'VoltMaster',
-    avatarUrl: '',
-    karma: 8740,
-    contributorScore: 12450,
-    rankTier: 'Rig Overlord',
-    benchmarkCount: 84,
-    postCount: 142,
-    hardwareProfile: { gpuModel: 'RTX 4090', cpuModel: '7800X3D', ramGb: 64 },
-  },
-  {
-    rank: 2,
-    id: 2,
-    fullName: 'RigArchitect',
-    avatarUrl: '',
-    karma: 5120,
-    contributorScore: 8920,
-    rankTier: 'Silicon Master',
-    benchmarkCount: 56,
-    postCount: 98,
-    hardwareProfile: { gpuModel: 'RTX 4080', cpuModel: '14700K', ramGb: 32 },
-  },
-  {
-    rank: 3,
-    id: 3,
-    fullName: 'FrameChaser',
-    avatarUrl: '',
-    karma: 3420,
-    contributorScore: 4310,
-    rankTier: 'Benchmark Architect',
-    benchmarkCount: 38,
-    postCount: 64,
-    hardwareProfile: { gpuModel: 'RTX 4070 Ti S', cpuModel: '7800X3D', ramGb: 32 },
-  },
-  {
-    rank: 4,
-    id: 4,
-    fullName: 'PixelPacer',
-    avatarUrl: '',
-    karma: 1890,
-    contributorScore: 2150,
-    rankTier: 'Telemetry Veteran',
-    benchmarkCount: 24,
-    postCount: 41,
-    hardwareProfile: { gpuModel: 'RX 7900 XTX', cpuModel: '7950X3D', ramGb: 32 },
-  },
-]
-
 export default function CommunityFeedPage() {
   const { authenticated } = useAuthContext()
 
   const [sort, setSort] = useState<'hot' | 'top' | 'new'>('hot')
   const [activeCategory, setActiveCategory] = useState<string>('all')
-  const [posts, setPosts] = useState<Post[]>(FALLBACK_POSTS)
-  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>(FALLBACK_LEADERBOARD)
-  const [loading, setLoading] = useState(false)
+  const [posts, setPosts] = useState<Post[]>([])
+  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([])
+  const [loading, setLoading] = useState(true)
   const [openModal, setOpenModal] = useState(false)
   const [soundActive, setSoundActive] = useState(true)
+  const [boards, setBoards] = useState<any[]>([])
+  const [selectedPostBoard, setSelectedPostBoard] = useState('pc-gaming')
+  const [reactingPostIds, setReactingPostIds] = useState<Record<number, boolean>>({})
 
   // New post form state & validation
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [category, setCategory] = useState('performance')
+  const [selectedGame, setSelectedGame] = useState<any>(null)
   const [formErrors, setFormErrors] = useState<{ title?: string; content?: string }>({})
   const [submitting, setSubmitting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
 
   useEffect(() => {
     setSoundActive(isSoundEnabled())
+  }, [])
+
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
+    fetch(`${apiUrl}/community/boards`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setBoards(data)
+        }
+      })
+      .catch(() => {})
   }, [])
 
   const toggleSound = () => {
@@ -252,11 +151,12 @@ export default function CommunityFeedPage() {
     setLoading(true)
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
 
-    fetch(`${apiUrl}/community/boards/pc-gaming/posts?sort=${sort}`)
+    // Global feed across all boards; response shape: { meta, data: Post[] }
+    fetch(`${apiUrl}/community/posts?sort=${sort}&limit=50`, { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && data.posts && data.posts.length > 0) {
-          setPosts(data.posts)
+        if (data && Array.isArray(data.data)) {
+          setPosts(data.data)
         }
         setLoading(false)
       })
@@ -265,7 +165,7 @@ export default function CommunityFeedPage() {
     fetch(`${apiUrl}/community/leaderboard`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && data.leaderboard && data.leaderboard.length > 0) {
+        if (data && Array.isArray(data.leaderboard)) {
           setLeaderboard(data.leaderboard)
         }
       })
@@ -312,16 +212,9 @@ export default function CommunityFeedPage() {
     }
   }, [])
 
-  /**
-   * Reddit-style Post Voting:
-   * - Cannot vote twice; cannot hold both upvote and downvote
-   * - Clicking current vote retracts it (delta = -requestedValue, userVote = 0)
-   * - Clicking opposite vote switches it (delta = requestedValue * 2, userVote = requestedValue)
-   * - Unauthenticated guests blocked with prompt
-   */
   const handleVotePost = async (postId: number, requestedValue: 1 | -1) => {
     if (!authenticated) {
-      setToastMessage('Please sign in to upvote or downvote community posts.')
+      setToastMessage('Please sign in to ignite (Fire) or freeze (Ice) community posts.')
       setTimeout(() => setToastMessage(''), 4500)
       return
     }
@@ -358,33 +251,43 @@ export default function CommunityFeedPage() {
 
   const handleHelpfulReact = async (postId: number) => {
     if (!authenticated) {
-      setToastMessage('Please sign in to react to community intel.')
-      setTimeout(() => setToastMessage(''), 4500)
+      setToastMessage('Please sign in to react and award Contributor Rep.')
+      setTimeout(() => setToastMessage(''), 3500)
       return
     }
 
+    if (reactingPostIds[postId]) return
+    setReactingPostIds((prev) => ({ ...prev, [postId]: true }))
     playNotificationSound('vote')
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id === postId) {
-          return {
-            ...p,
-            helpfulReactionsCount: (p.helpfulReactionsCount || 0) + 1,
-            score: p.score + 2,
-          }
-        }
-        return p
-      })
-    )
 
     try {
-      await api.post(`/community/posts/${postId}/useful`)
+      const res = await api.post(`/community/posts/${postId}/useful`)
+      if (res.data) {
+        setPosts((prev) =>
+          prev.map((p) => {
+            if (p.id === postId) {
+              return {
+                ...p,
+                helpfulReactionsCount: res.data.helpfulReactionsCount,
+                score: res.data.score,
+                userHasReacted: res.data.hasReacted,
+              }
+            }
+            return p
+          })
+        )
+        if (res.data.hasReacted) {
+          setToastMessage('Helpful Rig Reaction submitted! Author earned +10 Contributor Rep.')
+        } else {
+          setToastMessage('Helpful Rig Reaction removed.')
+        }
+        setTimeout(() => setToastMessage(''), 3500)
+      }
     } catch {
-      // Keep optimistic update
+      // Keep current state
+    } finally {
+      setReactingPostIds((prev) => ({ ...prev, [postId]: false }))
     }
-
-    setToastMessage('Helpful Rig Reaction submitted! Author earned +10 Contributor Rep.')
-    setTimeout(() => setToastMessage(''), 3500)
   }
 
   const validatePostForm = () => {
@@ -405,6 +308,11 @@ export default function CommunityFeedPage() {
       errors.content = 'Details exceed max length limit'
     }
 
+    const nonGamingSpam = /\b(casino|crypto casino|slot machine|slots online|online roulette|poker tournament|sports betting|stake\.com|roobet|crypto presale|token presale|forex trading|binary options|payday loan|debt consolidation|essay writing service|write my essay|dissertation help|viagra|cialis|adult dating|escort service)\b/i
+    if (nonGamingSpam.test(title + ' ' + content)) {
+      errors.content = 'Post contains non-gaming commercial spam or prohibited off-topic content. GamerBase is dedicated exclusively to gaming, hardware, and PC performance.'
+    }
+
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -422,72 +330,61 @@ export default function CommunityFeedPage() {
     const token = typeof window !== 'undefined' ? (localStorage.getItem('gamerbase_token') || sessionStorage.getItem('gamerbase_token')) : null
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
 
-    let createdSuccess = false
-
-    if (token) {
-      try {
-        const res = await fetch(`${apiUrl}/community/posts`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            boardSlug: 'pc-gaming',
-            title: title.trim(),
-            content: content.trim(),
-            type: 'text',
-          }),
-        })
-
-        if (res.ok) {
-          const resData = await res.json()
-          if (resData.post || resData.id) {
-            const postObj = resData.post || resData
-            setPosts((prev) => [postObj, ...prev.filter((p) => p.id !== postObj.id)])
-            createdSuccess = true
-          }
-        }
-      } catch (e) {
-        console.error('Remote post failed, falling back to optimistic local:', e)
-      }
+    if (!token) {
+      setFormErrors({ content: 'Your session expired. Please sign in again.' })
+      setSubmitting(false)
+      return
     }
 
-    if (!createdSuccess) {
-      const newPost: Post = {
-        id: Date.now(),
-        title: title.trim(),
-        slug: `intel-${Date.now()}`,
-        content: content.trim(),
-        category,
-        score: 1,
-        userVote: 1,
-        helpfulReactionsCount: 1,
-        isSolution: false,
-        commentsCount: 0,
-        isPinned: false,
-        createdAt: 'Just now',
-        board: { name: 'Optimization Deck', slug: 'optimizations' },
-        author: {
-          fullName: 'Active Rig Owner',
-          avatarUrl: '',
-          karma: 150,
-          rankTier: 'PC Rig Builder',
-          hardwareProfile: { gpuModel: 'My Tested GPU', cpuModel: 'Tested CPU', ramGb: 32 },
+    try {
+      const res = await fetch(`${apiUrl}/community/posts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
+        body: JSON.stringify({
+          boardSlug: selectedPostBoard,
+          title: title.trim(),
+          content: content.trim(),
+          category,
+          gameId: selectedGame?.id || null,
+          gameSlug: selectedGame?.slug || null,
+          type: 'text',
+        }),
+      })
+
+      if (res.ok) {
+        const resData = await res.json()
+        const postObj = resData.post || resData
+        if (postObj && postObj.id) {
+          setPosts((prev) => [postObj, ...prev.filter((p) => p.id !== postObj.id)])
+        } else {
+          fetchCommunityData()
+        }
+        playNotificationSound('reward')
+        setSubmitting(false)
+        setOpenModal(false)
+        setTitle('')
+        setContent('')
+        setFormErrors({})
+        setToastMessage('Your Gaming Intel thread has been published across the network!')
+        setTimeout(() => setToastMessage(''), 4000)
+      } else {
+        const errData = await res.json().catch(() => null)
+        setFormErrors((prev) => ({
+          ...prev,
+          content: errData?.error || errData?.message || 'Could not publish post. Please verify your inputs.',
+        }))
+        setSubmitting(false)
       }
-      setPosts((prev) => [newPost, ...prev])
+    } catch {
+      setFormErrors((prev) => ({
+        ...prev,
+        content: 'Network error while publishing post. Please try again.',
+      }))
+      setSubmitting(false)
     }
-
-    playNotificationSound('reward')
-
-    setSubmitting(false)
-    setOpenModal(false)
-    setTitle('')
-    setContent('')
-    setFormErrors({})
-    setToastMessage('Your Gaming Intel thread has been published across the network!')
-    setTimeout(() => setToastMessage(''), 4000)
   }
 
   const filteredPosts = posts.filter((p) => {
@@ -508,7 +405,7 @@ export default function CommunityFeedPage() {
           >
             <Box>
               <Chip
-                label="COMMUNITY-POWERED GAMING INTELLIGENCE • LIVE WEBSOCKETS"
+                label="COMMUNITY-POWERED GAMING INTELLIGENCE • REAL-TIME FEED"
                 color="primary"
                 size="small"
                 sx={{
@@ -630,9 +527,7 @@ export default function CommunityFeedPage() {
             </Paper>
 
             {loading ? (
-              <Box sx={{ textAlign: 'center', py: 8 }}>
-                <CircularProgress size={36} />
-              </Box>
+              <PostFeedSkeleton count={4} />
             ) : (
               <Stack spacing={2.5}>
                 {filteredPosts.map((post) => (
@@ -653,7 +548,7 @@ export default function CommunityFeedPage() {
                       overflow: 'hidden',
                     }}
                   >
-                    {/* Reddit-style Vertical Vote Column: Mutually Exclusive & Retractable */}
+                    {/* Reddit-style Vertical Vote Column */}
                     <Box
                       sx={{
                         width: 52,
@@ -668,52 +563,80 @@ export default function CommunityFeedPage() {
                         borderColor: 'divider',
                       }}
                     >
-                      <IconButton
-                        size="small"
-                        onClick={() => handleVotePost(post.id, 1)}
-                        sx={{
-                          color: post.userVote === 1 ? '#FF4500' : 'text.secondary',
-                          bgcolor: post.userVote === 1 ? 'rgba(255, 69, 0, 0.14)' : 'transparent',
-                          '&:hover': {
-                            color: '#FF4500',
-                            bgcolor: 'rgba(255, 69, 0, 0.2)',
-                          },
-                        }}
+                      <Tooltip
+                        title={post.userVote === 1 ? 'On Fire! 🔥 (Ignited) — Click to extinguish' : 'Ignite (Fire) 🔥 — Verified intel & high performance'}
+                        arrow
+                        placement="top"
                       >
-                        <ArrowUpwardIcon sx={{ fontSize: 18 }} />
-                      </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleVotePost(post.id, 1)}
+                          aria-label="Ignite Fire Upvote"
+                          sx={{
+                            color: post.userVote === 1 ? '#FF5722' : 'text.secondary',
+                            bgcolor: post.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
+                            filter: post.userVote === 1 ? 'drop-shadow(0 0 7px rgba(255, 87, 34, 0.75))' : 'none',
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                              color: '#FF5722',
+                              bgcolor: 'rgba(255, 87, 34, 0.22)',
+                              filter: 'drop-shadow(0 0 9px rgba(255, 87, 34, 0.9))',
+                            },
+                          }}
+                        >
+                          <WhatshotIcon sx={{ fontSize: 20 }} />
+                        </IconButton>
+                      </Tooltip>
 
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          fontWeight: 900,
-                          my: 0.5,
-                          fontSize: 12,
-                          color:
-                            post.userVote === 1
-                              ? '#FF4500'
-                              : post.userVote === -1
-                              ? '#7193FF'
-                              : 'text.primary',
-                        }}
-                      >
-                        {post.score}
-                      </Typography>
+                      <Tooltip title={`${post.score} Intel Heat`} arrow placement="right">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontWeight: 900,
+                            my: 0.5,
+                            fontSize: 12,
+                            color:
+                              post.userVote === 1
+                                ? '#FF5722'
+                                : post.userVote === -1
+                                ? '#00F0FF'
+                                : 'text.primary',
+                            textShadow:
+                              post.userVote === 1
+                                ? '0 0 8px rgba(255, 87, 34, 0.5)'
+                                : post.userVote === -1
+                                ? '0 0 8px rgba(0, 240, 255, 0.5)'
+                                : 'none',
+                          }}
+                        >
+                          {post.score}
+                        </Typography>
+                      </Tooltip>
 
-                      <IconButton
-                        size="small"
-                        onClick={() => handleVotePost(post.id, -1)}
-                        sx={{
-                          color: post.userVote === -1 ? '#7193FF' : 'text.secondary',
-                          bgcolor: post.userVote === -1 ? 'rgba(113, 147, 255, 0.14)' : 'transparent',
-                          '&:hover': {
-                            color: '#7193FF',
-                            bgcolor: 'rgba(113, 147, 255, 0.2)',
-                          },
-                        }}
+                      <Tooltip
+                        title={post.userVote === -1 ? 'Frozen! ❄️ (Ice) — Click to thaw' : 'Freeze (Ice) ❄️ — Stutters, inaccurate or unhelpful'}
+                        arrow
+                        placement="bottom"
                       >
-                        <ArrowDownwardIcon sx={{ fontSize: 18 }} />
-                      </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleVotePost(post.id, -1)}
+                          aria-label="Freeze Ice Downvote"
+                          sx={{
+                            color: post.userVote === -1 ? '#00F0FF' : 'text.secondary',
+                            bgcolor: post.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
+                            filter: post.userVote === -1 ? 'drop-shadow(0 0 7px rgba(0, 240, 255, 0.75))' : 'none',
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                              color: '#00F0FF',
+                              bgcolor: 'rgba(0, 240, 255, 0.22)',
+                              filter: 'drop-shadow(0 0 9px rgba(0, 240, 255, 0.9))',
+                            },
+                          }}
+                        >
+                          <AcUnitIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
 
                     {/* Post Card Content */}
@@ -743,7 +666,7 @@ export default function CommunityFeedPage() {
                             />
                           )}
                           <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                            {post.createdAt}
+                            {fRelativeOrDate(post.createdAt)}
                           </Typography>
                         </Stack>
 
@@ -806,16 +729,31 @@ export default function CommunityFeedPage() {
                       >
                         <Stack direction="row" spacing={1.25} alignItems="center">
                           <Avatar
+                            component={Link}
+                            href={`/u/${encodeURIComponent(post.author?.fullName || '')}`}
                             src={post.author?.avatarUrl}
-                            sx={{ width: 28, height: 28, bgcolor: 'primary.dark', fontSize: 12, fontWeight: 800 }}
+                            sx={{ width: 28, height: 28, bgcolor: 'primary.dark', fontSize: 12, fontWeight: 800, textDecoration: 'none', cursor: 'pointer' }}
                           >
-                            {post.author?.fullName?.charAt(0) || 'G'}
+                            {post.author?.fullName ? post.author.fullName.charAt(0).toUpperCase() : 'U'}
                           </Avatar>
                           <Box>
                             <Stack direction="row" spacing={1} alignItems="center">
-                              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
-                                g/{post.author?.fullName || 'Anonymous Gamer'}
-                              </Typography>
+                              <Tooltip title={`View u/${post.author?.fullName || 'Gamer'}'s profile`}>
+                                <Typography
+                                  component={Link}
+                                  href={`/u/${encodeURIComponent(post.author?.fullName || '')}`}
+                                  variant="subtitle2"
+                                  sx={{
+                                    fontWeight: 800,
+                                    fontSize: 13,
+                                    color: 'text.primary',
+                                    textDecoration: 'none',
+                                    '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                                  }}
+                                >
+                                  u/{post.author?.fullName || 'AnonymousGamer'}
+                                </Typography>
+                              </Tooltip>
                               <Chip
                                 label={post.author?.rankTier || 'Rig Builder'}
                                 size="small"
@@ -830,7 +768,7 @@ export default function CommunityFeedPage() {
                               />
                             </Stack>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                              {post.author?.karma || 100} Rep Points • Contributor
+                              {post.author?.karma || 0} Rep Points • Contributor
                             </Typography>
                           </Box>
                         </Stack>
@@ -838,10 +776,11 @@ export default function CommunityFeedPage() {
                         <Stack direction="row" spacing={1.5} alignItems="center">
                           <Button
                             size="small"
-                            variant="outlined"
+                            variant={post.userHasReacted ? 'contained' : 'outlined'}
                             color="primary"
-                            startIcon={<BoltIcon sx={{ color: '#00F0FF' }} />}
+                            startIcon={<BoltIcon sx={{ color: post.userHasReacted ? '#000' : '#00F0FF' }} />}
                             onClick={() => handleHelpfulReact(post.id)}
+                            disabled={!!reactingPostIds[post.id]}
                             sx={{
                               fontWeight: 800,
                               fontSize: 12,
@@ -868,6 +807,13 @@ export default function CommunityFeedPage() {
                     </Box>
                   </Card>
                 ))}
+                {filteredPosts.length === 0 && (
+                  <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderRadius: 2.5 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                      No threads in this category yet. Be the first to post gaming intel!
+                    </Typography>
+                  </Paper>
+                )}
               </Stack>
             )}
           </Grid>
@@ -912,9 +858,21 @@ export default function CommunityFeedPage() {
                               color: '#fff',
                             }}
                           />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                            g/{c.fullName}
-                          </Typography>
+                          <Tooltip title={`View u/${c.fullName}'s profile`}>
+                            <Typography
+                              component={Link}
+                              href={`/u/${encodeURIComponent(c.fullName)}`}
+                              variant="subtitle2"
+                              sx={{
+                                fontWeight: 800,
+                                color: 'text.primary',
+                                textDecoration: 'none',
+                                '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                              }}
+                            >
+                              u/{c.fullName}
+                            </Typography>
+                          </Tooltip>
                         </Stack>
                         <Typography variant="caption" sx={{ fontWeight: 900, color: 'primary.main' }}>
                           {c.contributorScore.toLocaleString()} Rep
@@ -940,10 +898,10 @@ export default function CommunityFeedPage() {
                   variant="contained"
                   color="primary"
                   component={Link}
-                  href={paths.auth.signUp}
+                  href={authenticated ? paths.dashboard.discussions : paths.auth.signUp}
                   sx={{ fontWeight: 800, textTransform: 'none', py: 1.25, whiteSpace: 'nowrap' }}
                 >
-                  Join & Submit Telemetry
+                  {authenticated ? 'My Discussion Posts' : 'Join & Submit Telemetry'}
                 </Button>
               </CardContent>
             </Card>
@@ -987,9 +945,36 @@ export default function CommunityFeedPage() {
 
       {/* Create Discussion Modal with Client-Side Validation */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Post Gaming Intel to g/pc-gaming</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Create Post in Gaming Community</DialogTitle>
         <DialogContent dividers>
+          <Alert severity="info" sx={{ mb: 2.5, fontSize: 13, borderRadius: 1.5 }}>
+            <strong>Gaming & Hardware Platform:</strong> All posts must adhere to video games, PC hardware/specs, frame rate optimization, DRM status, or gaming intel. Non-gaming and commercial spam posts will be rejected.
+          </Alert>
+
           <Stack spacing={2.5}>
+            <TextField
+              select
+              label="Target Community Thread / Board"
+              value={selectedPostBoard}
+              onChange={(e) => setSelectedPostBoard(e.target.value)}
+              fullWidth
+              helperText="Select which gaming community thread this post belongs to"
+            >
+              {boards.length > 0 ? (
+                boards.map((b) => (
+                  <MenuItem key={b.id || b.slug} value={b.slug}>
+                    {b.name}
+                  </MenuItem>
+                ))
+              ) : (
+                <>
+                  <MenuItem value="pc-gaming">PC Gaming & Hardware</MenuItem>
+                  <MenuItem value="stutter-fixes">Shader Stutter & Crash Fixes</MenuItem>
+                  <MenuItem value="gpu-benchmarks">GPU & Hardware Benchmarks</MenuItem>
+                </>
+              )}
+            </TextField>
+
             <TextField
               select
               label="Intel Category"
@@ -997,11 +982,19 @@ export default function CommunityFeedPage() {
               onChange={(e) => setCategory(e.target.value)}
               fullWidth
             >
+              <MenuItem value="game_discussion">🎮 Game Discussion & Reviews</MenuItem>
               <MenuItem value="performance">🚀 FPS & Performance Optimization</MenuItem>
               <MenuItem value="stutter_fix">🐛 Stutter, Crash & DirectStorage Fix</MenuItem>
               <MenuItem value="optimal_settings">🎮 Optimal Visuals vs FPS Settings</MenuItem>
               <MenuItem value="modding">⚙️ Engine INI & Ultra Modding</MenuItem>
             </TextField>
+
+            <GameLookupAutocomplete
+              label="Related Game (Optional - Links Intel to Game Catalog)"
+              placeholder="Search game to link telemetry (e.g. Cyberpunk 2077, Elden Ring)..."
+              value={selectedGame}
+              onChange={(g) => setSelectedGame(g)}
+            />
 
             <TextField
               label="Discussion Title"

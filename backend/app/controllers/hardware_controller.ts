@@ -3,57 +3,101 @@ import HardwareCpu from '#models/hardware_cpu'
 import HardwareGpu from '#models/hardware_gpu'
 import Game from '#models/game'
 import { HardwareCompatibilityService } from '#services/hardware_compatibility_service'
+import { HardwareDetectorService, type EnhancedProbeInput } from '#services/hardware_detector_service'
+import { redisService } from '#services/redis_service'
 import { compatibilityCheckValidator, hardwareSearchValidator } from '#validators/hardware_validator'
 
 export default class HardwareController {
   public async search({ request, response }: HttpContext) {
-    const { query, type = 'all' } = await request.validateUsing(hardwareSearchValidator)
+    const rawQuery = (request.input('query') ?? request.input('q') ?? '').toString()
+    const rawType = (request.input('type') ?? 'all').toString()
+    const payload = await hardwareSearchValidator.validate({
+      query: rawQuery,
+      type: ['cpu', 'gpu', 'all'].includes(rawType) ? rawType : 'all',
+    })
+    const cleanQuery = (payload.query || '').toLowerCase().trim()
+    const type = payload.type || 'all'
+    const cacheKey = `hardware:search:${type}:${cleanQuery || 'all'}`
 
-    let cpus: HardwareCpu[] = []
-    let gpus: HardwareGpu[] = []
+    const results = await redisService.remember(cacheKey, 600, async () => {
+      let cpus: HardwareCpu[] = []
+      let gpus: HardwareGpu[] = []
 
-    if (type === 'cpu' || type === 'all') {
-      cpus = await HardwareCpu.query()
-        .whereILike('model', `%${query}%`)
-        .orWhereILike('brand', `%${query}%`)
-        .orderBy('synthetic_tier', 'desc')
-        .limit(15)
-    }
+      if (type === 'cpu' || type === 'all') {
+        const cpuQuery = HardwareCpu.query().orderBy('synthetic_tier', 'desc').limit(30)
+        if (cleanQuery) {
+          cpuQuery.where((q) => {
+            q.whereILike('model', `%${cleanQuery}%`).orWhereILike('brand', `%${cleanQuery}%`)
+          })
+        }
+        cpus = await cpuQuery
+      }
 
-    if (type === 'gpu' || type === 'all') {
-      gpus = await HardwareGpu.query()
-        .whereILike('model', `%${query}%`)
-        .orWhereILike('brand', `%${query}%`)
-        .orderBy('synthetic_tier', 'desc')
-        .limit(15)
-    }
+      if (type === 'gpu' || type === 'all') {
+        const gpuQuery = HardwareGpu.query().orderBy('synthetic_tier', 'desc').limit(30)
+        if (cleanQuery) {
+          gpuQuery.where((q) => {
+            q.whereILike('model', `%${cleanQuery}%`).orWhereILike('brand', `%${cleanQuery}%`)
+          })
+        }
+        gpus = await gpuQuery
+      }
 
-    return response.json({ cpus, gpus })
+      return {
+        cpus: cpus.map((c) => c.serialize()),
+        gpus: gpus.map((g) => g.serialize()),
+      }
+    })
+
+    return response.json(results)
   }
 
   public async probeMatch({ request, response }: HttpContext) {
     const rawRenderer = request.input('renderer', '')
     const rawVendor = request.input('vendor', '')
+    const webGpuInfo = request.input('webGpuInfo')
+    const maxTextureSize = request.input('maxTextureSize')
+    const cpuCores = Number(request.input('cpuCores', 8))
+    const ramGb = Number(request.input('ramGb', 16))
+    const refreshRateHz = Number(request.input('refreshRateHz', 60))
+    const isHdr = Boolean(request.input('isHdr', false))
+    const isLaptop = Boolean(request.input('isLaptop', false))
 
-    // Clean browser WebGL strings (e.g. ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0, D3D11))
-    let cleanedGpuName = rawRenderer
-      .replace(/ANGLE \(/i, '')
-      .replace(/Direct3D\d+.*?$/i, '')
-      .replace(/OpenGL.*?$/i, '')
-      .replace(/\(0x[0-9a-fA-F]+\)/g, '')
-      .replace(/,\s*.*$/, '')
-      .trim()
+    const probeInput: EnhancedProbeInput = {
+      renderer: rawRenderer,
+      vendor: rawVendor,
+      webGpuInfo,
+      maxTextureSize,
+      cpuCores,
+      ramGb,
+      refreshRateHz,
+      isHdr,
+      isLaptop,
+    }
 
-    // Query closest GPU match
-    const matchedGpu = await HardwareGpu.query()
-      .whereILike('model', `%${cleanedGpuName}%`)
-      .first()
+    const { matchedGpu, cleanedName, isDiscrete } = await HardwareDetectorService.resolveGpu(
+      rawRenderer,
+      rawVendor,
+      webGpuInfo
+    )
+
+    const matchedCpu = await HardwareDetectorService.resolveCpu(cpuCores)
+
+    const verdict = HardwareDetectorService.evaluateRig(
+      probeInput,
+      matchedGpu,
+      matchedCpu,
+      cleanedName
+    )
 
     return response.json({
       detectedRenderer: rawRenderer,
       detectedVendor: rawVendor,
-      cleanedName: cleanedGpuName,
+      cleanedName,
+      isDiscrete,
       matchedGpu,
+      matchedCpu,
+      verdict,
     })
   }
 
@@ -68,7 +112,11 @@ export default class HardwareController {
     }
 
     const payload = await request.validateUsing(compatibilityCheckValidator)
-    const result = await HardwareCompatibilityService.evaluate(game, payload)
+    const cacheKey = `hardware:compat:${params.slug}:${payload.cpuId}:${payload.gpuId}:${payload.ramGb}`
+
+    const result = await redisService.remember(cacheKey, 1800, async () => {
+      return await HardwareCompatibilityService.evaluate(game, payload)
+    })
 
     return response.json(result)
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -24,6 +24,8 @@ import DialogActions from '@mui/material/DialogActions';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
+import { api } from 'src/utils/api';
+import { fRelativeOrDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
 
@@ -34,26 +36,49 @@ const INITIAL_TEMPLATES = [
   { id: 'tpl_password_reset', name: 'Security: Password Reset Request', subject: 'Reset your GamerBase security credentials', category: 'Security', status: 'Active' },
 ];
 
-const RECENT_TRANSPORTS = [
-  { id: 'msg_9841', recipient: 'gamer@gamerbase.gg', subject: 'Your Cyberpunk 2077 benchmark was verified (+25 Karma)', status: 'Delivered', sentAt: '12 mins ago' },
-  { id: 'msg_9840', recipient: 'steve@gamerbase.gg', subject: 'Welcome to GamerBase, Steve!', status: 'Opened', sentAt: '45 mins ago' },
-  { id: 'msg_9839', recipient: 'mod@gamerbase.gg', subject: 'Daily Moderation Digest - 14 Submissions Pending', status: 'Delivered', sentAt: '2 hours ago' },
-  { id: 'msg_9838', recipient: 'marcus@gamerbase.gg', subject: 'DRM Alert: Resident Evil 4 Remake Denuvo removed', status: 'Clicked', sentAt: '5 hours ago' },
-];
-
 export function AdminEmailsView() {
   const [templates] = useState(INITIAL_TEMPLATES);
-  const [transports] = useState(RECENT_TRANSPORTS);
+  const [transports, setTransports] = useState([]);
+  const [overview, setOverview] = useState(null);
   const [testEmailOpen, setTestEmailOpen] = useState(false);
   const [testRecipient, setTestRecipient] = useState('admin@gamerbase.gg');
   const [selectedTemplate, setSelectedTemplate] = useState('tpl_welcome');
   const [notice, setNotice] = useState(null);
 
-  const handleSendTest = () => {
-    setNotice(`Test email dispatched successfully to ${testRecipient}`);
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([api.get('/admin/notifications'), api.get('/admin/stats')]).then(([notifRes, statsRes]) => {
+      if (!active) return;
+      if (notifRes.status === 'fulfilled' && Array.isArray(notifRes.value.data)) {
+        setTransports(notifRes.value.data);
+      }
+      if (statsRes.status === 'fulfilled' && statsRes.value.data?.overview) {
+        setOverview(statsRes.value.data.overview);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSendTest = async () => {
+    const tpl = templates.find((t) => t.id === selectedTemplate) || templates[0];
+    try {
+      await api.post('/admin/notifications', {
+        title: tpl.name,
+        message: `Test dispatch to ${testRecipient}: ${tpl.subject}`,
+        type: 'system',
+      });
+      const updated = await api.get('/admin/notifications');
+      if (Array.isArray(updated.data)) setTransports(updated.data);
+    } catch {}
+    setNotice(`Test dispatch sent to ${testRecipient}`);
     setTestEmailOpen(false);
     setTimeout(() => setNotice(null), 4000);
   };
+
+  const readCount = transports.filter((t) => t.isRead).length;
+  const openRate = transports.length > 0 ? Math.round((readCount / transports.length) * 100) : 100;
 
   return (
     <DashboardContent maxWidth="xl">
@@ -90,7 +115,7 @@ export function AdminEmailsView() {
                 }}
               />
               <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Transport: AdonisJS Mail (Resend / SMTP) • Delivery Rate 99.4%
+                Transport: AdonisJS Mail & Real-Time WebSockets • Active Subscribers: {overview?.totalUsers ?? 0}
               </Typography>
             </Stack>
 
@@ -118,13 +143,13 @@ export function AdminEmailsView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              DISPATCHED (LAST 30 DAYS)
+              TOTAL DISPATCHED ALERTS
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#A855F7' }}>
-              42,890
+              {(overview?.totalNotifications ?? transports.length).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              +18.4% delivery growth
+              Live database dispatches
             </Typography>
           </Card>
         </Grid>
@@ -132,13 +157,13 @@ export function AdminEmailsView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              AVERAGE OPEN RATE
+              ACKNOWLEDGED / READ RATE
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
-              64.2%
+              {openRate}%
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-              Benchmark alerts peak at 82%
+              {readCount} of {transports.length} recent dispatches read
             </Typography>
           </Card>
         </Grid>
@@ -149,7 +174,7 @@ export function AdminEmailsView() {
               ACTIVE TEMPLATES
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              4
+              {templates.length}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               All HTML + Plaintext variants compiled
@@ -160,13 +185,13 @@ export function AdminEmailsView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              BOUNCE / SPAM RATE
+              REGISTERED RECIPIENTS
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'info.main' }}>
-              0.12%
+              {(overview?.totalUsers ?? 0).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              Optimal sender reputation
+              Verified user accounts
             </Typography>
           </Card>
         </Grid>
@@ -231,10 +256,10 @@ export function AdminEmailsView() {
       <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
         <Box sx={{ p: 2.5 }}>
           <Typography variant="h6" sx={{ fontWeight: 900 }}>
-            Recent Email Outbox Telemetry
+            Recent Notification & Outbox Telemetry
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Real-time delivery confirmation and recipient engagement.
+            Real-time delivery confirmation and recipient engagement from the database.
           </Typography>
         </Box>
 
@@ -243,29 +268,41 @@ export function AdminEmailsView() {
             <TableHead sx={{ bgcolor: 'background.neutral' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 800 }}>ID</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Recipient</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Subject</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Sent</TableCell>
+                <TableCell sx={{ fontWeight: 800 }}>Channel / Type</TableCell>
+                <TableCell sx={{ fontWeight: 800 }}>Subject & Message</TableCell>
+                <TableCell sx={{ fontWeight: 800 }}>Dispatched</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 800 }}>Delivery State</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {transports.map((log) => (
-                <TableRow key={log.id} hover>
-                  <TableCell sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>{log.id}</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>{log.recipient}</TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>{log.subject}</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontSize: 12 }}>{log.sentAt}</TableCell>
-                  <TableCell align="right">
-                    <Chip
-                      label={log.status}
-                      color={log.status === 'Opened' ? 'info' : log.status === 'Clicked' ? 'success' : 'default'}
-                      size="small"
-                      sx={{ fontWeight: 800, fontSize: 10 }}
-                    />
+              {transports.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    No recent dispatches recorded.
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                transports.map((log) => (
+                  <TableRow key={log.id} hover>
+                    <TableCell sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>#{log.id}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{(log.type || 'system').toUpperCase()}</TableCell>
+                    <TableCell sx={{ fontSize: 13 }}>
+                      <strong>{log.title}</strong> — {log.message}
+                    </TableCell>
+                    <TableCell sx={{ color: 'text.secondary', fontSize: 12 }}>
+                      {fRelativeOrDate(log.createdAt)}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Chip
+                        label={log.isRead ? 'Read' : 'Delivered'}
+                        color={log.isRead ? 'success' : 'info'}
+                        size="small"
+                        sx={{ fontWeight: 800, fontSize: 10 }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>

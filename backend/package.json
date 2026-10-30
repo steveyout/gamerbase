@@ -63,11 +63,13 @@
     "@adonisjs/cors": "^3.0.0",
     "@adonisjs/limiter": "^2.1.2",
     "@adonisjs/lucid": "^22.4.2",
+    "@adonisjs/mail": "^10.4.0",
     "@adonisjs/session": "^8.1.0",
     "@adonisjs/shield": "^9.0.0",
     "@japa/api-client": "^3.2.1",
     "@tuyau/core": "^1.2.2",
     "@vinejs/vine": "^4.4.0",
+    "argon2": "^0.45.1",
     "axios": "^1.7.2",
     "better-sqlite3": "^13.0.3",
     "bullmq": "^5.8.0",
@@ -87,6 +89,7 @@
   },
   "allowScripts": {
     "@swc/core": true,
+    "argon2": true,
     "better-sqlite3": true,
     "esbuild": true,
     "fsevents": true

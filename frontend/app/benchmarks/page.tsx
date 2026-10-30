@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -24,11 +25,10 @@ import DialogActions from '@mui/material/DialogActions'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
+import Skeleton from '@mui/material/Skeleton'
 import Alert from '@mui/material/Alert'
-import SpeedIcon from '@mui/icons-material/Speed'
 import VerifiedIcon from '@mui/icons-material/Verified'
 import AddIcon from '@mui/icons-material/Add'
-import ThumbUpIcon from '@mui/icons-material/ThumbUp'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
@@ -45,8 +45,9 @@ interface BenchmarkRecord {
   isVerified: boolean
   notes?: string
   upvotesCount: number
-  cpu?: { model: string }
-  gpu?: { model: string }
+  game?: { id: number; title: string; slug: string }
+  cpu?: { id: number; model: string }
+  gpu?: { id: number; model: string }
   user?: { fullName: string; karma: number }
 }
 
@@ -57,7 +58,16 @@ export default function BenchmarksPage() {
   const [loading, setLoading] = useState(true)
   const [openModal, setOpenModal] = useState(false)
 
+  // Real catalog & hardware options for the submission modal
+  const [gamesList, setGamesList] = useState<Array<{ id: number; title: string; slug: string }>>([])
+  const [cpusList, setCpusList] = useState<Array<{ id: number; model: string }>>([])
+  const [gpusList, setGpusList] = useState<Array<{ id: number; model: string }>>([])
+
   // Submit modal form state & validation
+  const [selectedGameId, setSelectedGameId] = useState<number>(1)
+  const [selectedCpuId, setSelectedCpuId] = useState<number>(1)
+  const [selectedGpuId, setSelectedGpuId] = useState<number>(1)
+  const [ramGb, setRamGb] = useState<number>(32)
   const [avgFps, setAvgFps] = useState('')
   const [min1Fps, setMin1Fps] = useState('')
   const [min01Fps, setMin01Fps] = useState('')
@@ -71,7 +81,8 @@ export default function BenchmarksPage() {
     api
       .get(`/benchmarks?resolution=${resolution}&preset=${preset}`)
       .then((res) => {
-        setBenchmarks(res.data.data || res.data)
+        const list = res.data?.data || res.data || []
+        setBenchmarks(Array.isArray(list) ? list : [])
         setLoading(false)
       })
       .catch((err) => {
@@ -83,6 +94,34 @@ export default function BenchmarksPage() {
   useEffect(() => {
     fetchBenchmarks()
   }, [resolution, preset])
+
+  // Load real games, CPUs, and GPUs from the backend for the Submit Benchmark modal
+  useEffect(() => {
+    api
+      .get('/games?limit=50')
+      .then((res) => {
+        const list = res.data?.data || res.data || []
+        if (Array.isArray(list) && list.length > 0) {
+          setGamesList(list)
+          setSelectedGameId(list[0].id)
+        }
+      })
+      .catch(() => {})
+
+    api
+      .get('/hardware/search?type=all&query=')
+      .then((res) => {
+        if (Array.isArray(res.data?.cpus) && res.data.cpus.length > 0) {
+          setCpusList(res.data.cpus)
+          setSelectedCpuId(res.data.cpus[0].id)
+        }
+        if (Array.isArray(res.data?.gpus) && res.data.gpus.length > 0) {
+          setGpusList(res.data.gpus)
+          setSelectedGpuId(res.data.gpus[0].id)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const handleOpenSubmit = () => {
     setFieldErrors({})
@@ -126,10 +165,10 @@ export default function BenchmarksPage() {
     setFieldErrors({})
     try {
       await api.post('/benchmarks', {
-        gameId: 1, // Cyberpunk 2077
-        cpuId: 1, // Ryzen 7 7800X3D
-        gpuId: 1, // RTX 4090
-        ramGb: 32,
+        gameId: Number(selectedGameId),
+        cpuId: Number(selectedCpuId),
+        gpuId: Number(selectedGpuId),
+        ramGb: Number(ramGb),
         resolution,
         graphicsPreset: preset,
         avgFps: Number(avgFps),
@@ -298,6 +337,7 @@ export default function BenchmarksPage() {
           <Table>
             <TableHead sx={{ bgcolor: 'background.neutral' }}>
               <TableRow>
+                <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
                 <TableCell sx={{ fontWeight: 800 }}>Graphics Card (GPU)</TableCell>
                 <TableCell sx={{ fontWeight: 800 }}>Processor (CPU)</TableCell>
                 <TableCell sx={{ fontWeight: 800 }}>RAM</TableCell>
@@ -309,14 +349,21 @@ export default function BenchmarksPage() {
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={32} />
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell><Skeleton variant="text" width={140} height={24} animation="wave" /></TableCell>
+                    <TableCell><Skeleton variant="text" width={140} height={24} animation="wave" /></TableCell>
+                    <TableCell><Skeleton variant="text" width={130} height={24} animation="wave" /></TableCell>
+                    <TableCell><Skeleton variant="text" width={50} height={24} animation="wave" /></TableCell>
+                    <TableCell align="right"><Skeleton variant="text" width={45} height={24} sx={{ ml: 'auto' }} animation="wave" /></TableCell>
+                    <TableCell align="right"><Skeleton variant="text" width={45} height={24} sx={{ ml: 'auto' }} animation="wave" /></TableCell>
+                    <TableCell align="right"><Skeleton variant="text" width={45} height={24} sx={{ ml: 'auto' }} animation="wave" /></TableCell>
+                    <TableCell align="center"><Skeleton variant="rounded" width={75} height={22} sx={{ mx: 'auto', borderRadius: 1 }} animation="wave" /></TableCell>
+                  </TableRow>
+                ))
               ) : benchmarks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
                     <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                       No benchmarks found for {resolution.toUpperCase()} {preset.toUpperCase()}. Be the first to submit!
                     </Typography>
@@ -325,6 +372,25 @@ export default function BenchmarksPage() {
               ) : (
                 benchmarks.map((b) => (
                   <TableRow key={b.id} hover>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {b.game?.slug ? (
+                        <Typography
+                          component={Link}
+                          href={`/games/${b.game.slug}`}
+                          variant="subtitle2"
+                          sx={{
+                            fontWeight: 800,
+                            color: 'primary.main',
+                            textDecoration: 'none',
+                            '&:hover': { textDecoration: 'underline' },
+                          }}
+                        >
+                          {b.game.title}
+                        </Typography>
+                      ) : (
+                        b.game?.title || 'PC Title'
+                      )}
+                    </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>
                       {b.gpu?.model || 'Discrete GPU'}
                     </TableCell>
@@ -362,7 +428,7 @@ export default function BenchmarksPage() {
         <AdSlot placement="in_content" slotId="benchmarks_bottom" />
       </Container>
 
-      {/* Submit Benchmark Modal with Validation */}
+      {/* Submit Benchmark Modal with Real Catalog & Hardware Selectors */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 800 }}>Submit Hardware Benchmark</DialogTitle>
         <DialogContent dividers>
@@ -375,8 +441,70 @@ export default function BenchmarksPage() {
               Submit framerate telemetry from your system. Benchmarks undergo statistical outlier filtering and verification by the moderation team.
             </Typography>
 
+            <TextField
+              select
+              label="Tested Game"
+              value={selectedGameId}
+              onChange={(e) => setSelectedGameId(Number(e.target.value))}
+              fullWidth
+            >
+              {gamesList.map((g) => (
+                <MenuItem key={g.id} value={g.id}>
+                  {g.title}
+                </MenuItem>
+              ))}
+            </TextField>
+
             <Grid container spacing={2}>
-              <Grid item xs={6}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  select
+                  label="Graphics Card (GPU)"
+                  value={selectedGpuId}
+                  onChange={(e) => setSelectedGpuId(Number(e.target.value))}
+                  fullWidth
+                >
+                  {gpusList.map((gpu) => (
+                    <MenuItem key={gpu.id} value={gpu.id}>
+                      {gpu.model}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  select
+                  label="Processor (CPU)"
+                  value={selectedCpuId}
+                  onChange={(e) => setSelectedCpuId(Number(e.target.value))}
+                  fullWidth
+                >
+                  {cpusList.map((cpu) => (
+                    <MenuItem key={cpu.id} value={cpu.id}>
+                      {cpu.model}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+            </Grid>
+
+            <Grid container spacing={2}>
+              <Grid item xs={4}>
+                <TextField
+                  select
+                  label="System RAM"
+                  value={ramGb}
+                  onChange={(e) => setRamGb(Number(e.target.value))}
+                  fullWidth
+                >
+                  {[8, 16, 24, 32, 48, 64, 128].map((r) => (
+                    <MenuItem key={r} value={r}>
+                      {r} GB
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid item xs={4}>
                 <TextField
                   select
                   label="Resolution"
@@ -389,7 +517,7 @@ export default function BenchmarksPage() {
                   <MenuItem value="4k">4K</MenuItem>
                 </TextField>
               </Grid>
-              <Grid item xs={6}>
+              <Grid item xs={4}>
                 <TextField
                   select
                   label="Graphics Preset"

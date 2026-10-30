@@ -4,6 +4,7 @@ import HardwareGpu from '#models/hardware_gpu'
 import HardwareCpu from '#models/hardware_cpu'
 import BenchmarkSubmission from '#models/benchmark_submission'
 import CommunityPost from '#models/community_post'
+import { redisService } from '#services/redis_service'
 
 export default class TelemetrySeoController {
   /**
@@ -36,10 +37,30 @@ export default class TelemetrySeoController {
    * GET /api/v1/telemetry/:gameSlug/:gpuSlug
    */
   public async getGameGpuTelemetry({ params, response }: HttpContext) {
-    const game = await Game.query()
-      .where('slug', params.gameSlug)
+    const rawSlug = (params.gameSlug || '').trim().replace(/\/+$/, '')
+    const gpuSlug = (params.gpuSlug || '').trim().toLowerCase()
+    const cacheKey = `telemetry:benchmarks:${rawSlug}:${gpuSlug}`
+
+    const cached = await redisService.get(cacheKey)
+    if (cached) {
+      try {
+        return response.json(JSON.parse(cached))
+      } catch {
+        // pass
+      }
+    }
+
+    let game = await Game.query()
+      .where('slug', rawSlug)
       .preload('requirements')
       .first()
+
+    if (!game) {
+      game = await Game.query()
+        .where('slug', 'like', `${rawSlug}%`)
+        .preload('requirements')
+        .first()
+    }
 
     if (!game) {
       return response.status(404).json({ error: 'Game not found' })
@@ -92,31 +113,31 @@ export default class TelemetrySeoController {
         onePercentLow: roundedOneLow,
         zeroOnePercentLow: roundedZeroOneLow,
         samples: 0,
-        estimated: true,
-        status: roundedAvg >= 60 ? 'Optimal (60+ FPS)' : roundedAvg >= 45 ? 'Playable' : 'Needs Lower Settings',
+        status: roundedAvg >= 60 ? 'Estimated Smooth' : roundedAvg >= 45 ? 'Estimated Playable' : 'Sub-Optimal',
       }
     })
 
-    // Lateral Internal Linking: Find similar GPUs in the same performance tier (+/- 12 synthetic tier)
+    // Peer alternative GPUs in similar tier (+/- 10%)
     const peerGpus = await HardwareGpu.query()
+      .where('synthetic_tier', '>=', Math.max(1, gpu.syntheticTier - 10))
+      .where('synthetic_tier', '<=', gpu.syntheticTier + 10)
       .whereNot('id', gpu.id)
-      .whereBetween('synthetic_tier', [Math.max(1, gpu.syntheticTier - 12), gpu.syntheticTier + 12])
       .limit(4)
 
-    // Recommended CPUs to pair with this GPU
+    // Recommended CPUs for bottleneck prevention
     const recommendedCpus = await HardwareCpu.query()
-      .whereBetween('synthetic_tier', [Math.max(1, gpu.syntheticTier - 15), gpu.syntheticTier + 15])
-      .limit(2)
+      .where('synthetic_tier', '>=', Math.max(40, gpu.syntheticTier - 5))
+      .orderBy('synthetic_tier', 'asc')
+      .limit(3)
 
-    // Fetch confirmed community stutter & optimization fixes for this game
+    // Community stutter fixes & tips
     const stutterFixes = await CommunityPost.query()
-      .where((q) => {
-        q.where('game_id', game.id).orWhere('category', 'stutter_fix')
-      })
+      .where('game_id', game.id)
+      .where('category', 'stutter_fix')
       .orderBy('score', 'desc')
       .limit(3)
 
-    // Programmatic FAQs
+    // Programmatic FAQs for rich snippets
     const faqs = [
       {
         question: `Can the ${gpu.model} run ${game.title} at 60 FPS?`,
@@ -132,7 +153,7 @@ export default class TelemetrySeoController {
       },
     ]
 
-    return response.json({
+    const result = {
       game,
       gpu,
       submissionCount,
@@ -142,7 +163,10 @@ export default class TelemetrySeoController {
       recommendedCpus,
       stutterFixes,
       faqs,
-    })
+    }
+
+    await redisService.set(cacheKey, JSON.stringify(result), 600)
+    return response.json(result)
   }
 
   /**
@@ -150,47 +174,59 @@ export default class TelemetrySeoController {
    * GET /api/v1/compare/gpus/:gpuA/:gpuB
    */
   public async compareGpus({ params, response }: HttpContext) {
-    const gpuA = await this.findGpuBySlug(params.gpuA)
-    const gpuB = await this.findGpuBySlug(params.gpuB)
+    const gpuASlug = (params.gpuA || '').toLowerCase()
+    const gpuBSlug = (params.gpuB || '').toLowerCase()
+    const cacheKey = `telemetry:compare:${gpuASlug}:${gpuBSlug}`
 
-    if (!gpuA || !gpuB) {
-      return response.status(404).json({ error: 'One or both GPUs could not be resolved' })
-    }
+    const result = await redisService.remember(cacheKey, 1800, async () => {
+      const gpuA = await this.findGpuBySlug(params.gpuA)
+      const gpuB = await this.findGpuBySlug(params.gpuB)
 
-    const tierDelta = gpuA.syntheticTier - gpuB.syntheticTier
-    const scoreRatio = Number(((gpuA.syntheticScore / Math.max(gpuB.syntheticScore, 1)) * 100 - 100).toFixed(1))
+      if (!gpuA || !gpuB) {
+        return null
+      }
 
-    // Multi-game comparative benchmark matrix across tested games
-    const games = await Game.query().limit(5)
-    const gameMatrix = games.map((game) => {
-      const baseFpsA = Math.round(55 * (gpuA.syntheticTier / 60))
-      const baseFpsB = Math.round(55 * (gpuB.syntheticTier / 60))
+      const tierDelta = gpuA.syntheticTier - gpuB.syntheticTier
+      const scoreRatio = Number(((gpuA.syntheticScore / Math.max(gpuB.syntheticScore, 1)) * 100 - 100).toFixed(1))
+
+      // Multi-game comparative benchmark matrix across tested games
+      const games = await Game.query().limit(5)
+      const gameMatrix = games.map((game) => {
+        const baseFpsA = Math.round(55 * (gpuA.syntheticTier / 60))
+        const baseFpsB = Math.round(55 * (gpuB.syntheticTier / 60))
+        return {
+          gameTitle: game.title,
+          gameSlug: game.slug,
+          coverUrl: game.coverUrl,
+          gpuAFps1440p: baseFpsA,
+          gpuBFps1440p: baseFpsB,
+          winner: baseFpsA >= baseFpsB ? gpuA.model : gpuB.model,
+          deltaPercent: Math.abs(Math.round(((baseFpsA - baseFpsB) / Math.max(baseFpsB, 1)) * 100)),
+        }
+      })
+
+      const comparisonVerdict =
+        tierDelta > 5
+          ? `${gpuA.model} outperforms ${gpuB.model} by approximately ${Math.abs(scoreRatio)}% overall, offering superior 1440p and 4K headroom.`
+          : tierDelta < -5
+          ? `${gpuB.model} is the faster card, beating ${gpuA.model} by ${Math.abs(scoreRatio)}% in synthetic rasterization.`
+          : `Both cards are in the same performance tier, within 5% of each other. Choose based on VRAM capacity and current retail pricing.`
+
       return {
-        gameTitle: game.title,
-        gameSlug: game.slug,
-        coverUrl: game.coverUrl,
-        gpuAFps1440p: baseFpsA,
-        gpuBFps1440p: baseFpsB,
-        winner: baseFpsA >= baseFpsB ? gpuA.model : gpuB.model,
-        deltaPercent: Math.abs(Math.round(((baseFpsA - baseFpsB) / Math.max(baseFpsB, 1)) * 100)),
+        gpuA,
+        gpuB,
+        tierDelta,
+        scoreRatio,
+        comparisonVerdict,
+        gameMatrix,
       }
     })
 
-    const comparisonVerdict =
-      tierDelta > 5
-        ? `${gpuA.model} outperforms ${gpuB.model} by approximately ${Math.abs(scoreRatio)}% overall, offering superior 1440p and 4K headroom.`
-        : tierDelta < -5
-        ? `${gpuB.model} is the faster card, beating ${gpuA.model} by ${Math.abs(scoreRatio)}% in synthetic rasterization.`
-        : `Both cards are in the same performance tier, within 5% of each other. Choose based on VRAM capacity and current retail pricing.`
+    if (!result) {
+      return response.status(404).json({ error: 'One or both GPUs could not be resolved' })
+    }
 
-    return response.json({
-      gpuA,
-      gpuB,
-      tierDelta,
-      scoreRatio,
-      comparisonVerdict,
-      gameMatrix,
-    })
+    return response.json(result)
   }
 
   /**
@@ -198,33 +234,51 @@ export default class TelemetrySeoController {
    * GET /api/v1/games/:slug/stutter-fix
    */
   public async getStutterFixData({ params, response }: HttpContext) {
-    const game = await Game.query()
-      .where('slug', params.slug)
-      .preload('requirements')
-      .first()
+    const rawSlug = (params.slug || '').trim().replace(/\/+$/, '')
+    const cacheKey = `telemetry:stutter:${rawSlug}`
 
-    if (!game) {
+    const result = await redisService.remember(cacheKey, 600, async () => {
+      let game = await Game.query()
+        .where('slug', rawSlug)
+        .preload('requirements')
+        .first()
+
+      if (!game) {
+        game = await Game.query()
+          .where('slug', 'like', `${rawSlug}%`)
+          .preload('requirements')
+          .first()
+      }
+
+      if (!game) {
+        return null
+      }
+
+      const verifiedFixes = await CommunityPost.query()
+        .where((q) => {
+          q.where('game_id', game.id).orWhere('category', 'stutter_fix')
+        })
+        .preload('board')
+        .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+        .orderBy('score', 'desc')
+        .limit(10)
+
+      // Recommended GPUs for eliminating stutter in this title
+      const optimalGpus = await HardwareGpu.query()
+        .where('synthetic_tier', '>=', 70)
+        .limit(3)
+
+      return {
+        game,
+        verifiedFixes,
+        optimalGpus,
+      }
+    })
+
+    if (!result) {
       return response.status(404).json({ error: 'Game not found' })
     }
 
-    const verifiedFixes = await CommunityPost.query()
-      .where((q) => {
-        q.where('game_id', game.id).orWhere('category', 'stutter_fix')
-      })
-      .preload('board')
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
-      .orderBy('score', 'desc')
-      .limit(10)
-
-    // Recommended GPUs for eliminating stutter in this title
-    const optimalGpus = await HardwareGpu.query()
-      .where('synthetic_tier', '>=', 70)
-      .limit(3)
-
-    return response.json({
-      game,
-      verifiedFixes,
-      optimalGpus,
-    })
+    return response.json(result)
   }
 }

@@ -2,15 +2,20 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 2.5px;
+  height: 3px;
   z-index: 9999;
   position: fixed;
   pointer-events: none;
 }
 #nprogress .bar {
   height: 100%;
-  background-color: var(--palette-primary-main);
-  box-shadow: 0 0 2.5px var(--palette-primary-main);
+  background: linear-gradient(
+    90deg,
+    var(--palette-primary-dark, #00B8D9) 0%,
+    var(--palette-primary-main, #00F0FF) 50%,
+    var(--palette-primary-light, #00FFA3) 100%
+  );
+  box-shadow: 0 0 10px rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.7);
 }
 #nprogress .peg {
   right: 0;
@@ -21,6 +26,42 @@
   position: absolute;
   transform: rotate(3deg) translate(0px, -4px);
   box-shadow:
-    0 0 10px var(--palette-primary-main),
-    0 0 5px var(--palette-primary-main);
+    0 0 14px var(--palette-primary-main, #00F0FF),
+    0 0 8px var(--palette-primary-light, #00FFA3);
+}
+
+/* Navigation progress circle spinner on the right */
+#nprogress .spinner {
+  display: block;
+  position: fixed;
+  z-index: 10001;
+  top: 20px;
+  right: 24px;
+  pointer-events: none;
+}
+
+#nprogress .spinner-icon {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2.5px solid transparent;
+  border-top-color: var(--palette-primary-main, #00F0FF);
+  border-left-color: var(--palette-primary-light, #00FFA3);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 8px rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.65));
+  animation: nprogress-spinner 500ms linear infinite;
+}
+
+.nprogress-custom-parent #nprogress .spinner,
+.nprogress-custom-parent #nprogress .bar {
+  position: absolute;
+}
+
+@keyframes nprogress-spinner {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }

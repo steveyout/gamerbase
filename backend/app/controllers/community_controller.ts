@@ -7,6 +7,8 @@ import Game from '#models/game'
 import User from '#models/user'
 import { DeadlockSafeVotingService } from '#services/deadlock_safe_voting_service'
 import { socketService } from '#services/socket_service'
+import { GamingModerationService } from '#services/gaming_moderation_service'
+import { igdbService } from '#services/igdb_service'
 import { createPostValidator, createCommentValidator, voteValidator } from '#validators/community_validator'
 
 export default class CommunityController {
@@ -28,58 +30,80 @@ export default class CommunityController {
     try {
       if (await auth.check()) {
         const currentUser = auth.user!
-        const postIds = posts.map((p) => p.id)
-        if (postIds.length > 0) {
-          const userVotes = await CommunityVote.query()
-            .where('user_id', currentUser.id)
-            .where('voteable_type', 'post')
-            .whereIn('voteable_id', postIds)
+        const userVotes = await CommunityVote.query()
+          .where('user_id', currentUser.id)
+          .where('voteable_type', 'post')
+          .whereIn('voteable_id', posts.map((p) => p.id))
 
-          for (const v of userVotes) {
-            userPostVotesMap[v.voteableId] = v.value
-          }
+        for (const v of userVotes) {
+          userPostVotesMap[v.voteableId] = v.value
         }
       }
     } catch {}
 
-    const postsWithUserVote = posts.map((p) => ({
+    const postsWithVotes = posts.map((p) => ({
       ...p.serialize(),
       userVote: userPostVotesMap[p.id] || 0,
     }))
 
-    return response.json(postsWithUserVote)
+    return response.json(postsWithVotes)
   }
 
   public async boardPosts({ auth, params, request, response }: HttpContext) {
-    const board = await CommunityBoard.query().where('slug', params.boardSlug).first()
-    if (!board) {
-      return response.status(404).json({ error: 'Board not found', board: null, posts: { data: [] } })
-    }
+    const board = await CommunityBoard.query().where('slug', params.boardSlug).firstOrFail()
+    const result = await this.paginatedPostsFeed(auth, request, board.id)
 
-    const sort = request.input('sort', 'hot') // 'hot', 'top', 'new'
+    return response.json({ board, posts: result })
+  }
+
+  /**
+   * Global community feed across all boards (used by /community).
+   */
+  public async feed({ auth, request, response }: HttpContext) {
+    const result = await this.paginatedPostsFeed(auth, request, null)
+    return response.json(result)
+  }
+
+  private async paginatedPostsFeed(
+    auth: HttpContext['auth'],
+    request: HttpContext['request'],
+    boardId: number | null
+  ) {
     const page = request.input('page', 1)
-    const limit = request.input('limit', 25)
+    const limit = request.input('limit', 20)
+    const sort = request.input('sort', 'hot') // 'hot', 'new', 'top'
+    const category = request.input('category')
 
-    const postsQuery = CommunityPost.query()
-      .where('board_id', board.id)
+    const query = CommunityPost.query()
       .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
 
-    if (sort === 'top') {
-      postsQuery.orderBy('score', 'desc')
-    } else if (sort === 'new') {
-      postsQuery.orderBy('created_at', 'desc')
-    } else {
-      postsQuery.orderBy('is_pinned', 'desc').orderBy('hot_rank', 'desc')
+    if (boardId !== null) {
+      query.where('board_id', boardId)
     }
 
-    const posts = await postsQuery.paginate(page, limit)
+    if (category && category !== 'all') {
+      query.where('category', category)
+    }
+
+    if (sort === 'hot') {
+      query.orderBy('is_pinned', 'desc').orderBy('hot_rank', 'desc').orderBy('score', 'desc')
+    } else if (sort === 'new') {
+      query.orderBy('created_at', 'desc')
+    } else if (sort === 'top') {
+      query.orderBy('score', 'desc')
+    }
+
+    const posts = await query.paginate(page, limit)
+    const { meta } = posts.toJSON()
+    const data = posts.all().map((p) => p.serialize())
+
     let userPostVotesMap: Record<number, number> = {}
 
     try {
       if (await auth.check()) {
         const currentUser = auth.user!
-        const postIds = posts.all().map((p) => p.id)
+        const postIds = data.map((p: any) => p.id)
         if (postIds.length > 0) {
           const userVotes = await CommunityVote.query()
             .where('user_id', currentUser.id)
@@ -93,19 +117,12 @@ export default class CommunityController {
       }
     } catch {}
 
-    const meta = posts.getMeta()
-    const dataWithUserVote = posts.all().map((p) => ({
-      ...p.serialize(),
+    const dataWithUserVote = data.map((p: any) => ({
+      ...p,
       userVote: userPostVotesMap[p.id] || 0,
     }))
 
-    return response.json({
-      board,
-      posts: {
-        meta,
-        data: dataWithUserVote,
-      },
-    })
+    return { meta, data: dataWithUserVote }
   }
 
   public async postDetail({ auth, params, response }: HttpContext) {
@@ -161,45 +178,64 @@ export default class CommunityController {
       userVote: commentVotesMap[c.id] || 0,
     }))
 
-    return response.json({ post: serializedPost, comments: serializedComments })
+    return response.json({
+      post: serializedPost,
+      comments: serializedComments,
+    })
   }
 
   /**
-   * Game-specific discussions & performance tweaks
+   * Game-specific discussions / tips
    */
-  public async gameDiscussions({ params, request, response }: HttpContext) {
+  public async gameDiscussions({ auth, params, request, response }: HttpContext) {
     const game = await Game.query().where('slug', params.gameSlug).first()
     const category = request.input('category', 'all')
-    const sort = request.input('sort', 'helpful')
+    const sort = request.input('sort', 'helpful') // 'helpful', 'newest', 'solutions'
 
     const query = CommunityPost.query()
-      .where((q) => {
-        if (game) {
-          q.where('game_id', game.id)
-        } else {
-          q.whereILike('slug', `%${params.gameSlug}%`).orWhereILike('title', `%${params.gameSlug}%`)
-        }
-      })
       .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
-      .preload('comments', (c) => {
-        c.preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
-          .orderBy('score', 'desc')
-      })
+      .preload('board')
 
-    if (category && category !== 'all') {
+    if (game) {
+      query.where('game_id', game.id)
+    } else {
+      query.where('title', 'like', `%${params.gameSlug.replace(/-/g, ' ')}%`)
+    }
+
+    if (category !== 'all') {
       query.where('category', category)
     }
 
-    if (sort === 'solutions') {
-      query.where('is_solution', true).orderBy('helpful_reactions_count', 'desc')
-    } else if (sort === 'newest') {
-      query.orderBy('created_at', 'desc')
+    if (sort === 'helpful') {
+      query.orderBy('helpful_reactions_count', 'desc').orderBy('score', 'desc')
+    } else if (sort === 'solutions') {
+      query.where('is_solution', true).orderBy('score', 'desc')
     } else {
-      query.orderBy('is_solution', 'desc').orderBy('helpful_reactions_count', 'desc').orderBy('score', 'desc')
+      query.orderBy('created_at', 'desc')
     }
 
     const discussions = await query.limit(30)
-    return response.json({ game, discussions })
+
+    let userHelpfulMap: Record<number, boolean> = {}
+    try {
+      if (await auth.check()) {
+        const currentUser = auth.user!
+        const helpfulVotes = await CommunityVote.query()
+          .where('userId', currentUser.id)
+          .where('voteableType', 'helpful')
+          .whereIn('voteableId', discussions.map((d) => d.id))
+        for (const v of helpfulVotes) {
+          userHelpfulMap[v.voteableId] = true
+        }
+      }
+    } catch {}
+
+    const discussionsWithVotes = discussions.map((d) => ({
+      ...d.serialize(),
+      userHasReacted: !!userHelpfulMap[d.id],
+    }))
+
+    return response.json({ game, discussions: discussionsWithVotes })
   }
 
   /**
@@ -207,18 +243,45 @@ export default class CommunityController {
    */
   public async storeGameDiscussion({ auth, params, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const game = await Game.query().where('slug', params.gameSlug).first()
+    let game = await Game.query().where('slug', params.gameSlug).first()
+    if (!game) {
+      try {
+        game = await igdbService.syncGameBySlug(params.gameSlug)
+      } catch {}
+    }
+
     const title = request.input('title')
     const content = request.input('content')
     const category = request.input('category', 'performance')
+    const boardSlug = request.input('boardSlug')
 
     if (!title || !content) {
       return response.status(400).json({ error: 'Title and content are required' })
     }
 
-    let defaultBoard = await CommunityBoard.query().first()
-    if (!defaultBoard) {
-      defaultBoard = await CommunityBoard.create({
+    // Enforce Gaming Content Platform Adherence
+    const moderation = await GamingModerationService.validateGamingAdherence(
+      title,
+      content,
+      'game-optimizations',
+      game ? game.id : null
+    )
+    if (!moderation.isValid) {
+      return response.status(422).json({
+        error: moderation.reason,
+        code: 'E_NON_GAMING_CONTENT',
+      })
+    }
+
+    let targetBoard: CommunityBoard | null = null
+    if (boardSlug) {
+      targetBoard = await CommunityBoard.query().where('slug', boardSlug).first()
+    }
+    if (!targetBoard) {
+      targetBoard = await CommunityBoard.query().first()
+    }
+    if (!targetBoard) {
+      targetBoard = await CommunityBoard.create({
         name: 'Game Optimization Deck',
         slug: 'game-optimizations',
         description: 'Performance tweaks and framerate optimization guides',
@@ -233,7 +296,7 @@ export default class CommunityController {
     const uniqueSlug = `${baseSlug}-${Date.now().toString(36)}`
 
     const post = await CommunityPost.create({
-      boardId: defaultBoard.id,
+      boardId: targetBoard.id,
       gameId: game ? game.id : null,
       userId: user.id,
       title,
@@ -252,16 +315,36 @@ export default class CommunityController {
       isLocked: false,
     })
 
+    // Record author initial upvote
+    await CommunityVote.firstOrCreate(
+      {
+        userId: user.id,
+        voteableType: 'post',
+        voteableId: post.id,
+      },
+      {
+        userId: user.id,
+        voteableType: 'post',
+        voteableId: post.id,
+        value: 1,
+      }
+    )
+
     await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
     await post.load('board')
 
-    socketService.broadcastNewPost(post)
+    const serialized = {
+      ...post.serialize(),
+      userVote: 1,
+    }
 
-    return response.status(201).json(post)
+    socketService.broadcastNewPost(serialized)
+
+    return response.status(201).json(serialized)
   }
 
   /**
-   * Gamer-style reaction (+1 Helpful Rig Fix)
+   * Gamer-style reaction (+1 Helpful Rig Fix) - Toggles reaction idempotently
    */
   public async reactHelpful({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
@@ -271,11 +354,50 @@ export default class CommunityController {
       return response.status(400).json({ error: 'Cannot react to your own submission' })
     }
 
-    post.helpfulReactionsCount += 1
-    post.score += 2
+    const existingReaction = await CommunityVote.query()
+      .where('userId', user.id)
+      .where('voteableType', 'helpful')
+      .where('voteableId', post.id)
+      .first()
+
+    if (existingReaction) {
+      // Toggle OFF: Prevent infinite multiple upvotes
+      await existingReaction.delete()
+      post.helpfulReactionsCount = Math.max(0, (post.helpfulReactionsCount || 0) - 1)
+      post.score = Math.max(0, (post.score || 0) - 2)
+      await post.save()
+
+      const author = await User.find(post.userId)
+      if (author) {
+        author.karma = Math.max(0, (author.karma || 0) - 10)
+        await author.save()
+      }
+
+      socketService.broadcastPostReaction(post.id, {
+        helpfulReactionsCount: post.helpfulReactionsCount,
+        score: post.score,
+      })
+
+      return response.json({
+        success: true,
+        hasReacted: false,
+        helpfulReactionsCount: post.helpfulReactionsCount,
+        score: post.score,
+      })
+    }
+
+    // Toggle ON: Record unique helpful vote
+    await CommunityVote.create({
+      userId: user.id,
+      voteableType: 'helpful',
+      voteableId: post.id,
+      value: 1,
+    })
+
+    post.helpfulReactionsCount = (post.helpfulReactionsCount || 0) + 1
+    post.score = (post.score || 0) + 2
     await post.save()
 
-    // Award +10 contributor karma to author
     const author = await User.find(post.userId)
     if (author) {
       author.karma = (author.karma || 0) + 10
@@ -289,7 +411,9 @@ export default class CommunityController {
 
     return response.json({
       success: true,
+      hasReacted: true,
       helpfulReactionsCount: post.helpfulReactionsCount,
+      score: post.score,
       authorRepAwarded: 10,
     })
   }
@@ -340,19 +464,98 @@ export default class CommunityController {
     const user = auth.getUserOrFail()
     const payload = await request.validateUsing(createPostValidator)
 
-    const board = await CommunityBoard.query().where('slug', payload.boardSlug).firstOrFail()
+    // Enforce Gaming Content Platform Adherence
+    const moderation = await GamingModerationService.validateGamingAdherence(
+      payload.title,
+      payload.content,
+      payload.boardSlug
+    )
+    if (!moderation.isValid) {
+      return response.status(422).json({
+        error: moderation.reason,
+        code: 'E_NON_GAMING_CONTENT',
+      })
+    }
+
+    let board = await CommunityBoard.query().where('slug', payload.boardSlug).first()
+    if (!board) {
+      board = await CommunityBoard.query().first()
+      if (!board) {
+        board = await CommunityBoard.create({
+          name: 'PC Gaming',
+          slug: 'pc-gaming',
+          description: 'General PC gaming discussion, hardware and performance intel',
+          subscriberCount: 1,
+        })
+      }
+    }
+
     const baseSlug = payload.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)+/g, '')
     const uniqueSlug = `${baseSlug}-${Date.now().toString(36)}`
 
+    // Safe Game Resolution: ensure resolvedGameId points to a REAL local game record in games table
+    let resolvedGameId: number | null = null
+
+    // 1. Try finding locally by id or igdb_id
+    if (payload.gameId) {
+      const localById = await Game.find(payload.gameId)
+      if (localById) {
+        resolvedGameId = localById.id
+      } else {
+        const localByIgdb = await Game.query().where('igdb_id', payload.gameId).first()
+        if (localByIgdb) {
+          resolvedGameId = localByIgdb.id
+        }
+      }
+    }
+
+    // 2. Try finding locally by slug
+    if (!resolvedGameId && payload.gameSlug) {
+      let localBySlug = await Game.query().where('slug', payload.gameSlug).first()
+      if (!localBySlug) {
+        localBySlug = await Game.query().where('slug', 'like', `${payload.gameSlug}%`).first()
+      }
+      if (localBySlug) {
+        resolvedGameId = localBySlug.id
+      }
+    }
+
+    // 3. If still not in local games table, auto-sync from IGDB if possible
+    if (!resolvedGameId && (payload.gameId || payload.gameSlug)) {
+      try {
+        if (payload.gameId) {
+          const synced = await igdbService.syncGameToDatabase(payload.gameId)
+          if (synced) resolvedGameId = synced.id
+        }
+      } catch {}
+
+      if (!resolvedGameId && payload.gameSlug) {
+        try {
+          const synced = await igdbService.syncGameBySlug(payload.gameSlug)
+          if (synced) resolvedGameId = synced.id
+        } catch {}
+      }
+    }
+
+    // 4. Final safety guard: ensure the foreign key target strictly exists
+    if (resolvedGameId) {
+      const exists = await Game.find(resolvedGameId)
+      if (!exists) {
+        resolvedGameId = null
+      }
+    }
+
     const post = await CommunityPost.create({
       boardId: board.id,
+      gameId: resolvedGameId,
       userId: user.id,
       title: payload.title,
       slug: uniqueSlug,
       content: payload.content,
+      category: payload.category || 'performance',
       type: payload.type || 'text',
       mediaUrl: payload.mediaUrl || null,
       upvotesCount: 1,
@@ -364,18 +567,50 @@ export default class CommunityController {
       isLocked: false,
     })
 
+    // Record author initial upvote
+    await CommunityVote.firstOrCreate(
+      {
+        userId: user.id,
+        voteableType: 'post',
+        voteableId: post.id,
+      },
+      {
+        userId: user.id,
+        voteableType: 'post',
+        voteableId: post.id,
+        value: 1,
+      }
+    )
+
     await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
     await post.load('board')
 
-    socketService.broadcastNewPost(post)
+    const serialized = {
+      ...post.serialize(),
+      userVote: 1,
+    }
 
-    return response.status(201).json(post)
+    socketService.broadcastNewPost(serialized)
+
+    return response.status(201).json(serialized)
   }
 
   public async storeComment({ auth, params, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const post = await CommunityPost.findOrFail(params.postId)
     const payload = await request.validateUsing(createCommentValidator)
+
+    // Check prohibited commercial spam patterns on comments
+    const moderation = await GamingModerationService.validateGamingAdherence(
+      '',
+      payload.content
+    )
+    if (!moderation.isValid && moderation.reason?.includes('commercial spam')) {
+      return response.status(422).json({
+        error: moderation.reason,
+        code: 'E_PROHIBITED_SPAM',
+      })
+    }
 
     let depth = 0
     let parentPath = ''
@@ -403,13 +638,34 @@ export default class CommunityController {
     comment.path = parentPath ? `${parentPath}.${segment}` : segment
     await comment.save()
 
+    // Record author initial upvote so subsequent clicks retract rather than inflate to 2
+    await CommunityVote.firstOrCreate(
+      {
+        userId: user.id,
+        voteableType: 'comment',
+        voteableId: comment.id,
+      },
+      {
+        userId: user.id,
+        voteableType: 'comment',
+        voteableId: comment.id,
+        value: 1,
+      }
+    )
+
     post.commentsCount += 1
     await post.save()
 
     await comment.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
-    socketService.broadcastNewComment(post.id, comment)
 
-    return response.status(201).json(comment)
+    const serialized = {
+      ...comment.serialize(),
+      userVote: 1,
+    }
+
+    socketService.broadcastNewComment(post.id, serialized)
+
+    return response.status(201).json(serialized)
   }
 
   public async vote({ auth, request, response }: HttpContext) {

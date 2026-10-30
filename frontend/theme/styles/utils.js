@@ -77,6 +77,10 @@ export function createPaletteChannel(hexPalette) {
  * Color with alpha channel
  */
 export function varAlpha(color, opacity = 1) {
+  if (!color) {
+    return `rgba(0 0 0 / ${opacity})`;
+  }
+
   const unsupported =
     color.startsWith('#') ||
     color.startsWith('rgb') ||

@@ -36,6 +36,18 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"logout"]],
     types: placeholder as Registry['auth.logout']['types'],
   },
+  'users.public_profile': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/users/:identifier/public-profile',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"identifier"],[0,"public-profile"]],
+    types: placeholder as Registry['users.public_profile']['types'],
+  },
+  'platform.stats': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/platform-stats',
+    tokens: [[0,"api"],[0,"v1"],[0,"platform-stats"]],
+    types: placeholder as Registry['platform.stats']['types'],
+  },
   'games.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/games',
@@ -65,6 +77,12 @@ const routes = {
     pattern: '/api/v1/cracks',
     tokens: [[0,"api"],[0,"v1"],[0,"cracks"]],
     types: placeholder as Registry['public.cracks.list']['types'],
+  },
+  'public.dropdown_options': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/dropdown-options',
+    tokens: [[0,"api"],[0,"v1"],[0,"dropdown-options"]],
+    types: placeholder as Registry['public.dropdown_options']['types'],
   },
   'games.search_igdb': {
     methods: ["GET","HEAD"],
@@ -179,6 +197,12 @@ const routes = {
     pattern: '/api/v1/community/boards/:boardSlug/posts',
     tokens: [[0,"api"],[0,"v1"],[0,"community"],[0,"boards"],[1,"boardSlug"],[0,"posts"]],
     types: placeholder as Registry['community.board_posts']['types'],
+  },
+  'community.feed': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/community/posts',
+    tokens: [[0,"api"],[0,"v1"],[0,"community"],[0,"posts"]],
+    types: placeholder as Registry['community.feed']['types'],
   },
   'community.post_detail': {
     methods: ["GET","HEAD"],
@@ -300,6 +324,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"stats"]],
     types: placeholder as Registry['admin.get_stats']['types'],
   },
+  'admin.list_audit_logs': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/admin/audit-logs',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"audit-logs"]],
+    types: placeholder as Registry['admin.list_audit_logs']['types'],
+  },
   'admin.list_users': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/admin/users',
@@ -371,6 +401,48 @@ const routes = {
     pattern: '/api/v1/admin/notifications/:id',
     tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"notifications"],[1,"id"]],
     types: placeholder as Registry['admin.delete_notification']['types'],
+  },
+  'admin.list_dropdown_options': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/admin/dropdown-options',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"dropdown-options"]],
+    types: placeholder as Registry['admin.list_dropdown_options']['types'],
+  },
+  'admin.create_dropdown_option': {
+    methods: ["POST"],
+    pattern: '/api/v1/admin/dropdown-options',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"dropdown-options"]],
+    types: placeholder as Registry['admin.create_dropdown_option']['types'],
+  },
+  'admin.delete_dropdown_option': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/admin/dropdown-options/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"dropdown-options"],[1,"id"]],
+    types: placeholder as Registry['admin.delete_dropdown_option']['types'],
+  },
+  'admin.list_threads': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/admin/threads',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"threads"]],
+    types: placeholder as Registry['admin.list_threads']['types'],
+  },
+  'admin.create_thread': {
+    methods: ["POST"],
+    pattern: '/api/v1/admin/threads',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"threads"]],
+    types: placeholder as Registry['admin.create_thread']['types'],
+  },
+  'admin.update_thread': {
+    methods: ["PUT"],
+    pattern: '/api/v1/admin/threads/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"threads"],[1,"id"]],
+    types: placeholder as Registry['admin.update_thread']['types'],
+  },
+  'admin.delete_thread': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/admin/threads/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"threads"],[1,"id"]],
+    types: placeholder as Registry['admin.delete_thread']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

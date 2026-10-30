@@ -13,7 +13,7 @@ export default class CommunityVote extends BaseModel {
   declare userId: number
 
   @column()
-  declare voteableType: 'post' | 'comment'
+  declare voteableType: 'post' | 'comment' | 'helpful'
 
   @column()
   declare voteableId: number

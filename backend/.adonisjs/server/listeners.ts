@@ -3,4 +3,7 @@
  * DO NOT EDIT manually
  */
 
-export const listeners = {}
+export const listeners = {
+  SendCrackAlertListener: () => import('#listeners/send_crack_alert_listener'),
+  SendWelcomeMailListener: () => import('#listeners/send_welcome_mail_listener'),
+}

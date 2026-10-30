@@ -1,0 +1,12 @@
+{
+  "app": "App",
+  "job": "Trabalho",
+  "user": "Usuário",
+  "travel": "Viagem",
+  "invoice": "Fatura",
+  "blog": {
+    "title": "Blog",
+    "caption": "Atalhos de teclado personalizados."
+  },
+  "subheader": "Subcabeçalho"
+}

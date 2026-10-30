@@ -11,7 +11,7 @@ import { useRouter, usePathname, useSearchParams } from 'src/routes/hooks';
 
 export function ProgressBar() {
   useEffect(() => {
-    NProgress.configure({ showSpinner: false });
+    NProgress.configure({ showSpinner: true });
 
     const handleAnchorClick = (event) => {
       const targetUrl = event.currentTarget.href;

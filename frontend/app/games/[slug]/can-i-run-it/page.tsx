@@ -38,7 +38,8 @@ interface Props {
 
 async function getGame(slug: string) {
   try {
-    const res = await fetch(`${API_URL}/games/${slug}`, {
+    const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '')
+    const res = await fetch(`${API_URL}/games/${cleanSlug}`, {
       next: { revalidate: 86400 },
     });
     if (!res.ok) return null;
@@ -135,82 +136,96 @@ export default async function CanIRunItGamePage({ params }: Props) {
               </Typography>
             </Box>
 
-            <Button
-              variant="outlined"
-              component={Link}
-              href={`/games/${slug}`}
-              startIcon={<ArrowForwardIcon />}
-              sx={{ fontWeight: 800, textTransform: 'none' }}
-            >
-              Game Overview
-            </Button>
+            <Link href={`/games/${slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<ArrowForwardIcon />}
+                sx={{
+                  fontWeight: 800,
+                  textTransform: 'none',
+                  color: 'primary.main',
+                  borderColor: 'primary.main',
+                  bgcolor: 'rgba(0, 240, 255, 0.05)',
+                  px: 2.5,
+                  py: 1,
+                  borderRadius: 1.5,
+                  '&:hover': {
+                    borderColor: 'primary.light',
+                    bgcolor: 'rgba(0, 240, 255, 0.15)',
+                    boxShadow: '0 0 12px rgba(0, 240, 255, 0.3)',
+                  },
+                }}
+              >
+                Game Overview
+              </Button>
+            </Link>
           </Stack>
         </Container>
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <AdSlot placement="leaderboard_top" slotId="can_i_run_top" />
+        <AdSlot placement="leaderboard_top" slotId="can_i_run_it_top" refreshIntervalSeconds={30} />
 
-        <Box sx={{ mb: 4 }}>
-          <HardwareProbeBar />
+        {/* Dynamic Hardware Probe Bar */}
+        <HardwareProbeBar />
+
+        {/* Interactive Compatibility Engine */}
+        <InteractiveCompatibilityCard gameSlug={slug} gameTitle={game.title} />
+
+        {/* Requirements Table */}
+        <Box sx={{ mt: 5, mb: 5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
+            {game.title} Official System Specifications
+          </Typography>
+
+          <Paper variant="outlined" sx={{ borderRadius: 2 }}>
+            <TableContainer>
+              <Table>
+                <TableHead sx={{ bgcolor: 'background.neutral' }}>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 800 }}>Spec Tier</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Minimum (1080p 30 FPS)</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Recommended (1080p 60 FPS)</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Ultra 4K</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
+                    <TableCell>{minReq?.cpuLabel || 'Core i5-6600K / Ryzen 5 1600'}</TableCell>
+                    <TableCell>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
+                    <TableCell>{ultraReq?.cpuLabel || 'Core i9-13900K / Ryzen 7 7800X3D'}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
+                    <TableCell>{minReq?.gpuLabel || 'GeForce GTX 1060 / Radeon RX 580'}</TableCell>
+                    <TableCell>{recReq?.gpuLabel || 'GeForce RTX 2060 SUPER / RX 5700 XT'}</TableCell>
+                    <TableCell>{ultraReq?.gpuLabel || 'GeForce RTX 4080 / RTX 4090'}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
+                    <TableCell>{minReq?.minRamGb || 8} GB RAM</TableCell>
+                    <TableCell>{recReq?.minRamGb || 16} GB RAM</TableCell>
+                    <TableCell>{ultraReq?.minRamGb || 32} GB RAM</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
+                    <TableCell>{minReq?.storageGb || 70} GB</TableCell>
+                    <TableCell>{recReq?.storageGb || 70} GB SSD</TableCell>
+                    <TableCell>{ultraReq?.storageGb || 70} GB NVMe SSD</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         </Box>
 
-        <Box sx={{ mb: 4 }}>
-          <InteractiveCompatibilityCard gameSlug={slug} gameTitle={game.title} />
-        </Box>
-
-        {/* Requirements Comparison Grid */}
-        <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-          {game.title} Official PC System Requirements
+        {/* Cross-linking GPU Telemetry */}
+        <Typography variant="h6" sx={{ fontWeight: 900, mb: 1.5 }}>
+          Real-world GPU Benchmarks for {game.title}
         </Typography>
-
-        <Paper variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', mb: 4 }}>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow sx={{ bgcolor: 'background.neutral' }}>
-                  <TableCell sx={{ fontWeight: 900 }}>Hardware Component</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Minimum (1080p 30 FPS)</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Recommended (1080p/1440p 60 FPS)</TableCell>
-                  {ultraReq && <TableCell sx={{ fontWeight: 900 }}>Ultra / 4K Ray Tracing</TableCell>}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>Graphics Card (GPU)</TableCell>
-                  <TableCell>{minReq?.gpuLabel || 'GTX 1060 (6GB) / RX 580'}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>{recReq?.gpuLabel || 'RTX 2060 SUPER / RX 5700 XT'}</TableCell>
-                  {ultraReq && <TableCell>{ultraReq.gpuLabel}</TableCell>}
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>Processor (CPU)</TableCell>
-                  <TableCell>{minReq?.cpuLabel || 'Core i7-6700 / Ryzen 5 1600'}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
-                  {ultraReq && <TableCell>{ultraReq.cpuLabel}</TableCell>}
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>System Memory (RAM)</TableCell>
-                  <TableCell>{minReq?.minRamGb || 12} GB RAM</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>{recReq?.minRamGb || 16} GB RAM</TableCell>
-                  {ultraReq && <TableCell>{ultraReq.minRamGb || 32} GB RAM</TableCell>}
-                </TableRow>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>Storage Space</TableCell>
-                  <TableCell>{minReq?.storageGb || 70} GB SSD</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>{recReq?.storageGb || 70} GB NVMe SSD</TableCell>
-                  {ultraReq && <TableCell>{ultraReq.storageGb || 70} GB NVMe SSD</TableCell>}
-                </TableRow>
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-
-        {/* Modular Internal Linking: Popular GPU Benchmark Landing Pages */}
-        <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-          Tested GPU Benchmark Clusters for {game.title}
-        </Typography>
-
-        <Grid container spacing={2} sx={{ mb: 4 }}>
+        <Grid container spacing={2}>
           {popularGpuSlugs.map((item) => (
             <Grid item xs={12} sm={6} md={3} key={item.slug}>
               <Paper
@@ -226,17 +241,28 @@ export default async function CanIRunItGamePage({ params }: Props) {
                 <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 1 }}>
                   {item.name}
                 </Typography>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  fullWidth
-                  component={Link}
-                  href={`/games/${slug}/benchmarks/${item.slug}`}
-                  endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', fontWeight: 800 }}
-                >
-                  View Telemetry
-                </Button>
+                <Link href={`/games/${slug}/benchmarks/${item.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                    fullWidth
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      color: 'primary.main',
+                      borderColor: 'primary.main',
+                      bgcolor: 'rgba(0, 240, 255, 0.04)',
+                      '&:hover': {
+                        borderColor: 'primary.light',
+                        bgcolor: 'rgba(0, 240, 255, 0.12)',
+                      },
+                    }}
+                  >
+                    View Telemetry
+                  </Button>
+                </Link>
               </Paper>
             </Grid>
           ))}

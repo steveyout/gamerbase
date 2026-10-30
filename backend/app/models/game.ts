@@ -1,8 +1,9 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
-import type { HasMany } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, hasMany, hasOne } from '@adonisjs/lucid/orm'
+import type { HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import GameRequirement from '#models/game_requirement'
 import BenchmarkSubmission from '#models/benchmark_submission'
+import GameCrack from '#models/game_crack'
 
 export default class Game extends BaseModel {
   public static table = 'games'
@@ -60,4 +61,7 @@ export default class Game extends BaseModel {
 
   @hasMany(() => BenchmarkSubmission, { foreignKey: 'gameId' })
   declare benchmarks: HasMany<typeof BenchmarkSubmission>
+
+  @hasOne(() => GameCrack, { foreignKey: 'gameId' })
+  declare crack: HasOne<typeof GameCrack>
 }

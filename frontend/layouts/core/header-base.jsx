@@ -61,7 +61,7 @@ export function HeaderBase({
     account = true,
     helpLink = true,
     settings = true,
-    purchase = true,
+    purchase = false,
     signUp = true,
     contacts = true,
     searchbar = true,
@@ -157,10 +157,10 @@ export function HeaderBase({
               {account && <AccountDrawer data-slot="account" data={data?.account} />}
 
               {/* -- Sign in button -- */}
-              {signIn && <SignInButton />}
+              {signIn && !account && <SignInButton />}
 
               {/* -- Sign up button -- */}
-              {(purchase || signUp) && (
+              {signUp && !account && (
                 <SignUpButton
                   data-slot="sign-up"
                   sx={{

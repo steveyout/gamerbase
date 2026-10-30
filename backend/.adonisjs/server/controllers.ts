@@ -15,6 +15,6 @@ export const controllers = {
   Hardware: () => import('#controllers/hardware_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   Profile: () => import('#controllers/profile_controller'),
-  UserPortal: () => import('#controllers/user_portal_controller'),
   TelemetrySeo: () => import('#controllers/telemetry_seo_controller'),
+  UserPortal: () => import('#controllers/user_portal_controller'),
 }

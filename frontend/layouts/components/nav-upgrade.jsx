@@ -15,12 +15,13 @@ import { varAlpha, bgGradient } from 'src/theme/styles';
 
 import { Label } from 'src/components/label';
 
-import { useMockedUser } from 'src/auth/hooks';
+import { useMockedUser, useAuthContext } from 'src/auth/hooks';
 
 // ----------------------------------------------------------------------
 
 export function NavUpgrade({ sx, ...other }) {
   const { user } = useMockedUser();
+  const { authenticated } = useAuthContext();
 
   return (
     <Stack sx={{ px: 2, py: 5, textAlign: 'center', ...sx }} {...other}>
@@ -67,9 +68,9 @@ export function NavUpgrade({ sx, ...other }) {
         <Button
           variant="contained"
           component={RouterLink}
-          href={paths.auth.signUp}
+          href={authenticated ? paths.dashboard.root : paths.auth.signUp}
         >
-          Sign up Free
+          {authenticated ? 'My Dashboard' : 'Sign up Free'}
         </Button>
       </Stack>
     </Stack>
@@ -79,6 +80,8 @@ export function NavUpgrade({ sx, ...other }) {
 // ----------------------------------------------------------------------
 
 export function UpgradeBlock({ sx, ...other }) {
+  const { authenticated } = useAuthContext();
+
   return (
     <Stack
       sx={{
@@ -142,9 +145,9 @@ export function UpgradeBlock({ sx, ...other }) {
           size="small"
           color="primary"
           component={RouterLink}
-          href={paths.auth.signUp}
+          href={authenticated ? paths.dashboard.root : paths.auth.signUp}
         >
-          Sign up
+          {authenticated ? 'My Dashboard' : 'Sign up'}
         </Button>
       </Stack>
     </Stack>

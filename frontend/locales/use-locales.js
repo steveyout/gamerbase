@@ -5,26 +5,35 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRouter } from 'src/routes/hooks';
-
 import { toast } from 'src/components/snackbar';
 
 import { allLangs } from './all-langs';
-import { fallbackLng, changeLangMessages as messages } from './config-locales';
+import { fallbackLng, cookieName, changeLangMessages as messages } from './config-locales';
 
 // ----------------------------------------------------------------------
 
-export function useTranslate(ns) {
+export function useTranslate(ns = 'common') {
   const router = useRouter();
 
   const { t, i18n } = useTranslation(ns);
 
-  const fallback = allLangs.filter((lang) => lang.value === fallbackLng)[0];
+  const fallback = allLangs.find((lang) => lang.value === fallbackLng) || allLangs[0];
 
-  const currentLang = allLangs.find((lang) => lang.value === i18n.resolvedLanguage);
+  const currentLang =
+    allLangs.find((lang) => lang.value === (i18n.resolvedLanguage || i18n.language)) ?? fallback;
 
   const onChangeLang = useCallback(
     async (newLang) => {
       try {
+        if (typeof document !== 'undefined') {
+          document.cookie = `${cookieName}=${newLang}; path=/; max-age=31536000; SameSite=Lax`;
+          try {
+            localStorage.setItem('i18nextLng', newLang);
+          } catch (e) {
+            // ignore storage errors
+          }
+        }
+
         const langChangePromise = i18n.changeLanguage(newLang);
 
         const currentMessages = messages[newLang] || messages.en;
@@ -35,22 +44,27 @@ export function useTranslate(ns) {
           error: currentMessages.error,
         });
 
-        if (currentLang) {
-          dayjs.locale(currentLang.adapterLocale);
+        const targetLang = allLangs.find((l) => l.value === newLang);
+        if (targetLang) {
+          try {
+            dayjs.locale(targetLang.adapterLocale);
+          } catch (e) {
+            // fallback
+          }
         }
 
         router.refresh();
       } catch (error) {
-        console.error(error);
+        console.error('Error changing language:', error);
       }
     },
-    [currentLang, i18n, router]
+    [i18n, router]
   );
 
   return {
     t,
     i18n,
     onChangeLang,
-    currentLang: currentLang ?? fallback,
+    currentLang,
   };
 }

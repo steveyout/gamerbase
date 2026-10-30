@@ -37,42 +37,13 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
+import { fRelativeOrDate } from 'src/utils/format-time';
 import { useAuthContext } from 'src/auth/hooks';
 import { playNotificationSound } from 'src/utils/notification-sound';
 import { GameAvatarPickerDialog } from 'src/components/avatar/game-avatar-picker-dialog';
+import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete';
 
 // ----------------------------------------------------------------------
-
-const COMPATIBILITY_RADAR = [
-  {
-    title: 'Cyberpunk 2077: Phantom Liberty',
-    slug: 'cyberpunk-2077-phantom-liberty',
-    clearance: 92,
-    tier: 'Optimal (1440p 60+ FPS)',
-    color: 'success',
-  },
-  {
-    title: 'Black Myth: Wukong',
-    slug: 'black-myth-wukong',
-    clearance: 78,
-    tier: 'High (1080p 60 FPS DLSS)',
-    color: 'warning',
-  },
-  {
-    title: 'Elden Ring: Shadow of the Erdtree',
-    slug: 'elden-ring',
-    clearance: 98,
-    tier: 'Locked 60 FPS (4K Max)',
-    color: 'success',
-  },
-  {
-    title: "Baldur's Gate 3",
-    slug: 'baldurs-gate-3',
-    clearance: 94,
-    tier: 'Ultra (1440p Vulkan)',
-    color: 'success',
-  },
-];
 
 export function UserPortalView() {
   const { user: authUser, checkUserSession } = useAuthContext();
@@ -119,54 +90,8 @@ export function UserPortalView() {
         setGpuModel(res.data.user.hardwareProfile.gpuModel || '');
         setRamGb(res.data.user.hardwareProfile.ramGb || 32);
       }
-    } catch {
-      // Fallback state with authenticated user info
-      setData({
-        user: {
-          fullName: authUser?.displayName || 'Active Gamer',
-          email: authUser?.email || 'user@gamerbase.gg',
-          role: authUser?.role || 'user',
-          karma: authUser?.karma ?? 150,
-          hardwareProfile: authUser?.hardwareProfile || {
-            cpuModel: 'AMD Ryzen 7 7800X3D (8 Cores)',
-            gpuModel: 'NVIDIA GeForce RTX 4080 Super (16GB)',
-            ramGb: 32,
-          },
-        },
-        rankInfo: {
-          score: (authUser?.karma ?? 150) * 2 + 100,
-          rankTier: authUser?.rankTier || 'PC Rig Builder',
-          nextTier: 'Telemetry Veteran',
-          nextTierThreshold: 1000,
-          progressPercent: 40,
-        },
-        stats: {
-          totalBenchmarks: 3,
-          totalSolutions: 1,
-          unreadNotifications: 1,
-          verifiedRate: 100,
-        },
-        recentNotifications: [
-          {
-            id: 1,
-            type: 'rank_up',
-            title: 'Welcome to GamerBase Intelligence Engine',
-            message: 'Your rig profile is synchronized. Submit telemetry to rank up your Rig Tier.',
-            isRead: false,
-            createdAt: 'Just now',
-          },
-        ],
-        recentBenchmarks: [
-          {
-            id: 101,
-            game: { title: 'Cyberpunk 2077 (1440p Ultra RT)' },
-            avgFps: 108,
-            minFps1Percent: 86,
-            isVerified: true,
-            resolution: '1440p',
-          },
-        ],
-      });
+    } catch (e) {
+      console.error('Failed to fetch user overview:', e);
       if (authUser?.hardwareProfile) {
         setCpuModel(authUser.hardwareProfile.cpuModel || '');
         setGpuModel(authUser.hardwareProfile.gpuModel || '');
@@ -185,43 +110,8 @@ export function UserPortalView() {
       } else if (Array.isArray(res.data)) {
         setCrackSubmissions(res.data);
       }
-    } catch {
-      // Fallback sample data
-      setCrackSubmissions([
-        {
-          id: 1,
-          gameTitle: 'Warhammer 40,000: Space Marine 2',
-          slug: 'warhammer-40k-space-marine-2',
-          proposedStatus: 'cracked',
-          drmProtection: 'EOS + Steam DRM',
-          sceneGroup: 'RUNE',
-          crackDate: '2024-09-09',
-          proofUrl: 'https://steamdb.info/app/2183900/',
-          notes: 'DRM-Free emulated release. EAC offline bypass included.',
-          upvotesCount: 2,
-          downvotesCount: 0,
-          score: 2,
-          verificationStatus: 'pending',
-          user: { fullName: 'Pixel Hunter', karma: 1250, rankTier: 'Silicon Master' },
-        },
-        {
-          id: 2,
-          gameTitle: "Ghost of Tsushima: Director's Cut",
-          slug: 'ghost-of-tsushima-directors-cut',
-          proposedStatus: 'cracked',
-          drmProtection: 'PlayStation PC SDK',
-          sceneGroup: 'FLT',
-          crackDate: '2024-05-16',
-          proofUrl: 'https://steamdb.info/app/2215430/',
-          notes: 'PSN requirement bypassed for single-player campaign.',
-          upvotesCount: 4,
-          downvotesCount: 0,
-          score: 4,
-          verificationStatus: 'verified',
-          karmaAwarded: true,
-          user: { fullName: 'Apex Moderator', karma: 8500, rankTier: 'Rig Overlord' },
-        },
-      ]);
+    } catch (e) {
+      console.error('Failed to fetch crack submissions:', e);
     }
   }, []);
 
@@ -288,23 +178,51 @@ export function UserPortalView() {
   const handleProbeHardware = async () => {
     try {
       const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      const gl =
+        canvas.getContext('webgl2', { powerPreference: 'high-performance' }) ||
+        canvas.getContext('webgl', { powerPreference: 'high-performance' }) ||
+        canvas.getContext('experimental-webgl');
+
       if (gl) {
         const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
         const renderer = debugInfo
           ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
           : 'Detected Discrete GPU';
+        const vendor = debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : '';
+        const cores = navigator.hardwareConcurrency || 8;
+        const memory = navigator.deviceMemory || 16;
 
-        setGpuModel(renderer);
+        let cleanGpu = renderer;
+        let cleanCpu = cpuModel || `${cores}-Core Processor`;
+
+        try {
+          const matchRes = await api.post('/hardware/probe-match', {
+            renderer,
+            vendor,
+            cpuCores: cores,
+            ramGb: memory,
+          });
+          if (matchRes.data?.matchedGpu?.model) {
+            cleanGpu = matchRes.data.matchedGpu.model;
+          } else if (matchRes.data?.cleanedName) {
+            cleanGpu = matchRes.data.cleanedName;
+          }
+          if (matchRes.data?.matchedCpu?.model) {
+            cleanCpu = matchRes.data.matchedCpu.model;
+          }
+        } catch {}
+
+        setGpuModel(cleanGpu);
+        setCpuModel(cleanCpu);
 
         await api.patch('/user/rig-profile', {
-          gpuModel: renderer,
-          cpuModel: cpuModel || 'Modern Multi-Core Processor',
-          ramGb: Number(ramGb) || 32,
+          gpuModel: cleanGpu,
+          cpuModel: cleanCpu,
+          ramGb: Number(memory) || Number(ramGb) || 32,
         });
 
         await checkUserSession?.();
-        setProbeSuccess(`Probed: ${renderer}. Rig profile successfully updated!`);
+        setProbeSuccess(`Probed: ${cleanGpu} & ${cleanCpu}. Rig profile successfully updated!`);
         setTimeout(() => setProbeSuccess(''), 5000);
         fetchUserData();
       }
@@ -454,22 +372,20 @@ export function UserPortalView() {
 
   const user = data?.user || {
     fullName: authUser?.displayName || 'PC Gamer',
-    email: authUser?.email || 'user@gamerbase.gg',
+    email: authUser?.email || '',
     role: authUser?.role || 'user',
-    hardwareProfile: authUser?.hardwareProfile || {
-      cpuModel: 'Intel Core i7-14700K',
-      gpuModel: 'NVIDIA GeForce RTX 4070 SUPER',
-      ramGb: 32,
-    },
+    hardwareProfile: authUser?.hardwareProfile || null,
   };
 
   const rankInfo = data?.rankInfo || {
-    score: (authUser?.karma ?? 0) * 2 + 50,
+    score: (authUser?.karma ?? 0) * 2,
     rankTier: authUser?.rankTier || 'PC Rig Builder',
     nextTier: 'Telemetry Veteran',
-    progressPercent: 35,
+    progressPercent: 0,
     nextTierThreshold: 1000,
   };
+
+  const compatibilityRadar = data?.compatibilityRadar || [];
 
   // Filtered crack submissions
   const filteredSubmissions = crackSubmissions.filter((sub) => {
@@ -482,7 +398,7 @@ export function UserPortalView() {
   const isModerator = authUser?.role === 'admin' || authUser?.role === 'moderator';
 
   return (
-    <DashboardContent maxWidth="xl">
+    <DashboardContent maxWidth="lg">
       {probeSuccess && (
         <Alert severity="success" sx={{ mb: 3, fontWeight: 700 }}>
           {probeSuccess}
@@ -581,21 +497,21 @@ export function UserPortalView() {
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>GPU</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.gpuModel || gpuModel || 'GeForce RTX 4080 Super'}
+                    {user.hardwareProfile?.gpuModel || gpuModel || 'Not configured'}
                   </Typography>
                 </Box>
                 <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>CPU</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.cpuModel || cpuModel || 'Ryzen 7 7800X3D'}
+                    {user.hardwareProfile?.cpuModel || cpuModel || 'Not configured'}
                   </Typography>
                 </Box>
                 <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
                 <Box>
                   <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>RAM</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
-                    {user.hardwareProfile?.ramGb || ramGb || 32} GB DDR5
+                    {user.hardwareProfile?.ramGb || ramGb || 16} GB System Memory
                   </Typography>
                 </Box>
               </Stack>
@@ -985,7 +901,7 @@ export function UserPortalView() {
 
                         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
                           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            Reported by u/{sub.user?.fullName || 'Community Gamer'} ({sub.user?.karma || 100} Rep)
+                            Reported by u/{sub.user?.fullName || 'Community Gamer'} ({sub.user?.karma || 0} Rep)
                           </Typography>
 
                           {sub.proofUrl && (
@@ -1128,24 +1044,35 @@ export function UserPortalView() {
               </Button>
             </Stack>
 
-            <Stack spacing={2.5}>
-              {COMPATIBILITY_RADAR.map((item) => (
-                <Box key={item.slug}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                      {item.title}
-                    </Typography>
-                    <Chip label={item.tier} size="small" color={item.color} sx={{ height: 20, fontSize: 10, fontWeight: 800 }} />
-                  </Stack>
-                  <LinearProgress
-                    variant="determinate"
-                    value={item.clearance}
-                    color={item.color}
-                    sx={{ height: 8, borderRadius: 4 }}
-                  />
-                </Box>
-              ))}
-            </Stack>
+            {compatibilityRadar.length > 0 ? (
+              <Stack spacing={2.5}>
+                {compatibilityRadar.map((item) => (
+                  <Box key={item.slug}>
+                    <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                      <Typography
+                        variant="subtitle2"
+                        component={Link}
+                        href={`/games/${item.slug}`}
+                        sx={{ fontWeight: 800, color: 'text.primary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <Chip label={item.tier} size="small" color={item.color || 'primary'} sx={{ height: 20, fontSize: 10, fontWeight: 800 }} />
+                    </Stack>
+                    <LinearProgress
+                      variant="determinate"
+                      value={item.clearance}
+                      color={item.color || 'primary'}
+                      sx={{ height: 8, borderRadius: 4 }}
+                    />
+                  </Box>
+                ))}
+              </Stack>
+            ) : (
+              <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
+                Configure or probe your hardware rig above to generate live game compatibility ratings.
+              </Typography>
+            )}
           </Card>
         </Grid>
 
@@ -1184,7 +1111,7 @@ export function UserPortalView() {
                         {notif.title}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                        {notif.createdAt}
+                        {fRelativeOrDate(notif.createdAt)}
                       </Typography>
                     </Stack>
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
@@ -1240,7 +1167,7 @@ export function UserPortalView() {
               {data?.recentBenchmarks && data.recentBenchmarks.length > 0 ? (
                 data.recentBenchmarks.map((row) => (
                   <TableRow key={row.id} hover>
-                    <TableCell sx={{ fontWeight: 700 }}>{row.game?.title || 'Cyberpunk 2077'}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{row.game?.title || 'Unknown Title'}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{row.resolution}</TableCell>
                     <TableCell sx={{ fontWeight: 900, color: 'success.main' }}>{row.avgFps} FPS</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>{row.minFps1Percent} FPS</TableCell>
@@ -1332,12 +1259,21 @@ export function UserPortalView() {
               </Alert>
             )}
 
-            <TextField
-              label="Game Title"
+            <GameLookupAutocomplete
+              label="Game Title (Instant Catalog Lookup)"
               value={crackForm.gameTitle}
-              onChange={(e) => setCrackForm({ ...crackForm, gameTitle: e.target.value })}
-              placeholder="e.g. Silent Hill 2, Black Myth: Wukong, Dragon's Dogma 2"
-              fullWidth
+              onChange={(selected) => {
+                if (!selected) {
+                  setCrackForm((prev) => ({ ...prev, gameTitle: '' }));
+                } else if (typeof selected === 'string') {
+                  setCrackForm((prev) => ({ ...prev, gameTitle: selected }));
+                } else {
+                  setCrackForm((prev) => ({
+                    ...prev,
+                    gameTitle: selected.title,
+                  }));
+                }
+              }}
               required
             />
 

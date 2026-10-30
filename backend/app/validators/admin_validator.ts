@@ -8,13 +8,14 @@ export const updateUserRoleValidator = vine.compile(
 
 export const syncIgdbValidator = vine.compile(
   vine.object({
-    title: vine.string().trim().minLength(1).maxLength(200),
+    igdbId: vine.number().positive().optional(),
+    title: vine.string().trim().minLength(1).maxLength(200).optional(),
   })
 )
 
 export const verifyBenchmarkValidator = vine.compile(
   vine.object({
-    isVerified: vine.boolean().optional(),
+    isVerified: vine.boolean(),
   })
 )
 

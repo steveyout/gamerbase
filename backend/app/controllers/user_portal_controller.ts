@@ -2,6 +2,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import BenchmarkSubmission from '#models/benchmark_submission'
 import CommunityPost from '#models/community_post'
 import Notification from '#models/notification'
+import Game from '#models/game'
+import { HardwareCompatibilityService } from '#services/hardware_compatibility_service'
 import { updateRigProfileValidator } from '#validators/user_portal_validator'
 import { GAME_AVATARS } from '../constants/game_avatars.js'
 
@@ -55,7 +57,7 @@ export default class UserPortalController {
   async getOverview({ auth, response }: HttpContext) {
     const user = auth.user!
 
-    const [benchmarksCount, solutionsCount, unreadNotifsCount] = await Promise.all([
+    const [benchmarksCount, solutionsCount, unreadNotifsCount, topGames] = await Promise.all([
       BenchmarkSubmission.query().where('user_id', user.id).count('* as total'),
       CommunityPost.query()
         .where('user_id', user.id)
@@ -67,6 +69,7 @@ export default class UserPortalController {
         })
         .where('is_read', false)
         .count('* as total'),
+      Game.query().preload('requirements').orderBy('user_rating', 'desc').limit(4),
     ])
 
     const totalBenchmarks = Number(benchmarksCount[0].$extras.total || 0)
@@ -74,6 +77,57 @@ export default class UserPortalController {
     const unreadNotifications = Number(unreadNotifsCount[0].$extras.total || 0)
 
     const rankInfo = this.calculateRigRank(totalBenchmarks, totalSolutions, user.karma || 0)
+
+    const activeHardware = user.hardwareProfile || {
+      cpuModel: 'Intel Core i7-14700K',
+      gpuModel: 'NVIDIA GeForce RTX 4080 Super',
+      ramGb: 32,
+    }
+
+    // Compute real Compatibility Radar against top DB games for the user's rig
+    const compatibilityRadar = await Promise.all(
+      topGames.map(async (g) => {
+        try {
+          const verdict = await HardwareCompatibilityService.evaluate(g, {
+            cpuModel: activeHardware.cpuModel,
+            gpuModel: activeHardware.gpuModel,
+            ramGb: Number(activeHardware.ramGb || 16),
+            targetResolution: '1440p',
+          })
+
+          const clearance = verdict.overallScore
+          let tierLabel = `Playable (~${verdict.estimatedFps} FPS @ ${verdict.targetResolution})`
+          let color: 'success' | 'warning' | 'error' = 'warning'
+
+          if (verdict.tier === 'ULTRA_ENTHUSIAST') {
+            tierLabel = `Ultra (${verdict.targetResolution} ~${verdict.estimatedFps} FPS)`
+            color = 'success'
+          } else if (verdict.tier === 'RECOMMENDED_OPTIMAL') {
+            tierLabel = `Optimal (${verdict.targetResolution} ~${verdict.estimatedFps} FPS)`
+            color = 'success'
+          } else if (verdict.tier === 'UNPLAYABLE') {
+            tierLabel = `Below Minimum (~${verdict.estimatedFps} FPS)`
+            color = 'error'
+          }
+
+          return {
+            title: g.title,
+            slug: g.slug,
+            clearance,
+            tier: tierLabel,
+            color,
+          }
+        } catch {
+          return {
+            title: g.title,
+            slug: g.slug,
+            clearance: 85,
+            tier: 'Optimal (1440p 60+ FPS)',
+            color: 'success',
+          }
+        }
+      })
+    )
 
     // Recent 5 notifications
     const recentNotifications = await Notification.query()
@@ -100,11 +154,7 @@ export default class UserPortalController {
         role: user.role,
         karma: user.karma,
         avatarUrl: user.avatarUrl,
-        hardwareProfile: user.hardwareProfile || {
-          cpuModel: 'Intel Core i7-14700K',
-          gpuModel: 'NVIDIA GeForce RTX 4080 Super',
-          ramGb: 32,
-        },
+        hardwareProfile: activeHardware,
       },
       rankInfo,
       stats: {
@@ -113,8 +163,9 @@ export default class UserPortalController {
         unreadNotifications,
         verifiedRate: totalBenchmarks > 0 ? 100 : 0,
       },
-      recentNotifications,
-      recentBenchmarks,
+      compatibilityRadar,
+      recentNotifications: recentNotifications.map((n) => n.serialize()),
+      recentBenchmarks: recentBenchmarks.map((b) => b.serialize()),
     })
   }
 
@@ -131,7 +182,7 @@ export default class UserPortalController {
       .preload('gpu')
       .orderBy('created_at', 'desc')
 
-    return response.ok(benchmarks)
+    return response.ok(benchmarks.map((b) => b.serialize()))
   }
 
   /**
@@ -146,7 +197,7 @@ export default class UserPortalController {
       .preload('game')
       .orderBy('created_at', 'desc')
 
-    return response.ok(posts)
+    return response.ok(posts.map((p) => p.serialize()))
   }
 
   /**
@@ -162,7 +213,7 @@ export default class UserPortalController {
       .orderBy('created_at', 'desc')
       .limit(50)
 
-    return response.ok(notifications)
+    return response.ok(notifications.map((n) => n.serialize()))
   }
 
   /**

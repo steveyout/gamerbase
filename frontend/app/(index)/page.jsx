@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -11,7 +11,6 @@ import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Avatar from '@mui/material/Avatar';
-import Divider from '@mui/material/Divider';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -21,7 +20,6 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Rating from '@mui/material/Rating';
 import LinearProgress from '@mui/material/LinearProgress';
-import Tooltip from '@mui/material/Tooltip';
 
 import SpeedIcon from '@mui/icons-material/Speed';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
@@ -32,22 +30,20 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import LockIcon from '@mui/icons-material/Lock';
 import SecurityIcon from '@mui/icons-material/Security';
-import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import BoltIcon from '@mui/icons-material/Bolt';
 import TvIcon from '@mui/icons-material/Tv';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
-import MilitaryTechIcon from '@mui/icons-material/MilitaryTech';
 import MemoryIcon from '@mui/icons-material/Memory';
 
 import { paths } from 'src/routes/paths';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { AdSlot } from 'src/components/monetization/ad-slot';
+import { api } from 'src/utils/api';
+import { fRelativeOrDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
-
 
 const getTierBadgeStyle = (tier) => {
   switch (tier) {
@@ -95,279 +91,246 @@ const getTierBadgeStyle = (tier) => {
   }
 };
 
-const FEATURED_GAMES = [
-  {
-    title: 'Cyberpunk 2077: Phantom Liberty',
-    slug: 'cyberpunk-2077',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
-    developer: 'CD PROJEKT RED',
-    genre: 'Action RPG / Cyberpunk',
-    metacritic: 89,
-    userRating: 4.8,
-    minGpu: 'GTX 1060 6GB',
-    recGpu: 'RTX 2060 SUPER',
-    tier: 'Demanding',
-  },
-  {
-    title: 'Black Myth: Wukong',
-    slug: 'black-myth-wukong',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co890v.jpg',
-    developer: 'Game Science',
-    genre: 'Action RPG / Souls-like',
-    metacritic: 81,
-    userRating: 4.7,
-    minGpu: 'GTX 1060 6GB',
-    recGpu: 'RTX 2060 / RX 5700 XT',
-    tier: 'Extreme',
-  },
-  {
-    title: 'Elden Ring: Shadow of the Erdtree',
-    slug: 'elden-ring',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg',
-    developer: 'FromSoftware',
-    genre: 'Open-World / Action RPG',
-    metacritic: 95,
-    userRating: 4.9,
-    minGpu: 'GTX 1060 3GB',
-    recGpu: 'RTX 3060 / RX 6600',
-    tier: 'Moderate',
-  },
-  {
-    title: "Baldur's Gate 3",
-    slug: 'baldurs-gate-3',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co670h.jpg',
-    developer: 'Larian Studios',
-    genre: 'Tactical RPG / D&D',
-    metacritic: 96,
-    userRating: 4.9,
-    minGpu: 'GTX 970 4GB',
-    recGpu: 'RTX 2060 Super 8GB',
-    tier: 'Moderate',
-  },
-  {
-    title: 'Dragon\'s Dogma 2',
-    slug: 'dragons-dogma-2',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co6s8k.jpg',
-    developer: 'Capcom',
-    genre: 'Action RPG / Fantasy',
-    metacritic: 86,
-    userRating: 3.8,
-    minGpu: 'GTX 1070 8GB',
-    recGpu: 'RTX 2080 / RX 6700',
-    tier: 'CPU Heavy',
-  },
-  {
-    title: 'Ghost of Tsushima: Director\'s Cut',
-    slug: 'ghost-of-tsushima',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co215n.jpg',
-    developer: 'Sucker Punch / Nixxes',
-    genre: 'Open World / Samurai Action',
-    metacritic: 88,
-    userRating: 4.8,
-    minGpu: 'GTX 960 4GB',
-    recGpu: 'RTX 2060 / RX 5600 XT',
-    tier: 'Well-Optimized',
-  },
-];
+function mapGameToFeaturedCard(g) {
+  const reqs = Array.isArray(g.requirements) ? g.requirements : [];
+  const minReq = reqs.find((r) => r.tier === 'minimum') || reqs[0] || {};
+  const recReq = reqs.find((r) => r.tier === 'recommended') || minReq || {};
+  const gpuTierNum = Number(recReq.gpuTier || 55);
 
-const LATEST_DISCUSSIONS = [
-  {
-    id: 1,
-    title: 'RTX 4070 Ti Super vs RX 7900 XT: 1440p Frame Pacing and Ray Tracing in 2024',
-    channel: 'Hardware Intelligence',
-    author: 'FrameChaser',
-    karma: 3420,
-    rankTier: 'Silicon Master',
-    rigProfile: 'RTX 4070 Ti S • 7800X3D',
-    helpfulReactions: 184,
-    comments: 47,
-    timeAgo: '2 hours ago',
-    tag: 'Frame Pacing',
-    tagColor: 'primary',
-  },
-  {
-    id: 2,
-    title: 'DirectStorage Thread Fix: Eliminates 1% Low Dips and Stuttering in Heavy Cities',
-    channel: 'Optimization Deck',
-    author: 'RigArchitect',
-    karma: 5120,
-    rankTier: 'Rig Overlord',
-    rigProfile: 'RTX 4080 • 14700K',
-    helpfulReactions: 242,
-    comments: 63,
-    timeAgo: '4 hours ago',
-    tag: 'Verified Solution',
-    tagColor: 'success',
-  },
-  {
-    id: 3,
-    title: 'Black Myth: Wukong UE5 TSR vs DLSS 3.7 vs FSR 3.1 Benchmark Deep-Dive',
-    channel: 'Telemetry Lab',
-    author: 'PixelPacer',
-    karma: 1890,
-    rankTier: 'Benchmark Architect',
-    rigProfile: 'RX 7900 XTX • 7950X3D',
-    helpfulReactions: 318,
-    comments: 89,
-    timeAgo: '6 hours ago',
-    tag: 'Benchmarking',
-    tagColor: 'warning',
-  },
-  {
-    id: 4,
-    title: 'ATX 3.1 & 12V-2x6 Power Cable Guide: Mitigating Millisecond Voltage Excursions',
-    channel: 'Build Rig Engineering',
-    author: 'VoltMaster',
-    karma: 8740,
-    rankTier: 'Rig Overlord',
-    rigProfile: 'RTX 4090 • 7800X3D',
-    helpfulReactions: 156,
-    comments: 34,
-    timeAgo: '8 hours ago',
-    tag: 'Electrical Safety',
-    tagColor: 'secondary',
-  },
-];
+  let tier = 'Moderate';
+  if (gpuTierNum >= 75) tier = 'Extreme';
+  else if (gpuTierNum >= 62) tier = 'Demanding';
+  else if (Number(recReq.cpuTier || 50) > gpuTierNum + 8) tier = 'CPU Heavy';
+  else if (gpuTierNum <= 45) tier = 'Well-Optimized';
 
-const TOP_CONTRIBUTORS = [
-  {
-    rank: 1,
-    name: 'VoltMaster',
-    rankTier: 'Rig Overlord',
-    score: 12450,
-    benchmarksCount: 84,
-    solutionsCount: 142,
-    rig: 'RTX 4090 • 7800X3D • 64GB',
-    badgeColor: '#F59E0B',
-  },
-  {
-    rank: 2,
-    name: 'RigArchitect',
-    rankTier: 'Silicon Master',
-    score: 8920,
-    benchmarksCount: 56,
-    solutionsCount: 98,
-    rig: 'RTX 4080 • 14700K • 32GB',
-    badgeColor: '#8B5CF6',
-  },
-  {
-    rank: 3,
-    name: 'FrameChaser',
-    rankTier: 'Benchmark Architect',
-    score: 4310,
-    benchmarksCount: 38,
-    solutionsCount: 64,
-    rig: 'RTX 4070 Ti S • 7800X3D • 32GB',
-    badgeColor: '#3B82F6',
-  },
-  {
-    rank: 4,
-    name: 'PixelPacer',
-    rankTier: 'Telemetry Veteran',
-    score: 2150,
-    benchmarksCount: 24,
-    solutionsCount: 41,
-    rig: 'RX 7900 XTX • 7950X3D • 32GB',
-    badgeColor: '#10B981',
-  },
-];
+  const rawStatus = (g.crack?.status || '').toLowerCase();
+  const crackStatus =
+    rawStatus === 'uncracked'
+      ? 'Uncracked'
+      : rawStatus === 'drm_free'
+        ? 'DRM-Free'
+        : 'Cracked';
 
-const CRACK_TRACKER_ITEMS = [
-  {
-    title: 'Cyberpunk 2077: Phantom Liberty',
-    drm: 'DRM-Free / GOG',
-    status: 'DRM-Free',
-    sceneGroup: 'GOG',
-    crackDate: '2023-09-26',
-    daysUntilCrack: 'Day 0',
-    performanceImpact: 'Zero overhead (Clean native binaries)',
-    statusColor: 'info',
-  },
-  {
-    title: 'Elden Ring: Shadow of the Erdtree',
-    drm: 'Steamworks + EAC',
-    status: 'Cracked',
-    sceneGroup: 'RUNE',
-    crackDate: '2024-06-21',
-    daysUntilCrack: 'Day 0',
-    performanceImpact: 'EAC offline bypass included',
-    statusColor: 'success',
-  },
-  {
-    title: 'Black Myth: Wukong',
-    drm: 'Denuvo v18 + VMProtect',
-    status: 'Uncracked',
-    sceneGroup: 'None',
-    crackDate: 'Pending',
-    daysUntilCrack: 'Uncracked (Active)',
-    performanceImpact: 'Heavy CPU virtualization instruction overhead',
-    statusColor: 'error',
-  },
-  {
-    title: 'Resident Evil 4 Remake',
-    drm: 'Denuvo v17 (Removed)',
-    status: 'Cracked',
-    sceneGroup: 'EMPRESS',
-    crackDate: '2023-05-14',
-    daysUntilCrack: '51 Days',
-    performanceImpact: 'Denuvo removed in patch 1.12 (+8% 1% low FPS)',
-    statusColor: 'success',
-  },
-  {
-    title: "Baldur's Gate 3",
-    drm: 'DRM-Free / Steamworks',
-    status: 'DRM-Free',
-    sceneGroup: 'RUNE',
-    crackDate: '2023-08-03',
-    daysUntilCrack: 'Day 0',
-    performanceImpact: 'Zero overhead',
-    statusColor: 'info',
-  },
-  {
-    title: "Dragon's Dogma 2",
-    drm: 'Denuvo v18 + VMProtect',
-    status: 'Uncracked',
-    sceneGroup: 'None',
-    crackDate: 'Pending',
-    daysUntilCrack: 'Uncracked (Active)',
-    performanceImpact: 'Severe CPU stutters in NPC settlements',
-    statusColor: 'error',
-  },
-];
+  return {
+    title: g.title,
+    slug: g.slug,
+    coverUrl: g.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
+    developer: g.developer || 'PC Studio',
+    genre: g.genre || 'PC Action / RPG',
+    metacritic: Number(g.metacriticScore || 85),
+    userRating: Number(g.userRating || 4.6),
+    minGpu: minReq.gpuLabel || 'GTX 1060 6GB',
+    recGpu: recReq.gpuLabel || 'RTX 3060 / RX 6600',
+    tier,
+    drm: g.crack?.drmProtection || 'Steam DRM',
+    crackStatus,
+    sceneGroup: g.crack?.sceneGroup || null,
+  };
+}
 
-const TELEMETRY_BENCHMARKS = [
-  {
-    game: 'Cyberpunk 2077 (1440p Ultra RT)',
-    gpu: 'GeForce RTX 4080 Super',
-    cpu: 'Ryzen 7 7800X3D',
-    avgFps: 104,
-    lowFps: 82,
-    stability: 94,
-  },
-  {
-    game: 'Black Myth: Wukong (1080p High)',
-    gpu: 'GeForce RTX 4060 8GB',
-    cpu: 'Core i5-13400F',
-    avgFps: 76,
-    lowFps: 58,
-    stability: 88,
-  },
-  {
-    game: 'Elden Ring: Erdtree (4K Max)',
-    gpu: 'Radeon RX 7900 XTX',
-    cpu: 'Ryzen 9 7950X3D',
-    avgFps: 60,
-    lowFps: 54,
-    stability: 96,
-  },
-];
+function mapGameToRadarItem(g) {
+  const intel = g.intel || {};
+  const shader = intel.shaderRadar || {};
+  const vram = intel.vramIndex || {};
+  const handheld = intel.handheldIndex || {};
+  const ac = intel.antiCheat || {};
 
-// ----------------------------------------------------------------------
+  return {
+    title: g.title,
+    slug: g.slug,
+    coverUrl: g.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
+    engine: shader.engine || 'DirectX 12 / Vulkan Architecture',
+    shaderScore: Number(shader.score || 88),
+    shaderStatus: shader.status || 'Pre-cached (Smooth)',
+    shaderDetails: shader.details || 'PSO shader compilation pre-cached on boot. Stable frame pacing.',
+    shaderFix: shader.fixAdvice || 'Keep graphics drivers updated and set GPU shader cache size to 10GB.',
+    vram1080p: Number(((vram.vram1080pMb || 5800) / 1000).toFixed(1)),
+    vram1440p: Number(((vram.vram1440pMb || 7800) / 1000).toFixed(1)),
+    vram4k: Number(((vram.vram4kMb || 11200) / 1000).toFixed(1)),
+    vram8gbStatus: vram.safety8gb || 'Safe',
+    pcieImpact: vram.pcieImpact || 'Standard PCIe 3.0 / 4.0 bandwidth clearance.',
+    deckStatus: handheld.steamDeckStatus || 'Verified',
+    deckPreset: handheld.deckPreset || 'Medium Preset • 40 FPS Cap • FSR Balanced',
+    deckWatts: Number(handheld.deckTdpWatts || 13),
+    deckBattery: `${handheld.deckBatteryHours || 2.8} hrs`,
+    allyPreset: handheld.rogAllyPreset || '900p RSR • 60 FPS • 15W',
+    antiCheat: ac.type || g.crack?.drmProtection || 'Standard DRM',
+    ringLevel: ac.ringLevel || 'Ring 3 (User Space)',
+    protonRating: ac.linuxProtonStatus || 'Gold (Proton GE)',
+  };
+}
+
+function mapCrackToTrackerRow(c) {
+  const rawStatus = (c.status || '').toLowerCase();
+  const statusLabel =
+    rawStatus === 'uncracked'
+      ? 'Uncracked'
+      : rawStatus === 'drm_free'
+        ? 'DRM-Free'
+        : 'Cracked';
+  const statusColor =
+    rawStatus === 'uncracked'
+      ? 'error'
+      : rawStatus === 'drm_free'
+        ? 'info'
+        : 'success';
+
+  let daysUntilCrack = 'Day 0';
+  if (rawStatus === 'uncracked') {
+    daysUntilCrack = 'Uncracked (Active)';
+  } else if (c.releaseDate && c.crackDate) {
+    const rel = new Date(c.releaseDate).getTime();
+    const crk = new Date(c.crackDate).getTime();
+    const diffDays = Math.max(0, Math.round((crk - rel) / (1000 * 60 * 60 * 24)));
+    daysUntilCrack = diffDays === 0 ? 'Day 0' : `${diffDays} Days`;
+  }
+
+  return {
+    title: c.gameTitle || c.game?.title || 'PC Title',
+    slug: c.game?.slug || c.slug || 'cyberpunk-2077-phantom-liberty',
+    drm: c.drmProtection || 'Steam DRM',
+    status: statusLabel,
+    sceneGroup: c.sceneGroup || (rawStatus === 'uncracked' ? 'None' : 'Official'),
+    crackDate: c.crackDate || 'Pending',
+    daysUntilCrack,
+    performanceImpact:
+      c.notes ||
+      (rawStatus === 'uncracked'
+        ? 'Active anti-tamper VM instruction overhead'
+        : rawStatus === 'drm_free'
+          ? 'Zero overhead (Clean native binaries)'
+          : 'DRM protection bypassed'),
+    statusColor,
+  };
+}
 
 export default function HomePage() {
   const [crackFilter, setCrackFilter] = useState('all');
+  const [radarTab, setRadarTab] = useState('shader');
 
-  const filteredCracks = CRACK_TRACKER_ITEMS.filter((item) => {
+  const [platformStats, setPlatformStats] = useState({
+    totalGames: 0,
+    totalBenchmarks: 0,
+    totalDiscussions: 0,
+    totalCracks: 0,
+    totalRigBuilders: 0,
+  });
+  const [featuredGames, setFeaturedGames] = useState([]);
+  const [radarData, setRadarData] = useState([]);
+  const [crackItems, setCrackItems] = useState([]);
+  const [discussions, setDiscussions] = useState([]);
+  const [benchmarks, setBenchmarks] = useState([]);
+  const [contributors, setContributors] = useState([]);
+
+  useEffect(() => {
+    // 1. Live platform statistics
+    api
+      .get('/platform-stats')
+      .then((res) => {
+        if (res.data) setPlatformStats(res.data);
+      })
+      .catch(() => {});
+
+    // 2. Live featured games & technical radar
+    api
+      .get('/games/featured')
+      .then((res) => {
+        const list = res.data?.featured || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+        if (Array.isArray(list) && list.length > 0) {
+          setFeaturedGames(list.slice(0, 6).map(mapGameToFeaturedCard));
+          setRadarData(list.slice(0, 4).map(mapGameToRadarItem));
+        }
+      })
+      .catch(() => {});
+
+    // 3. Live DRM crack tracker items
+    api
+      .get('/cracks')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        if (Array.isArray(list)) {
+          setCrackItems(list.map(mapCrackToTrackerRow));
+        }
+      })
+      .catch(() => {});
+
+    // 4. Live latest discussions
+    api
+      .get('/community/discussions/latest')
+      .then((res) => {
+        if (Array.isArray(res.data)) {
+          setDiscussions(
+            res.data.map((d) => ({
+              id: d.id,
+              title: d.title,
+              slug: d.slug,
+              boardSlug: d.board?.slug || 'pc-gaming',
+              channel: d.board?.name || 'PC Gaming',
+              author: d.author?.fullName || 'AnonymousGamer',
+              karma: d.author?.karma || 0,
+              rankTier: d.author?.rankTier || 'PC Rig Builder',
+              rigProfile: d.author?.hardwareProfile
+                ? `${d.author.hardwareProfile.gpuModel || 'Gaming GPU'} • ${d.author.hardwareProfile.cpuModel || 'CPU'}`
+                : 'Verified PC Rig',
+              helpfulReactions: d.helpfulReactionsCount || d.score || 0,
+              comments: d.commentsCount || 0,
+              timeAgo: fRelativeOrDate(d.createdAt),
+              tag: d.isSolution ? 'Verified Solution' : 'Discussion',
+              tagColor: d.isSolution ? 'success' : 'primary',
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    // 5. Live top contributors
+    api
+      .get('/community/leaderboard')
+      .then((res) => {
+        const list = res.data?.leaderboard || (Array.isArray(res.data) ? res.data : []);
+        if (Array.isArray(list)) {
+          setContributors(
+            list.map((c) => ({
+              rank: c.rank,
+              name: c.fullName,
+              rankTier: c.rankTier || 'Rig Builder',
+              score: c.contributorScore || c.karma || 0,
+              benchmarksCount: c.benchmarkCount || 0,
+              solutionsCount: c.postCount || 0,
+              rig: c.hardwareProfile
+                ? `${c.hardwareProfile.gpuModel || 'Gaming GPU'} • ${c.hardwareProfile.cpuModel || 'CPU'}`
+                : 'Verified PC Rig',
+              badgeColor: c.rank === 1 ? '#F59E0B' : c.rank === 2 ? '#8B5CF6' : '#3B82F6',
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    // 6. Live telemetry benchmarks
+    api
+      .get('/benchmarks')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        if (Array.isArray(list)) {
+          setBenchmarks(
+            list.slice(0, 6).map((b) => ({
+              id: b.id,
+              game: `${b.game?.title || 'PC Title'} (${b.resolution || '1440p'} ${(b.graphicsPreset || 'Ultra').toUpperCase()})`,
+              gameSlug: b.game?.slug,
+              gpu: b.gpu?.model || 'Gaming GPU',
+              cpu: b.cpu?.model || 'Multi-Core CPU',
+              avgFps: Math.round(Number(b.avgFps || 60)),
+              lowFps: Math.round(Number(b.minFps1Percent || 45)),
+              stability: Math.min(100, Math.round(((Number(b.minFps1Percent) || 45) / (Number(b.avgFps) || 60)) * 100)),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const filteredCracks = crackItems.filter((item) => {
     if (crackFilter === 'all') return true;
     if (crackFilter === 'cracked') return item.status === 'Cracked';
     if (crackFilter === 'uncracked') return item.status === 'Uncracked';
@@ -455,6 +418,102 @@ export default function HomePage() {
 
           {/* Instant Hardware Probe Bar */}
           <HardwareProbeBar />
+
+          {/* Real-Time Database Platform Telemetry Metrics */}
+          <Box sx={{ mt: 4 }}>
+            <Grid container spacing={2}>
+              <Grid item xs={6} sm={4} md={2.4}>
+                <Paper
+                  sx={{
+                    p: 2,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(0, 240, 255, 0.25)',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#00F0FF' }}>
+                    {platformStats.totalGames}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                    BENCHMARKED GAMES
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={6} sm={4} md={2.4}>
+                <Paper
+                  sx={{
+                    p: 2,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#10B981' }}>
+                    {platformStats.totalBenchmarks}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                    VERIFIED BENCHMARKS
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={6} sm={4} md={2.4}>
+                <Paper
+                  sx={{
+                    p: 2,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(245, 158, 11, 0.25)',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#F59E0B' }}>
+                    {platformStats.totalDiscussions}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                    RIG FIXES & THREADS
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={6} sm={4} md={2.4}>
+                <Paper
+                  sx={{
+                    p: 2,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(236, 72, 153, 0.25)',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#EC4899' }}>
+                    {platformStats.totalCracks}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                    DRM CRACK TRACKERS
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={12} sm={4} md={2.4}>
+                <Paper
+                  sx={{
+                    p: 2,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(139, 92, 246, 0.25)',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#8B5CF6' }}>
+                    {platformStats.totalRigBuilders}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                    COMMUNITY BUILDERS
+                  </Typography>
+                </Paper>
+              </Grid>
+            </Grid>
+          </Box>
         </Container>
       </Box>
 
@@ -484,12 +543,12 @@ export default function HomePage() {
             href="/games"
             sx={{ fontWeight: 800, textTransform: 'none', width: 'fit-content', whiteSpace: 'nowrap' }}
           >
-            Explore 10,000+ Games
+            Browse All Games
           </Button>
         </Stack>
 
-                <Grid container spacing={3}>
-          {FEATURED_GAMES.map((game) => {
+        <Grid container spacing={3}>
+          {featuredGames.map((game) => {
             const tierStyle = getTierBadgeStyle(game.tier);
 
             return (
@@ -542,6 +601,80 @@ export default function HomePage() {
                         pointerEvents: 'none',
                       }}
                     />
+
+                    {/* Crack Status / DRM Security Badge */}
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: 12,
+                        left: 12,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.75,
+                        px: 1.25,
+                        py: 0.45,
+                        borderRadius: '20px',
+                        bgcolor:
+                          game.crackStatus === 'Uncracked'
+                            ? 'rgba(239, 68, 68, 0.22)'
+                            : game.crackStatus === 'DRM-Free'
+                            ? 'rgba(56, 189, 248, 0.22)'
+                            : 'rgba(16, 185, 129, 0.22)',
+                        border: '1px solid',
+                        borderColor:
+                          game.crackStatus === 'Uncracked'
+                            ? 'rgba(239, 68, 68, 0.7)'
+                            : game.crackStatus === 'DRM-Free'
+                            ? 'rgba(56, 189, 248, 0.7)'
+                            : 'rgba(16, 185, 129, 0.7)',
+                        boxShadow:
+                          game.crackStatus === 'Uncracked'
+                            ? '0 0 14px rgba(239, 68, 68, 0.45)'
+                            : game.crackStatus === 'DRM-Free'
+                            ? '0 0 14px rgba(56, 189, 248, 0.45)'
+                            : '0 0 14px rgba(16, 185, 129, 0.45)',
+                        backdropFilter: 'blur(10px)',
+                        zIndex: 2,
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: '50%',
+                          bgcolor:
+                            game.crackStatus === 'Uncracked'
+                              ? '#EF4444'
+                              : game.crackStatus === 'DRM-Free'
+                              ? '#38BDF8'
+                              : '#10B981',
+                          boxShadow: `0 0 6px ${
+                            game.crackStatus === 'Uncracked'
+                              ? '#EF4444'
+                              : game.crackStatus === 'DRM-Free'
+                              ? '#38BDF8'
+                              : '#10B981'
+                          }`,
+                        }}
+                      />
+                      <Typography
+                        component="span"
+                        sx={{
+                          fontWeight: 900,
+                          fontSize: 11,
+                          letterSpacing: '0.04em',
+                          textTransform: 'uppercase',
+                          color:
+                            game.crackStatus === 'Uncracked'
+                              ? '#FCA5A5 !important'
+                              : game.crackStatus === 'DRM-Free'
+                              ? '#BAE6FD !important'
+                              : '#6EE7B7 !important',
+                        }}
+                      >
+                        {game.crackStatus === 'Uncracked' ? 'Denuvo Active' : game.crackStatus === 'DRM-Free' ? 'DRM-Free' : 'Cracked'}
+                      </Typography>
+                    </Box>
 
                     {/* Luminous High-Contrast Tier Badge */}
                     <Box
@@ -719,14 +852,14 @@ export default function HomePage() {
                       <MemoryIcon sx={{ color: '#00F0FF', opacity: 0.85, fontSize: 22 }} />
                     </Box>
 
-                    {/* Action Buttons: 2-Column Grid that never squishes or overlaps */}
+                    {/* Action Buttons: 2-Column Grid */}
                     <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
                       <Button
                         variant="contained"
                         size="small"
                         startIcon={<SpeedIcon sx={{ fontSize: 16 }} />}
                         component={Link}
-                        href={`/can-i-run-it?game=${game.slug}`}
+                        href={`/games/${game.slug}/can-i-run-it`}
                         sx={{
                           fontWeight: 800,
                           fontSize: 12,
@@ -772,6 +905,307 @@ export default function HomePage() {
         </Grid>
       </Container>
 
+      {/* 2.5 PC GAMING TECHNICAL RADAR & OPTIMIZATION WATCH */}
+      <Box
+        sx={{
+          bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(8, 12, 20, 0.95)' : 'grey.100'),
+          py: 9,
+          borderTop: '1px solid',
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <Container maxWidth="lg">
+          <Stack spacing={2} sx={{ textAlign: 'center', mb: 5 }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+              <Chip
+                icon={<BoltIcon sx={{ color: '#00F0FF !important', fontSize: '15px !important' }} />}
+                label="Industry First • Telemetry & Optimization Radar"
+                color="primary"
+                variant="outlined"
+                sx={{
+                  fontWeight: 900,
+                  fontSize: 11,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  bgcolor: 'background.paper',
+                  borderColor: 'rgba(0, 240, 255, 0.4)',
+                }}
+              />
+            </Box>
+            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
+              PC Gaming Technical Radar & Optimization Watch
+            </Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 780, mx: 'auto', fontSize: 16 }}>
+              No arbitrary system specs or guesswork. We track the real pain points that break PC gaming: shader compilation hitches, 8GB VRAM PCIe bottleneck spills, Steam Deck golden battery presets, and Ring-0 kernel drivers.
+            </Typography>
+
+            {/* Interactive Radar Category Pills */}
+            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap" sx={{ pt: 1.5, gap: 1 }}>
+              {[
+                { id: 'shader', label: '⚡ Shader Stutter & PSO Radar', icon: <BoltIcon fontSize="small" /> },
+                { id: 'vram', label: '🛡️ 8GB VRAM Spillover Hazard', icon: <MemoryIcon fontSize="small" /> },
+                { id: 'handheld', label: '🎮 Steam Deck & Ally Presets', icon: <SportsEsportsIcon fontSize="small" /> },
+                { id: 'anticheat', label: '🔒 Kernel Anti-Cheat & Proton', icon: <SecurityIcon fontSize="small" /> },
+              ].map((tab) => (
+                <Chip
+                  key={tab.id}
+                  icon={tab.icon}
+                  label={tab.label}
+                  clickable
+                  color={radarTab === tab.id ? 'primary' : 'default'}
+                  variant={radarTab === tab.id ? 'filled' : 'outlined'}
+                  onClick={() => setRadarTab(tab.id)}
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: 13,
+                    py: 2.2,
+                    px: 1,
+                    borderRadius: 2,
+                    bgcolor: radarTab === tab.id ? 'primary.main' : 'background.paper',
+                    borderColor: radarTab === tab.id ? 'primary.main' : 'divider',
+                    boxShadow: radarTab === tab.id ? '0 0 16px rgba(0, 240, 255, 0.4)' : 'none',
+                    transition: 'all 0.2s',
+                  }}
+                />
+              ))}
+            </Stack>
+          </Stack>
+
+          {/* Cards for Active Radar Category */}
+          <Grid container spacing={3}>
+            {radarData.map((item) => (
+              <Grid item xs={12} sm={6} lg={3} key={item.slug}>
+                <Card
+                  variant="outlined"
+                  sx={{
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    p: 2.5,
+                    borderRadius: 3,
+                    bgcolor: 'background.paper',
+                    borderColor: 'divider',
+                    transition: 'all 0.25s',
+                    position: 'relative',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      borderColor: 'primary.main',
+                      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 240, 255, 0.15)',
+                    },
+                  }}
+                >
+                  {/* Game Mini Header */}
+                  <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+                    <Box
+                      component="img"
+                      src={item.coverUrl}
+                      alt={item.title}
+                      sx={{ width: 48, height: 60, borderRadius: 1.5, objectFit: 'cover' }}
+                    />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3 }} noWrap title={item.title}>
+                        {item.title}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
+                        {item.engine}
+                      </Typography>
+                    </Box>
+                  </Stack>
+
+                  {/* TAB 1: SHADER STUTTER RADAR */}
+                  {radarTab === 'shader' && (
+                    <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                          PSO Compilation
+                        </Typography>
+                        <Chip
+                          label={item.shaderStatus}
+                          size="small"
+                          color={item.shaderStatus.includes('Smooth') ? 'success' : item.shaderStatus.includes('Fixed') ? 'info' : 'warning'}
+                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                        />
+                      </Stack>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700 }}>1% Low Stability</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 900, color: item.shaderScore >= 85 ? '#10B981' : '#F59E0B' }}>
+                            {item.shaderScore}/100
+                          </Typography>
+                        </Stack>
+                        <LinearProgress
+                          variant="determinate"
+                          value={item.shaderScore}
+                          color={item.shaderScore >= 85 ? 'success' : 'warning'}
+                          sx={{ height: 6, borderRadius: 3 }}
+                        />
+                      </Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, lineHeight: 1.4, flexGrow: 1 }}>
+                        {item.shaderDetails}
+                      </Typography>
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'rgba(0, 240, 255, 0.05)', border: '1px dashed rgba(0, 240, 255, 0.3)', mb: 2 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#00F0FF', display: 'block' }}>
+                          💡 Optimization Action:
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11 }}>
+                          {item.shaderFix}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* TAB 2: VRAM SPILLOVER HAZARD */}
+                  {radarTab === 'vram' && (
+                    <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                          8GB VRAM Margin
+                        </Typography>
+                        <Chip
+                          label={item.vram8gbStatus === 'Safe' ? '8GB Safe' : '8GB Warning'}
+                          size="small"
+                          color={item.vram8gbStatus === 'Safe' ? 'success' : 'error'}
+                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                        />
+                      </Stack>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                        <Stack spacing={0.75}>
+                          <Stack direction="row" justifyContent="space-between">
+                            <Typography variant="caption" sx={{ fontWeight: 700 }}>1080p Ultra</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 800 }}>{item.vram1080p} GB</Typography>
+                          </Stack>
+                          <Stack direction="row" justifyContent="space-between">
+                            <Typography variant="caption" sx={{ fontWeight: 700 }}>1440p Ultra</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: item.vram1440p > 8 ? '#EF4444' : 'text.primary' }}>{item.vram1440p} GB</Typography>
+                          </Stack>
+                          <Stack direction="row" justifyContent="space-between">
+                            <Typography variant="caption" sx={{ fontWeight: 700 }}>4K Extreme</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#EF4444' }}>{item.vram4k} GB</Typography>
+                          </Stack>
+                        </Stack>
+                      </Box>
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', mb: 2, flexGrow: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          PCIe Bus Saturation:
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11, lineHeight: 1.4 }}>
+                          {item.pcieImpact}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* TAB 3: HANDHELD PC OPTIMIZATION */}
+                  {radarTab === 'handheld' && (
+                    <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                          Deck Status
+                        </Typography>
+                        <Chip
+                          icon={<SportsEsportsIcon sx={{ fontSize: '13px !important' }} />}
+                          label={item.deckStatus}
+                          size="small"
+                          color={item.deckStatus === 'Verified' ? 'success' : item.deckStatus === 'Playable' ? 'warning' : 'default'}
+                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                        />
+                      </Stack>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700 }}>Target TDP</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 800, color: '#00F0FF' }}>{item.deckWatts}W</Typography>
+                        </Stack>
+                        <Stack direction="row" justifyContent="space-between">
+                          <Typography variant="caption" sx={{ fontWeight: 700 }}>Deck Battery Life</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 800, color: '#10B981' }}>{item.deckBattery}</Typography>
+                        </Stack>
+                      </Box>
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', mb: 2, flexGrow: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          Golden Deck Preset:
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11, lineHeight: 1.4 }}>
+                          {item.deckPreset}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* TAB 4: ANTI-CHEAT & PROTON */}
+                  {radarTab === 'anticheat' && (
+                    <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                          Kernel Protection
+                        </Typography>
+                        <Chip
+                          label={item.ringLevel.split(' ')[0]}
+                          size="small"
+                          color={item.ringLevel.includes('Ring 0') ? 'error' : item.ringLevel.includes('Ring 3') ? 'warning' : 'success'}
+                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                        />
+                      </Stack>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                        <Typography variant="caption" sx={{ display: 'block', fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
+                          🛡️ {item.antiCheat}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                          {item.ringLevel}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', mb: 2, flexGrow: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#3B82F6', display: 'block', mb: 0.5 }}>
+                          🐧 Linux / SteamOS Proton:
+                        </Typography>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 11 }}>
+                          {item.protonRating}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* Bottom Action Grid */}
+                  <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<SpeedIcon sx={{ fontSize: 14 }} />}
+                      component={Link}
+                      href={`/games/${item.slug}/can-i-run-it`}
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: 11.5,
+                        textTransform: 'none',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Can I Run It?
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      component={Link}
+                      href={`/games/${item.slug}`}
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: 11.5,
+                        textTransform: 'none',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Deep Intel
+                    </Button>
+                  </Box>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
+
       {/* 3. GAMER COMMUNITY INTELLIGENCE & RANKINGS SECTION */}
       <Box sx={{ bgcolor: 'background.neutral', py: 8 }}>
         <Container maxWidth="lg">
@@ -803,8 +1237,8 @@ export default function HomePage() {
                 </Button>
               </Stack>
 
-                            <Stack spacing={2.5}>
-                {LATEST_DISCUSSIONS.map((disc) => (
+              <Stack spacing={2.5}>
+                {discussions.map((disc) => (
                   <Card
                     key={disc.id}
                     variant="outlined"
@@ -907,7 +1341,7 @@ export default function HomePage() {
                         </Box>
                       </Stack>
 
-                      {/* Rig Badge (Crisp High-Contrast Luminous Spec Pill) */}
+                      {/* Rig Badge */}
                       <Box
                         sx={{
                           display: 'inline-flex',
@@ -941,7 +1375,7 @@ export default function HomePage() {
                     <Typography
                       variant="h6"
                       component={Link}
-                      href="/community"
+                      href={disc.slug ? `/community/${disc.boardSlug || 'pc-gaming'}/${disc.slug}` : '/community'}
                       className="discussion-title"
                       sx={{
                         fontWeight: 800,
@@ -980,7 +1414,18 @@ export default function HomePage() {
                         >
                           {disc.author.charAt(0)}
                         </Avatar>
-                        <Typography variant="caption" sx={{ fontWeight: 800, fontSize: 12.5, color: 'text.primary' }}>
+                        <Typography
+                          variant="caption"
+                          component={Link}
+                          href={`/u/${encodeURIComponent(disc.author)}`}
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: 12.5,
+                            color: 'text.primary',
+                            textDecoration: 'none',
+                            '&:hover': { color: 'primary.main' },
+                          }}
+                        >
                           {disc.author}
                         </Typography>
 
@@ -1132,11 +1577,15 @@ export default function HomePage() {
                   Ranked by useful submissions: verified telemetry benchmarks (+25 Rep), solved stutter fixes (+15 Rep), and community upvotes.
                 </Typography>
 
-                                <Stack spacing={2} sx={{ mb: 3 }}>
-                  {TOP_CONTRIBUTORS.map((c) => (
+                <Stack spacing={2} sx={{ mb: 3 }}>
+                  {contributors.map((c) => (
                     <Box
                       key={c.name}
+                      component={Link}
+                      href={`/u/${encodeURIComponent(c.name)}`}
                       sx={{
+                        display: 'block',
+                        textDecoration: 'none',
                         p: 1.75,
                         borderRadius: 2.25,
                         bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.65)' : 'background.neutral'),
@@ -1310,10 +1759,10 @@ export default function HomePage() {
                         size="small"
                         variant="outlined"
                         component={Link}
-                        href="/can-i-run-it"
+                        href={`/games/${row.slug || 'cyberpunk-2077-phantom-liberty'}/can-i-run-it`}
                         sx={{ textTransform: 'none', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}
                       >
-                        Check Rig
+                        Can I Run It?
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -1506,8 +1955,8 @@ export default function HomePage() {
         </Stack>
 
         <Grid container spacing={3}>
-          {TELEMETRY_BENCHMARKS.map((bench) => (
-            <Grid item xs={12} md={4} key={bench.game}>
+          {benchmarks.map((bench) => (
+            <Grid item xs={12} md={4} key={bench.id || bench.game}>
               <Card variant="outlined" sx={{ p: 3, borderRadius: 2.5, bgcolor: 'background.paper', borderColor: 'divider' }}>
                 <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 800, mb: 0.5 }}>
                   {bench.game}

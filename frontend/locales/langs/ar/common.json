@@ -1,6 +1,51 @@
 {
-  "demo": {
-    "lang": "Arabic",
-    "description": "نقطة البداية لمشروعك التالي مستندة إلى MUI. التخصيص السهل يساعدك على بناء التطبيقات بشكل أسرع وأفضل."
+  "app_title": "GamerBase",
+  "tagline": "منظومة معلومات الألعاب ومحرك توافق العتاد",
+  "nav": {
+    "games": "الألعاب وحماية DRM",
+    "can_i_run_it": "هل يمكنني تشغيلها؟",
+    "benchmarks": "اختبارات الأداء",
+    "cracks": "حالة الكراك",
+    "community": "المجتمع",
+    "calculators": "الحاسبات",
+    "login": "تسجيل الدخول",
+    "register": "ابدأ الآن",
+    "logout": "تسجيل الخروج"
+  },
+  "hardware": {
+    "detector": "كاشف العتاد",
+    "probe_title": "ذكاء العتاد والتحقق من توافق الجهاز",
+    "reprobe": "إعادة الفحص",
+    "detected_gpu": "كرت الشاشة المكتشف",
+    "detected_cpu": "المعالج المكتشف",
+    "resolution": "الدقة المستهدفة",
+    "refresh_rate": "معدل التحديث",
+    "fps": "معدل الإطارات المستهدف"
+  },
+  "games_page": {
+    "title": "دليل ألعاب الحاسب وسجل حماية DRM",
+    "subtitle": "استكشف متطلبات التشغيل، وحالة حماية Denuvo، وسجلات معدل الإطارات الحقيقية.",
+    "search_placeholder": "ابحث عن الألعاب بالاسم، المطور أو الناشر...",
+    "drm_filter_all": "جميع الألعاب",
+    "drm_filter_cracked": "تم الكسر",
+    "drm_filter_uncracked": "غير مكسور (Denuvo)",
+    "drm_filter_drm_free": "بدون حماية (DRM-Free)",
+    "view_grid": "عرض شبكي",
+    "view_ledger": "سجل أمان DRM",
+    "rec_spec": "المواصفات الموصى بها",
+    "test_my_rig": "هل يمكنني تشغيلها؟",
+    "details": "التفاصيل والمعلومات",
+    "denuvo_active": "حماية Denuvo نشطة",
+    "cracked_badge": "تم الكسر",
+    "drm_free_badge": "بدون حماية (DRM-Free)"
+  },
+  "community": {
+    "threads": "الأقسام",
+    "all_discussions": "جميع المناقشات",
+    "create_post": "إنشاء منشور",
+    "upvote": "تصويت إيجابي",
+    "downvote": "تصويت سلبي",
+    "helpful": "حل فعال للعتاد",
+    "comments": "تعليقات"
   }
 }

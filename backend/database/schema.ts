@@ -48,7 +48,7 @@ export class CommunityBoardSchema extends BaseModel {
   @column()
   declare name: string
   @column()
-  declare rules: string | null
+  declare rules: any | null
   @column()
   declare slug: string
   @column()
@@ -154,6 +154,25 @@ export class CommunityVoteSchema extends BaseModel {
   declare voteableType: string
 }
 
+export class CrackSubmissionVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'reason', 'submissionId', 'updatedAt', 'userId', 'voteType'] as const
+  $columns = CrackSubmissionVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare submissionId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+  @column()
+  declare voteType: string
+}
+
 export class CrackSubmissionSchema extends BaseModel {
   static $columns = ['crackDate', 'createdAt', 'downvotesCount', 'drmProtection', 'gameId', 'gameTitle', 'id', 'karmaAwarded', 'notes', 'proofUrl', 'proposedStatus', 'sceneGroup', 'score', 'slug', 'updatedAt', 'upvotesCount', 'userId', 'verificationStatus'] as const
   $columns = CrackSubmissionSchema.$columns
@@ -195,25 +214,6 @@ export class CrackSubmissionSchema extends BaseModel {
   declare verificationStatus: string
 }
 
-export class CrackSubmissionVoteSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'reason', 'submissionId', 'updatedAt', 'userId', 'voteType'] as const
-  $columns = CrackSubmissionVoteSchema.$columns
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare reason: string | null
-  @column()
-  declare submissionId: number
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-  @column()
-  declare userId: number
-  @column()
-  declare voteType: string
-}
-
 export class CrowdsourcedBenchmarkSchema extends BaseModel {
   static $columns = ['avgFps', 'cpuId', 'createdAt', 'gameId', 'gpuId', 'graphicsPreset', 'id', 'isVerified', 'minFps01Percent', 'minFps1Percent', 'notes', 'os', 'ramGb', 'resolution', 'updatedAt', 'upvotesCount', 'userId'] as const
   $columns = CrowdsourcedBenchmarkSchema.$columns
@@ -253,41 +253,31 @@ export class CrowdsourcedBenchmarkSchema extends BaseModel {
   declare userId: number | null
 }
 
-export class GameSchema extends BaseModel {
-  static $columns = ['bannerUrl', 'coverUrl', 'createdAt', 'description', 'developer', 'genre', 'id', 'igdbId', 'metacriticScore', 'publisher', 'ratingCount', 'releaseDate', 'slug', 'title', 'updatedAt', 'userRating'] as const
-  $columns = GameSchema.$columns
+export class DropdownOptionSchema extends BaseModel {
+  static $columns = ['category', 'createdAt', 'createdBy', 'description', 'id', 'isActive', 'isSeeded', 'label', 'sortOrder', 'updatedAt', 'value'] as const
+  $columns = DropdownOptionSchema.$columns
   @column()
-  declare bannerUrl: string | null
-  @column()
-  declare coverUrl: string | null
+  declare category: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
+  declare createdBy: number | null
+  @column()
   declare description: string | null
-  @column()
-  declare developer: string | null
-  @column()
-  declare genre: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare igdbId: number | null
+  declare isActive: boolean
   @column()
-  declare metacriticScore: string | null
+  declare isSeeded: boolean
   @column()
-  declare publisher: string | null
+  declare label: string
   @column()
-  declare ratingCount: number
-  @column.date()
-  declare releaseDate: DateTime | null
-  @column()
-  declare slug: string
-  @column()
-  declare title: string
+  declare sortOrder: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
-  declare userRating: string
+  declare value: string
 }
 
 export class GameCrackSchema extends BaseModel {
@@ -356,6 +346,43 @@ export class GameRequirementSchema extends BaseModel {
   declare tier: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class GameSchema extends BaseModel {
+  static $columns = ['bannerUrl', 'coverUrl', 'createdAt', 'description', 'developer', 'genre', 'id', 'igdbId', 'metacriticScore', 'publisher', 'ratingCount', 'releaseDate', 'slug', 'title', 'updatedAt', 'userRating'] as const
+  $columns = GameSchema.$columns
+  @column()
+  declare bannerUrl: string | null
+  @column()
+  declare coverUrl: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column()
+  declare developer: string | null
+  @column()
+  declare genre: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare igdbId: number | null
+  @column()
+  declare metacriticScore: string | null
+  @column()
+  declare publisher: string | null
+  @column()
+  declare ratingCount: number
+  @column.date()
+  declare releaseDate: DateTime | null
+  @column()
+  declare slug: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userRating: string
 }
 
 export class HardwareCpusSchema extends BaseModel {
@@ -442,7 +469,7 @@ export class NotificationSchema extends BaseModel {
   @column()
   declare message: string
   @column()
-  declare metadata: string | null
+  declare metadata: any | null
   @column()
   declare title: string
   @column()
@@ -451,6 +478,19 @@ export class NotificationSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare userId: number | null
+}
+
+export class SessionSchema extends BaseModel {
+  static $columns = ['data', 'expiresAt', 'id', 'userId'] as const
+  $columns = SessionSchema.$columns
+  @column()
+  declare data: string
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare userId: string | null
 }
 
 export class UserSchema extends BaseModel {
@@ -465,7 +505,7 @@ export class UserSchema extends BaseModel {
   @column()
   declare fullName: string | null
   @column()
-  declare hardwareProfile: string | null
+  declare hardwareProfile: any | null
   @column({ isPrimary: true })
   declare id: number
   @column()

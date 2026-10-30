@@ -1,6 +1,51 @@
 {
-  "demo": {
-    "lang": "France",
-    "description": "Le point de départ pour votre prochain projet est basé sur MUI. La personnalisation facile vous aide à construire des applications plus rapidement et mieux."
+  "app_title": "GamerBase",
+  "tagline": "Intelligence Gaming & Moteur de Compatibilité Matérielle",
+  "nav": {
+    "games": "Jeux & DRM",
+    "can_i_run_it": "Puis-je le faire tourner ?",
+    "benchmarks": "Performances",
+    "cracks": "Statut du Crack",
+    "community": "Communauté",
+    "calculators": "Calculateurs",
+    "login": "Se connecter",
+    "register": "Commencer",
+    "logout": "Déconnexion"
+  },
+  "hardware": {
+    "detector": "Détecteur de Matériel",
+    "probe_title": "Intelligence Matérielle & Test de Compatibilité",
+    "reprobe": "Réanalyser le PC",
+    "detected_gpu": "Carte Graphique Détectée",
+    "detected_cpu": "Processeur Détecté",
+    "resolution": "Résolution Cible",
+    "refresh_rate": "Fréquence de Rafraîchissement",
+    "fps": "IPS Cible"
+  },
+  "games_page": {
+    "title": "Catalogue de Jeux PC & Registre DRM",
+    "subtitle": "Explorez les configurations requises, le statut Denuvo et la télémétrie FPS en temps réel.",
+    "search_placeholder": "Rechercher par titre, développeur ou éditeur...",
+    "drm_filter_all": "Tous les Jeux",
+    "drm_filter_cracked": "Craqué",
+    "drm_filter_uncracked": "Non Craqué (Denuvo)",
+    "drm_filter_drm_free": "Sans DRM",
+    "view_grid": "Vue Grille",
+    "view_ledger": "Registre de Sécurité DRM",
+    "rec_spec": "Configuration Recommandée",
+    "test_my_rig": "Puis-je le faire tourner ?",
+    "details": "Détails & Infos",
+    "denuvo_active": "Denuvo Actif",
+    "cracked_badge": "Craqué",
+    "drm_free_badge": "Sans DRM"
+  },
+  "community": {
+    "threads": "Fils de discussion",
+    "all_discussions": "Toutes les Discussions",
+    "create_post": "Créer une Publication",
+    "upvote": "Vote Positif",
+    "downvote": "Vote Négatif",
+    "helpful": "Solution Utile pour Config",
+    "comments": "Commentaires"
   }
 }

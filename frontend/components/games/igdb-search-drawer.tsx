@@ -138,7 +138,7 @@ export function IgdbSearchDrawer() {
               Live IGDB Game Catalog
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Search millions of games via Twitch IGDB v4 API and import directly into your GamerBase MySQL database.
+              Search millions of games from the global games directory and import directly into your GamerBase catalog.
             </Typography>
           </Box>
           <Chip label="Client ID: 3q7o...gma" size="small" variant="outlined" sx={{ fontWeight: 700, fontSize: 11 }} />
@@ -265,7 +265,7 @@ export function IgdbSearchDrawer() {
                               onClick={() => handleSync(item)}
                               sx={{ textTransform: 'none', fontWeight: 800, fontSize: 11 }}
                             >
-                              {isSyncing ? 'Syncing...' : 'Sync to MySQL'}
+                              {isSyncing ? 'Adding...' : 'Add to Catalog'}
                             </Button>
                           )}
                         </Box>

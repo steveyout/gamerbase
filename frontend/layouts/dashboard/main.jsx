@@ -48,10 +48,19 @@ export function DashboardContent({ sx, children, disablePadding, maxWidth = 'lg'
         display: 'flex',
         flex: '1 1 auto',
         flexDirection: 'column',
-        pt: 'var(--layout-dashboard-content-pt)',
-        pb: 'var(--layout-dashboard-content-pb)',
-        [theme.breakpoints.up(layoutQuery)]: {
-          px: 'var(--layout-dashboard-content-px)',
+        pt: {
+          xs: 'var(--layout-dashboard-content-pt, 24px)',
+          sm: 'var(--layout-dashboard-content-pt, 32px)',
+          md: 'var(--layout-dashboard-content-pt, 40px)',
+        },
+        pb: {
+          xs: 'var(--layout-dashboard-content-pb, 48px)',
+          md: 'var(--layout-dashboard-content-pb, 64px)',
+        },
+        px: {
+          xs: 2,
+          sm: 3,
+          [layoutQuery]: 'var(--layout-dashboard-content-px, 24px)',
         },
         ...(disablePadding && {
           p: {

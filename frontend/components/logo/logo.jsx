@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import NoSsr from '@mui/material/NoSsr';
 import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
+import { varAlpha } from 'src/theme/styles';
 import { logoClasses } from './classes';
 
 // ----------------------------------------------------------------------
@@ -30,12 +31,12 @@ export const Logo = forwardRef(
             borderRadius: 1.5,
             objectFit: 'cover',
             flexShrink: 0,
-            border: '1.5px solid rgba(0, 240, 255, 0.4)',
-            boxShadow: '0 0 14px rgba(0, 240, 255, 0.35)',
+            border: (theme) => `1.5px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.4)}`,
+            boxShadow: (theme) => `0 0 14px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)}`,
             transition: 'transform 0.2s, box-shadow 0.2s',
             '&:hover': {
               transform: 'scale(1.05)',
-              boxShadow: '0 0 20px rgba(0, 240, 255, 0.6)',
+              boxShadow: (theme) => `0 0 20px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.6)}`,
             },
           }}
         />
@@ -43,18 +44,46 @@ export const Logo = forwardRef(
         {!isSingle && (
           <Typography
             component="span"
-            sx={{
+            sx={(theme) => ({
               fontWeight: 900,
-              fontSize: 18,
+              fontSize: { xs: 18, sm: 20 },
               letterSpacing: -0.5,
               lineHeight: 1,
               display: 'inline-flex',
               alignItems: 'center',
-              color: 'text.primary',
-            }}
+              userSelect: 'none',
+              background:
+                theme.palette.mode === 'light'
+                  ? 'linear-gradient(135deg, #091E42 20%, #006C9C 60%, #00B8D9 100%)'
+                  : 'linear-gradient(135deg, #FFFFFF 15%, #E2F8FF 55%, #00F0FF 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              filter:
+                theme.palette.mode === 'light'
+                  ? 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12))'
+                  : `drop-shadow(0 0 12px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)})`,
+              transition: 'filter 0.25s ease-in-out',
+              '&:hover': {
+                filter:
+                  theme.palette.mode === 'light'
+                    ? 'drop-shadow(0 0 6px rgba(0, 184, 217, 0.5))'
+                    : `drop-shadow(0 0 18px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.75)})`,
+              },
+            })}
           >
             Gamer
-            <Box component="span" sx={{ color: 'primary.main', ml: 0.25 }}>
+            <Box
+              component="span"
+              sx={(theme) => ({
+                ml: 0.35,
+                background:
+                  theme.palette.mode === 'light'
+                    ? `linear-gradient(135deg, ${theme.vars.palette.primary.main} 0%, ${theme.vars.palette.primary.dark} 100%)`
+                    : `linear-gradient(135deg, ${theme.vars.palette.primary.light} 0%, ${theme.vars.palette.primary.main} 50%, #38BDF8 100%)`,
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              })}
+            >
               Base
             </Box>
           </Typography>

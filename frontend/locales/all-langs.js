@@ -6,6 +6,11 @@ import {
   viVN as viVNCore,
   zhCN as zhCNCore,
   arSA as arSACore,
+  esES as esESCore,
+  deDE as deDECore,
+  ruRU as ruRUCore,
+  ptBR as ptBRCore,
+  jaJP as jaJPCore,
 } from '@mui/material/locale';
 // date pickers (MUI)
 import {
@@ -13,6 +18,11 @@ import {
   frFR as frFRDate,
   viVN as viVNDate,
   zhCN as zhCNDate,
+  esES as esESDate,
+  deDE as deDEDate,
+  ruRU as ruRUDate,
+  ptBR as ptBRDate,
+  jaJP as jaJPDate,
 } from '@mui/x-date-pickers/locales';
 // data grid (MUI)
 import {
@@ -21,6 +31,11 @@ import {
   viVN as viVNDataGrid,
   zhCN as zhCNDataGrid,
   arSD as arSDDataGrid,
+  esES as esESDataGrid,
+  deDE as deDEDataGrid,
+  ruRU as ruRUDataGrid,
+  ptBR as ptBRDataGrid,
+  jaJP as jaJPDataGrid,
 } from '@mui/x-data-grid/locales';
 
 // ----------------------------------------------------------------------
@@ -37,28 +52,58 @@ export const allLangs = [
     },
   },
   {
+    value: 'es',
+    label: 'Español',
+    countryCode: 'ES',
+    adapterLocale: 'es',
+    numberFormat: { code: 'es-ES', currency: 'EUR' },
+    systemValue: {
+      components: { ...esESCore.components, ...esESDate.components, ...esESDataGrid.components },
+    },
+  },
+  {
+    value: 'de',
+    label: 'Deutsch',
+    countryCode: 'DE',
+    adapterLocale: 'de',
+    numberFormat: { code: 'de-DE', currency: 'EUR' },
+    systemValue: {
+      components: { ...deDECore.components, ...deDEDate.components, ...deDEDataGrid.components },
+    },
+  },
+  {
     value: 'fr',
-    label: 'French',
+    label: 'Français',
     countryCode: 'FR',
     adapterLocale: 'fr',
-    numberFormat: { code: 'fr-Fr', currency: 'EUR' },
+    numberFormat: { code: 'fr-FR', currency: 'EUR' },
     systemValue: {
       components: { ...frFRCore.components, ...frFRDate.components, ...frFRDataGrid.components },
     },
   },
   {
-    value: 'vi',
-    label: 'Vietnamese',
-    countryCode: 'VN',
-    adapterLocale: 'vi',
-    numberFormat: { code: 'vi-VN', currency: 'VND' },
+    value: 'pt',
+    label: 'Português',
+    countryCode: 'BR',
+    adapterLocale: 'pt-br',
+    numberFormat: { code: 'pt-BR', currency: 'BRL' },
     systemValue: {
-      components: { ...viVNCore.components, ...viVNDate.components, ...viVNDataGrid.components },
+      components: { ...ptBRCore.components, ...ptBRDate.components, ...ptBRDataGrid.components },
+    },
+  },
+  {
+    value: 'ru',
+    label: 'Русский',
+    countryCode: 'RU',
+    adapterLocale: 'ru',
+    numberFormat: { code: 'ru-RU', currency: 'RUB' },
+    systemValue: {
+      components: { ...ruRUCore.components, ...ruRUDate.components, ...ruRUDataGrid.components },
     },
   },
   {
     value: 'cn',
-    label: 'Chinese',
+    label: '简体中文',
     countryCode: 'CN',
     adapterLocale: 'zh-cn',
     numberFormat: { code: 'zh-CN', currency: 'CNY' },
@@ -67,8 +112,18 @@ export const allLangs = [
     },
   },
   {
+    value: 'ja',
+    label: '日本語',
+    countryCode: 'JP',
+    adapterLocale: 'ja',
+    numberFormat: { code: 'ja-JP', currency: 'JPY' },
+    systemValue: {
+      components: { ...jaJPCore.components, ...jaJPDate.components, ...jaJPDataGrid.components },
+    },
+  },
+  {
     value: 'ar',
-    label: 'Arabic',
+    label: 'العربية',
     countryCode: 'SA',
     adapterLocale: 'ar-sa',
     numberFormat: { code: 'ar', currency: 'AED' },
@@ -76,12 +131,14 @@ export const allLangs = [
       components: { ...arSACore.components, ...arSDDataGrid.components },
     },
   },
+  {
+    value: 'vi',
+    label: 'Tiếng Việt',
+    countryCode: 'VN',
+    adapterLocale: 'vi',
+    numberFormat: { code: 'vi-VN', currency: 'VND' },
+    systemValue: {
+      components: { ...viVNCore.components, ...viVNDate.components, ...viVNDataGrid.components },
+    },
+  },
 ];
-
-/**
- * Country code:
- * https://flagcdn.com/en/codes.json
- *
- * Number format code:
- * https://gist.github.com/raushankrjha/d1c7e35cf87e69aa8b4208a8171a8416
- */

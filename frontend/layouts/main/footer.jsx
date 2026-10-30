@@ -1,3 +1,5 @@
+'use client';
+
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -11,30 +13,45 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import { _socials } from 'src/_mock';
-
 import { Logo } from 'src/components/logo';
 import { SocialIcon } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
+const SOCIALS = [
+  { name: 'twitter', href: 'https://x.com' },
+  { name: 'github', href: 'https://github.com' },
+  { name: 'linkedin', href: 'https://linkedin.com' },
+];
+
 const LINKS = [
   {
-    headline: 'Minimal',
+    headline: 'GamerBase',
     children: [
-      { name: 'About us', href: paths.about },
-      { name: 'Contact us', href: paths.contact },
-      { name: 'FAQs', href: paths.faqs },
+      { name: 'Games Database', href: paths.games.root },
+      { name: 'Can I Run It?', href: paths.canIRunIt },
+      { name: 'Crowdsourced Benchmarks', href: paths.benchmarks },
+      { name: 'Community Intel & Cracks', href: paths.community.root },
+      { name: 'Hardware Calculators', href: paths.calculators },
     ],
   },
   {
-    headline: 'Legal',
+    headline: 'Platform',
     children: [
-      { name: 'Terms and condition', href: '#' },
-      { name: 'Privacy policy', href: '#' },
+      { name: 'About GamerBase', href: paths.about },
+      { name: 'Contact Support', href: paths.contact },
+      { name: 'Knowledge Base & FAQs', href: paths.faqs },
+      { name: 'Hardware Profiler HUD', href: paths.dashboard.root },
     ],
   },
-  { headline: 'Contact', children: [{ name: 'support@minimals.cc', href: '#' }] },
+  {
+    headline: 'Legal & Contact',
+    children: [
+      { name: 'Platform Overview', href: paths.about },
+      { name: 'Verification & Rules', href: paths.faqs },
+      { name: 'support@gamerbase.gg', href: 'mailto:support@gamerbase.gg' },
+    ],
+  },
 ];
 
 // ----------------------------------------------------------------------
@@ -70,11 +87,13 @@ export function Footer({ layoutQuery, sx }) {
               sx={{
                 mx: 'auto',
                 maxWidth: 280,
+                color: 'text.secondary',
+                lineHeight: 1.6,
                 [theme.breakpoints.up(layoutQuery)]: { mx: 'unset' },
               }}
             >
-              The starting point for your next project with Minimal UI Kit, built on the newest
-              version of Material-UI ©, ready to be customized to your style.
+              The crowdsourced PC gaming intelligence platform. Real-world telemetry benchmarks,
+              verified developer hardware specs, anti-tamper crack tracking, and hardware optimization tools.
             </Typography>
 
             <Stack
@@ -86,8 +105,14 @@ export function Footer({ layoutQuery, sx }) {
                 [theme.breakpoints.up(layoutQuery)]: { mb: 0, justifyContent: 'flex-start' },
               }}
             >
-              {_socials.map((social) => (
-                <IconButton key={social.name}>
+              {SOCIALS.map((social) => (
+                <IconButton
+                  key={social.name}
+                  component="a"
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <SocialIcon icon={social.name} />
                 </IconButton>
               ))}
@@ -112,7 +137,7 @@ export function Footer({ layoutQuery, sx }) {
                     [theme.breakpoints.up(layoutQuery)]: { alignItems: 'flex-start' },
                   }}
                 >
-                  <Typography component="div" variant="overline">
+                  <Typography component="div" variant="overline" sx={{ fontWeight: 800, color: 'text.primary' }}>
                     {list.headline}
                   </Typography>
 
@@ -123,6 +148,11 @@ export function Footer({ layoutQuery, sx }) {
                       href={link.href}
                       color="inherit"
                       variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                        transition: 'color 0.2s',
+                        '&:hover': { color: 'primary.main' },
+                      }}
                     >
                       {link.name}
                     </Link>
@@ -133,8 +163,8 @@ export function Footer({ layoutQuery, sx }) {
           </Grid>
         </Grid>
 
-        <Typography variant="body2" sx={{ mt: 10 }}>
-          © All rights reserved.
+        <Typography variant="body2" sx={{ mt: 10, color: 'text.secondary' }}>
+          © 2026 GamerBase. All rights reserved.
         </Typography>
       </Container>
     </Box>
@@ -144,25 +174,5 @@ export function Footer({ layoutQuery, sx }) {
 // ----------------------------------------------------------------------
 
 export function HomeFooter({ sx }) {
-  return (
-    <Box
-      component="footer"
-      sx={{
-        py: 5,
-        textAlign: 'center',
-        position: 'relative',
-        bgcolor: 'background.default',
-        ...sx,
-      }}
-    >
-      <Container>
-        <Logo />
-        <Box sx={{ mt: 1, typography: 'caption' }}>
-          © All rights reserved.
-          <br /> made by
-          <Link href="https://minimals.cc/"> minimals.cc </Link>
-        </Box>
-      </Container>
-    </Box>
-  );
+  return <Footer sx={sx} />;
 }

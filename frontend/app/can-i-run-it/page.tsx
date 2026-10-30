@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -23,6 +24,9 @@ interface GameOption {
 }
 
 export default function CanIRunItStandalonePage() {
+  const searchParams = useSearchParams()
+  const gameParam = searchParams.get('game')
+
   const [games, setGames] = useState<GameOption[]>([])
   const [selectedSlug, setSelectedSlug] = useState('cyberpunk-2077-phantom-liberty')
   const [selectedTitle, setSelectedTitle] = useState('Cyberpunk 2077: Phantom Liberty')
@@ -34,14 +38,23 @@ export default function CanIRunItStandalonePage() {
         const list = res.data.data || res.data || []
         setGames(list)
         if (list.length > 0) {
-          setSelectedSlug(list[0].slug)
-          setSelectedTitle(list[0].title)
+          const match = gameParam
+            ? list.find((g: any) => g.slug === gameParam || g.slug.includes(gameParam))
+            : null
+
+          if (match) {
+            setSelectedSlug(match.slug)
+            setSelectedTitle(match.title)
+          } else {
+            setSelectedSlug(list[0].slug)
+            setSelectedTitle(list[0].title)
+          }
         }
       })
       .catch((err) => {
         console.error('Failed to load games:', err)
       })
-  }, [])
+  }, [gameParam])
 
   const handleGameChange = (slug: string) => {
     setSelectedSlug(slug)

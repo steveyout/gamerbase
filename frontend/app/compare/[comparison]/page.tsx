@@ -227,26 +227,32 @@ export default async function GpuComparisonPage({ params }: Props) {
                     <Divider sx={{ mb: 1.5 }} />
 
                     <Stack direction="row" spacing={1}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        fullWidth
-                        component={Link}
+                      <Link
                         href={`/games/${game.gameSlug}/benchmarks/${gpuASlug}`}
-                        sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
+                        style={{ textDecoration: 'none', color: 'inherit', flex: 1 }}
                       >
-                        {gpuA.brand} Telemetry
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        fullWidth
-                        component={Link}
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          fullWidth
+                          sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
+                        >
+                          {gpuA.brand} Telemetry
+                        </Button>
+                      </Link>
+                      <Link
                         href={`/games/${game.gameSlug}/benchmarks/${gpuBSlug}`}
-                        sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
+                        style={{ textDecoration: 'none', color: 'inherit', flex: 1 }}
                       >
-                        {gpuB.brand} Telemetry
-                      </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          fullWidth
+                          sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
+                        >
+                          {gpuB.brand} Telemetry
+                        </Button>
+                      </Link>
                     </Stack>
                   </Card>
                 </Grid>

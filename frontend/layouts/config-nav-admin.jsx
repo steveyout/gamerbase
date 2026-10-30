@@ -46,6 +46,11 @@ export const adminNavData = [
         path: paths.admin.cracks,
         icon: <Iconify icon="solar:lock-keyhole-minimalistic-bold-duotone" />,
       },
+      {
+        title: 'Community Threads & Boards',
+        path: paths.admin.threads,
+        icon: <Iconify icon="solar:chat-round-line-bold-duotone" />,
+      },
     ],
   },
 

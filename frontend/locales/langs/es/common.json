@@ -1,0 +1,51 @@
+{
+  "app_title": "GamerBase",
+  "tagline": "Inteligencia para Juegos y Motor de Compatibilidad de Hardware",
+  "nav": {
+    "games": "Juegos y DRM",
+    "can_i_run_it": "¿Puedo Correrlo?",
+    "benchmarks": "Rendimiento",
+    "cracks": "Estado de Crack",
+    "community": "Comunidad",
+    "calculators": "Calculadoras",
+    "login": "Iniciar Sesión",
+    "register": "Empezar",
+    "logout": "Cerrar Sesión"
+  },
+  "hardware": {
+    "detector": "Detector de Hardware",
+    "probe_title": "Inteligencia de Hardware y Verificación de PC",
+    "reprobe": "Volver a Analizar",
+    "detected_gpu": "GPU Detectada",
+    "detected_cpu": "CPU Detectada",
+    "resolution": "Resolución Objetivo",
+    "refresh_rate": "Tasa de Refresco",
+    "fps": "FPS Objetivo"
+  },
+  "games_page": {
+    "title": "Catálogo de Juegos de PC y Registro DRM",
+    "subtitle": "Explora especificaciones del sistema, estado de protección Denuvo y telemetría de FPS en tiempo real.",
+    "search_placeholder": "Buscar juegos por título, desarrollador o distribuidor...",
+    "drm_filter_all": "Todos los Juegos",
+    "drm_filter_cracked": "Crackeados",
+    "drm_filter_uncracked": "Sin Crackear (Denuvo)",
+    "drm_filter_drm_free": "Libre de DRM",
+    "view_grid": "Vista en Cuadrícula",
+    "view_ledger": "Libro de Seguridad DRM",
+    "rec_spec": "Especificación Recomendada",
+    "test_my_rig": "¿Puedo Correrlo?",
+    "details": "Detalles e Información",
+    "denuvo_active": "Denuvo Activo",
+    "cracked_badge": "Crackeado",
+    "drm_free_badge": "Libre de DRM"
+  },
+  "community": {
+    "threads": "Hilos",
+    "all_discussions": "Todas las Discusiones",
+    "create_post": "Crear Publicación",
+    "upvote": "Voto Positivo",
+    "downvote": "Voto Negativo",
+    "helpful": "Solución Útil para PC",
+    "comments": "Comentarios"
+  }
+}

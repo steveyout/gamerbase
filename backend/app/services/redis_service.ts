@@ -39,6 +39,14 @@ class RedisService {
     }
   }
 
+  public get isOnline(): boolean {
+    return this.isConnected
+  }
+
+  public getClient(): Redis | null {
+    return this.client
+  }
+
   async get(key: string): Promise<string | null> {
     if (this.isConnected && this.client) {
       try {
@@ -87,6 +95,49 @@ class RedisService {
     this.memoryFallback.delete(key)
   }
 
+  async delPattern(pattern: string): Promise<void> {
+    if (this.isConnected && this.client) {
+      try {
+        // Note: ioredis automatically attaches keyPrefix to keys
+        const fullPattern = redisConfig.keyPrefix ? `${redisConfig.keyPrefix}${pattern}` : pattern
+        const stream = this.client.scanStream({
+          match: fullPattern,
+          count: 100,
+        })
+
+        const keysToDelete: string[] = []
+        for await (const resultKeys of stream) {
+          if (Array.isArray(resultKeys) && resultKeys.length > 0) {
+            // Strip the prefix when passing to client.del because ioredis reapplies it
+            const prefix = redisConfig.keyPrefix || ''
+            for (const k of resultKeys) {
+              keysToDelete.push(prefix && k.startsWith(prefix) ? k.slice(prefix.length) : k)
+            }
+          }
+        }
+
+        if (keysToDelete.length > 0) {
+          await this.client.del(...keysToDelete)
+        }
+      } catch {
+        // fallback to memory pattern matching
+      }
+    }
+
+    // Clean memory fallback
+    const regex = new RegExp(`^${pattern.replace(/\*/g, '.*')}$`)
+    for (const key of this.memoryFallback.keys()) {
+      if (regex.test(key)) {
+        this.memoryFallback.delete(key)
+      }
+    }
+  }
+
+  async has(key: string): Promise<boolean> {
+    const val = await this.get(key)
+    return val !== null
+  }
+
   async remember<T>(key: string, ttlSeconds: number, callback: () => Promise<T>): Promise<T> {
     const cached = await this.get(key)
     if (cached) {
@@ -98,7 +149,9 @@ class RedisService {
     }
 
     const fresh = await callback()
-    await this.set(key, JSON.stringify(fresh), ttlSeconds)
+    if (fresh !== undefined) {
+      await this.set(key, JSON.stringify(fresh), ttlSeconds)
+    }
     return fresh
   }
 }

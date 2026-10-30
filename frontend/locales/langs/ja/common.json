@@ -1,0 +1,51 @@
+{
+  "app_title": "GamerBase",
+  "tagline": "ゲーミングインテリジェンス＆動作環境判定エンジン",
+  "nav": {
+    "games": "ゲームとDRM",
+    "can_i_run_it": "動作環境チェック",
+    "benchmarks": "ベンチマーク",
+    "cracks": "クラック状況",
+    "community": "コミュニティ",
+    "calculators": "計算ツール",
+    "login": "ログイン",
+    "register": "新規登録",
+    "logout": "ログアウト"
+  },
+  "hardware": {
+    "detector": "ハードウェア検出器",
+    "probe_title": "PCスペック測定＆動作判定",
+    "reprobe": "再スキャン",
+    "detected_gpu": "検出されたGPU",
+    "detected_cpu": "検出されたCPU",
+    "resolution": "目標解像度",
+    "refresh_rate": "リフレッシュレート",
+    "fps": "目標フレームレート"
+  },
+  "games_page": {
+    "title": "PCゲームカタログ＆DRM監視台帳",
+    "subtitle": "動作要件、Denuvoセキュリティ状況、実測フレームレートテレメトリを確認。",
+    "search_placeholder": "タイトル、開発元、発売元でゲームを検索...",
+    "drm_filter_all": "すべてのゲーム",
+    "drm_filter_cracked": "クラック済",
+    "drm_filter_uncracked": "未クラック (Denuvo)",
+    "drm_filter_drm_free": "DRMフリー",
+    "view_grid": "グリッド表示",
+    "view_ledger": "DRM台帳",
+    "rec_spec": "推奨スペック",
+    "test_my_rig": "動作環境チェック",
+    "details": "詳細とスペック情報",
+    "denuvo_active": "Denuvo有効",
+    "cracked_badge": "クラック済",
+    "drm_free_badge": "DRMフリー"
+  },
+  "community": {
+    "threads": "スレッド",
+    "all_discussions": "すべての投稿",
+    "create_post": "投稿を作成",
+    "upvote": "高評価",
+    "downvote": "低評価",
+    "helpful": "役立つPC解決策",
+    "comments": "コメント"
+  }
+}

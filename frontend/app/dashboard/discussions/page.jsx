@@ -9,12 +9,13 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
+import { fRelativeOrDate } from 'src/utils/format-time';
+import { PostFeedSkeleton } from 'src/components/community/community-skeleton';
 
 // ----------------------------------------------------------------------
 
@@ -35,7 +36,7 @@ export default function UserDiscussionsPage() {
   }, []);
 
   return (
-    <DashboardContent maxWidth="xl">
+    <DashboardContent maxWidth="lg">
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 900 }}>
@@ -59,9 +60,7 @@ export default function UserDiscussionsPage() {
       </Stack>
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress size={36} />
-        </Box>
+        <PostFeedSkeleton count={3} />
       ) : posts.length === 0 ? (
         <Card sx={{ p: 6, textAlign: 'center', borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
           <Iconify icon="solar:chat-round-dots-bold-duotone" sx={{ width: 48, height: 48, color: 'text.disabled', mb: 1.5 }} />
@@ -110,7 +109,7 @@ export default function UserDiscussionsPage() {
                     />
                   )}
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {post.createdAt}
+                    {fRelativeOrDate(post.createdAt)}
                   </Typography>
                 </Stack>
 

@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import emitter from '@adonisjs/core/services/emitter'
+import CrackUpdated from '#events/crack_updated'
 import CrackSubmission from '#models/crack_submission'
 import CrackSubmissionVote from '#models/crack_submission_vote'
 import GameCrack from '#models/game_crack'
@@ -273,6 +275,9 @@ export default class CrackSubmissionsController {
         }
       )
 
+      // Dispatch CrackUpdated event to queue email dispatch
+      await emitter.emit('crack:updated', new CrackUpdated(officialCrackRecord))
+
       // 4. Platform-wide Crack Alert Notification
       await Notification.create({
         userId: null,
@@ -386,6 +391,9 @@ export default class CrackSubmissionsController {
           notes: submission.notes || 'Audited and certified by GamerBase moderation team.',
         }
       )
+
+      // Dispatch CrackUpdated event to queue email dispatch
+      await emitter.emit('crack:updated', new CrackUpdated(crack))
 
       await submission.save()
       socketService.broadcastCrackStatusUpdated(crack)

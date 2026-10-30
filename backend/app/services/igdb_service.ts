@@ -47,6 +47,23 @@ class IgdbService {
   }
 
   /**
+   * Get single game by slug from IGDB
+   */
+  public async getGameBySlug(slug: string): Promise<IgdbGameResult | null> {
+    const cleanSlug = slug.replace(/"/g, '\\"')
+    const apicalypse = `
+      fields id, name, slug, summary, storyline, first_release_date,
+             genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
+             cover.image_id, screenshots.image_id, artworks.image_id,
+             total_rating, rating, aggregated_rating;
+      where slug = "${cleanSlug}";
+      limit 1;
+    `
+    const results = await this.executeQuery<IgdbGameResult>('games', apicalypse)
+    return results[0] || null
+  }
+
+  /**
    * Acquires or returns an active Twitch OAuth2 token
    */
   private async getAccessToken(): Promise<string | null> {
@@ -300,6 +317,26 @@ class IgdbService {
 
     await game.load('requirements')
     return game
+  }
+
+  /**
+   * Sync game by slug: checks local DB, or fetches from IGDB and persists
+   */
+  public async syncGameBySlug(slug: string): Promise<Game | null> {
+    let game = await Game.query().where('slug', slug).first()
+    if (game) return game
+
+    const igdbGame = await this.getGameBySlug(slug)
+    if (igdbGame) {
+      return this.syncGameToDatabase(igdbGame.id)
+    }
+
+    const searchResults = await this.searchGames(slug.replace(/-/g, ' '), 1)
+    if (searchResults && searchResults.length > 0) {
+      return this.syncGameToDatabase(searchResults[0].id)
+    }
+
+    return null
   }
 
   /**

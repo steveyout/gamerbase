@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
+import emitter from '@adonisjs/core/services/emitter'
+import UserRegistered from '#events/user_registered'
 import { signupValidator, loginValidator, hardwareProfileValidator } from '#validators/user'
 
 export default class AuthController {
@@ -19,6 +21,9 @@ export default class AuthController {
       role: 'user',
       karma: 0,
     })
+
+    // Fire UserRegistered Event to trigger asynchronous queue mail dispatch
+    await emitter.emit('user:registered', new UserRegistered(user))
 
     const token = await User.accessTokens.create(user, ['*'], {
       expiresIn: '30 days',

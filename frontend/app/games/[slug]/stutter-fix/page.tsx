@@ -23,6 +23,7 @@ import ForumIcon from '@mui/icons-material/Forum';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
+import { fRelativeOrDate } from 'src/utils/format-time';
 
 export const revalidate = 86400;
 
@@ -128,16 +129,16 @@ export default async function GameStutterFixPage({ params }: Props) {
               </Typography>
             </Box>
 
-            <Button
-              variant="contained"
-              color="primary"
-              component={Link}
-              href="/community"
-              startIcon={<ForumIcon />}
-              sx={{ fontWeight: 800, textTransform: 'none', px: 3 }}
-            >
-              Post Solution to g/optimizations
-            </Button>
+            <Link href="/community" style={{ textDecoration: 'none' }}>
+              <Button
+                variant="contained"
+                color="primary"
+                startIcon={<ForumIcon />}
+                sx={{ fontWeight: 800, textTransform: 'none', px: 3 }}
+              >
+                Post Solution to g/optimizations
+              </Button>
+            </Link>
           </Stack>
         </Container>
       </Box>
@@ -174,31 +175,35 @@ export default async function GameStutterFixPage({ params }: Props) {
                         sx={{ fontWeight: 900, fontSize: 10 }}
                       />
                       <Chip
-                        label={`g/${post.board?.slug || 'optimizations'}`}
+                        label={`#${post.board?.slug || 'stutter-fixes'}`}
                         color="primary"
                         size="small"
                         sx={{ fontWeight: 800, fontSize: 10 }}
                       />
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {post.createdAt || 'Recent'}
+                        {fRelativeOrDate(post.createdAt) || 'Recent'}
                       </Typography>
                     </Stack>
 
-                    <Typography
-                      variant="h6"
-                      component={Link}
-                      href={`/community/g/${post.board?.slug || 'optimizations'}/${post.slug}`}
-                      sx={{
-                        fontWeight: 900,
-                        color: 'text.primary',
+                    <Link
+                      href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
+                      style={{
                         textDecoration: 'none',
-                        mb: 1.25,
                         display: 'block',
-                        '&:hover': { color: 'primary.main' },
                       }}
                     >
-                      {post.title}
-                    </Typography>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 900,
+                          color: 'text.primary',
+                          mb: 1.25,
+                          '&:hover': { color: 'primary.main' },
+                        }}
+                      >
+                        {post.title}
+                      </Typography>
+                    </Link>
 
                     <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7, mb: 2 }}>
                       {post.content}
@@ -206,12 +211,28 @@ export default async function GameStutterFixPage({ params }: Props) {
 
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <Avatar src={post.author?.avatarUrl} sx={{ width: 24, height: 24 }}>
-                          {post.author?.fullName?.charAt(0) || 'G'}
-                        </Avatar>
-                        <Typography variant="caption" sx={{ fontWeight: 800 }}>
-                          g/{post.author?.fullName || 'Gamer'}
-                        </Typography>
+                        <Link href="/dashboard/user" style={{ textDecoration: 'none', color: 'inherit' }}>
+                          <Avatar
+                            src={post.author?.avatarUrl}
+                            sx={{ width: 24, height: 24, textDecoration: 'none', cursor: 'pointer' }}
+                          >
+                            {post.author?.fullName ? post.author.fullName.charAt(0).toUpperCase() : 'U'}
+                          </Avatar>
+                        </Link>
+                        <Link
+                          href="/dashboard/user"
+                          style={{ textDecoration: 'none', color: 'inherit' }}
+                        >
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontWeight: 800,
+                              '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                            }}
+                          >
+                            u/{post.author?.fullName || 'Gamer'}
+                          </Typography>
+                        </Link>
                         <Chip
                           label={post.author?.rankTier || 'Rig Builder'}
                           size="small"
@@ -219,15 +240,15 @@ export default async function GameStutterFixPage({ params }: Props) {
                         />
                       </Stack>
 
-                      <Button
-                        size="small"
-                        component={Link}
-                        href={`/community/g/${post.board?.slug || 'optimizations'}/${post.slug}`}
-                        endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                        sx={{ fontWeight: 800, fontSize: 12, textTransform: 'none' }}
-                      >
-                        Read Full Telemetry & Comments
-                      </Button>
+                      <Link href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`} style={{ textDecoration: 'none' }}>
+                        <Button
+                          size="small"
+                          endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                          sx={{ fontWeight: 800, fontSize: 12, textTransform: 'none' }}
+                        >
+                          Read Full Telemetry & Comments
+                        </Button>
+                      </Link>
                     </Stack>
                   </Card>
                 ))}
@@ -240,9 +261,11 @@ export default async function GameStutterFixPage({ params }: Props) {
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
                   Be the first rig builder to diagnose frametime drops and publish an optimization guide for {game.title}.
                 </Typography>
-                <Button variant="contained" component={Link} href="/community" sx={{ fontWeight: 800 }}>
-                  Publish Telemetry Fix
-                </Button>
+                <Link href="/community" style={{ textDecoration: 'none' }}>
+                  <Button variant="contained" sx={{ fontWeight: 800 }}>
+                    Publish Telemetry Fix
+                  </Button>
+                </Link>
               </Paper>
             )}
           </Grid>
@@ -260,34 +283,32 @@ export default async function GameStutterFixPage({ params }: Props) {
                     1. Rebar / Smart Access Memory
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Ensure Resizable BAR is enabled in UEFI BIOS to allow full VRAM PCIe addressing.
+                    Verify Resizable BAR is forced in BIOS to allow full CPU-to-VRAM mapping.
                   </Typography>
                 </Box>
-                <Divider />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                    2. Shader Cache Disk Allocation
+                    2. DX12 Shader Cache Expansion
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Set NVIDIA/AMD Driver Shader Cache to 10GB or Unlimited to prevent cache purges during gameplay.
+                    Set NVIDIA / AMD driver shader cache size to 10GB or Unlimited in control panel.
                   </Typography>
                 </Box>
-                <Divider />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                    3. NVMe Drive Location
+                    3. Background GPU Hardware Scheduling
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Install {game.title} on a Gen 4 NVMe directly wired to CPU lanes rather than chipset lanes.
+                    Enable Windows HAGS (Hardware Accelerated GPU Scheduling) for DLSS3 / framegen frame pacing.
                   </Typography>
                 </Box>
               </Stack>
             </Card>
 
-            {/* Optimal GPUs for Stable Frametimes */}
+            {/* High 1% Low Stability GPUs */}
             <Card variant="outlined" sx={{ borderRadius: 2.5, p: 2.5 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 900, mb: 1.5 }}>
-                Top GPUs for Smooth Frametimes
+                Top Stutter-Resistant GPUs
               </Typography>
               <Stack spacing={1.5}>
                 {optimalGpus?.map((g: any) => {
@@ -296,7 +317,13 @@ export default async function GameStutterFixPage({ params }: Props) {
                     <Paper
                       key={g.id}
                       variant="outlined"
-                      sx={{ p: 1.5, borderRadius: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
                     >
                       <Box>
                         <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
@@ -306,14 +333,14 @@ export default async function GameStutterFixPage({ params }: Props) {
                           {Math.round(g.vramMb / 1024)}GB • High 1% Low Stability
                         </Typography>
                       </Box>
-                      <Button
-                        size="small"
-                        component={Link}
-                        href={`/games/${slug}/benchmarks/${gSlug}`}
-                        sx={{ fontWeight: 800, fontSize: 11 }}
-                      >
-                        Benchmarks
-                      </Button>
+                      <Link href={`/games/${slug}/benchmarks/${gSlug}`} style={{ textDecoration: 'none' }}>
+                        <Button
+                          size="small"
+                          sx={{ fontWeight: 800, fontSize: 11 }}
+                        >
+                          Benchmarks
+                        </Button>
+                      </Link>
                     </Paper>
                   );
                 })}

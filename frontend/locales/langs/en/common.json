@@ -1,6 +1,51 @@
 {
-  "demo": {
-    "lang": "English",
-    "description": "The starting point for your next project is based on MUI. Easy customization helps you build apps faster and better."
+  "app_title": "GamerBase",
+  "tagline": "Gaming Intelligence & Hardware Clearance Engine",
+  "nav": {
+    "games": "Games & DRM Watch",
+    "can_i_run_it": "Can I Run It?",
+    "benchmarks": "Benchmarks",
+    "cracks": "Crack Status",
+    "community": "Community",
+    "calculators": "Calculators",
+    "login": "Sign In",
+    "register": "Get Started",
+    "logout": "Sign Out"
+  },
+  "hardware": {
+    "detector": "Hardware Detector",
+    "probe_title": "Hardware Intelligence & Active Rig Clearance",
+    "reprobe": "Re-probe Hardware",
+    "detected_gpu": "Detected GPU",
+    "detected_cpu": "Detected CPU",
+    "resolution": "Target Resolution",
+    "refresh_rate": "Display Refresh",
+    "fps": "Target Framerate"
+  },
+  "games_page": {
+    "title": "PC Games Catalog & DRM Ledger",
+    "subtitle": "Explore system specifications, Denuvo security clearance, and real-world framerate telemetry.",
+    "search_placeholder": "Search games by title, developer, or publisher...",
+    "drm_filter_all": "All Titles",
+    "drm_filter_cracked": "Cracked",
+    "drm_filter_uncracked": "Uncracked (Denuvo)",
+    "drm_filter_drm_free": "DRM-Free",
+    "view_grid": "Grid View",
+    "view_ledger": "DRM Security Ledger",
+    "rec_spec": "Recommended Spec",
+    "test_my_rig": "Can I Run It?",
+    "details": "Details & Intel",
+    "denuvo_active": "Denuvo Active",
+    "cracked_badge": "Cracked",
+    "drm_free_badge": "DRM-Free"
+  },
+  "community": {
+    "threads": "Threads",
+    "all_discussions": "All Discussions",
+    "create_post": "Create Post",
+    "upvote": "Upvote",
+    "downvote": "Downvote",
+    "helpful": "Helpful Rig Solution",
+    "comments": "Comments"
   }
 }

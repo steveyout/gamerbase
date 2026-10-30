@@ -1,6 +1,51 @@
 {
-  "demo": {
-    "lang": "Vietnamese",
-    "description": "Điểm bắt đầu cho dự án tiếp theo của bạn dựa trên MUI. Việc tùy chỉnh dễ dàng giúp bạn xây dựng ứng dụng nhanh hơn và tốt hơn."
+  "app_title": "GamerBase",
+  "tagline": "Nền tảng Thông tin Gaming & Động cơ Tương thích Phần cứng",
+  "nav": {
+    "games": "Trò chơi & DRM",
+    "can_i_run_it": "Máy tôi chơi được không?",
+    "benchmarks": "Điểm chuẩn hiệu năng",
+    "cracks": "Tình trạng Crack",
+    "community": "Cộng đồng",
+    "calculators": "Công cụ tính",
+    "login": "Đăng nhập",
+    "register": "Bắt đầu",
+    "logout": "Đăng xuất"
+  },
+  "hardware": {
+    "detector": "Bộ phát hiện phần cứng",
+    "probe_title": "Thông tin phần cứng & Khả năng tương thích",
+    "reprobe": "Quét lại cấu hình",
+    "detected_gpu": "Card đồ họa (GPU)",
+    "detected_cpu": "Bộ vi xử lý (CPU)",
+    "resolution": "Độ phân giải mục tiêu",
+    "refresh_rate": "Tần số quét màn hình",
+    "fps": "Khung hình mục tiêu"
+  },
+  "games_page": {
+    "title": "Danh mục Game PC & Nhật ký DRM",
+    "subtitle": "Khám phá cấu hình yêu cầu, tình trạng bảo mật Denuvo và dữ liệu FPS thực tế.",
+    "search_placeholder": "Tìm kiếm game theo tên, nhà phát triển hoặc nhà phát hành...",
+    "drm_filter_all": "Tất cả game",
+    "drm_filter_cracked": "Đã crack",
+    "drm_filter_uncracked": "Chưa crack (Denuvo)",
+    "drm_filter_drm_free": "Không DRM",
+    "view_grid": "Xem dạng lưới",
+    "view_ledger": "Bảng bảo mật DRM",
+    "rec_spec": "Cấu hình đề nghị",
+    "test_my_rig": "Kiểm tra máy tôi",
+    "details": "Chi tiết & Thông số",
+    "denuvo_active": "Denuvo kích hoạt",
+    "cracked_badge": "Đã crack",
+    "drm_free_badge": "Không DRM"
+  },
+  "community": {
+    "threads": "Chủ đề",
+    "all_discussions": "Tất cả thảo luận",
+    "create_post": "Tạo bài viết",
+    "upvote": "Bình chọn",
+    "downvote": "Không thích",
+    "helpful": "Giải pháp phần cứng hiệu quả",
+    "comments": "Bình luận"
   }
 }

@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
+import Button from '@mui/material/Button';
 
 import { usePathname } from 'src/routes/hooks';
+import { useAuthContext } from 'src/auth/hooks';
 
 import { Logo } from 'src/components/logo';
 import { NavUl } from 'src/components/nav-section';
@@ -17,6 +20,7 @@ import { SignUpButton } from '../../../components/sign-up-button';
 
 export function NavMobile({ data, open, onClose, slots, sx }) {
   const pathname = usePathname();
+  const { authenticated } = useAuthContext();
 
   useEffect(() => {
     if (open) {
@@ -55,9 +59,24 @@ export function NavMobile({ data, open, onClose, slots, sx }) {
       </Scrollbar>
 
       {slots?.bottomArea ?? (
-        <Box gap={1.5} display="flex" sx={{ px: 2.5, py: 3 }}>
-          <SignInButton fullWidth />
-          <SignUpButton fullWidth />
+        <Box sx={{ px: 2.5, py: 3 }}>
+          {authenticated ? (
+            <Button
+              fullWidth
+              variant="contained"
+              color="primary"
+              component={Link}
+              href="/dashboard"
+              sx={{ fontWeight: 800, textTransform: 'none', py: 1.25 }}
+            >
+              My Rig Dashboard
+            </Button>
+          ) : (
+            <Box gap={1.5} display="flex" sx={{ width: 1 }}>
+              <SignInButton fullWidth />
+              <SignUpButton fullWidth />
+            </Box>
+          )}
         </Box>
       )}
     </Drawer>

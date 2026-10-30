@@ -177,25 +177,25 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
             </Box>
 
             <Stack direction="row" spacing={1.5} alignItems="center">
-              <Button
-                variant="outlined"
-                component={Link}
-                href={`/games/${slug}/can-i-run-it`}
-                startIcon={<SpeedIcon />}
-                sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
-              >
-                Can I Run It?
-              </Button>
-              <Button
-                variant="contained"
-                color="primary"
-                component={Link}
-                href={`/games/${slug}/stutter-fix`}
-                startIcon={<BugReportIcon />}
-                sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
-              >
-                Stutter Fixes
-              </Button>
+              <Link href={`/games/${slug}/can-i-run-it`} style={{ textDecoration: 'none' }}>
+                <Button
+                  variant="outlined"
+                  startIcon={<SpeedIcon />}
+                  sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
+                >
+                  Can I Run It?
+                </Button>
+              </Link>
+              <Link href={`/games/${slug}/stutter-fix`} style={{ textDecoration: 'none' }}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<BugReportIcon />}
+                  sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
+                >
+                  Stutter Fixes
+                </Button>
+              </Link>
             </Stack>
           </Stack>
         </Container>
@@ -337,27 +337,29 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                   </Typography>
 
                   <Stack spacing={1}>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      component={Link}
-                      href={`/games/${slug}/benchmarks/${peerSlug}`}
-                      endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                      sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11 }}
-                    >
-                      View FPS
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="text"
-                      color="inherit"
-                      component={Link}
-                      href={`/compare/${gpuSlug}-vs-${peerSlug}`}
-                      startIcon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
-                      sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, color: 'text.secondary' }}
-                    >
-                      Compare Matchup
-                    </Button>
+                    <Link href={`/games/${slug}/benchmarks/${peerSlug}`} style={{ textDecoration: 'none' }}>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        fullWidth
+                        endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11 }}
+                      >
+                        View FPS
+                      </Button>
+                    </Link>
+                    <Link href={`/compare/${gpuSlug}-vs-${peerSlug}`} style={{ textDecoration: 'none' }}>
+                      <Button
+                        size="small"
+                        variant="text"
+                        color="inherit"
+                        fullWidth
+                        startIcon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, color: 'text.secondary' }}
+                      >
+                        Compare Matchup
+                      </Button>
+                    </Link>
                   </Stack>
                 </Card>
               </Grid>
@@ -372,14 +374,14 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
               <Typography variant="h5" sx={{ fontWeight: 900 }}>
                 Verified Stutter Fixes for {game.title}
               </Typography>
-              <Button
-                component={Link}
-                href={`/games/${slug}/stutter-fix`}
-                endIcon={<ArrowForwardIcon />}
-                sx={{ fontWeight: 800, textTransform: 'none' }}
-              >
-                View All Fixes
-              </Button>
+              <Link href={`/games/${slug}/stutter-fix`} style={{ textDecoration: 'none' }}>
+                <Button
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{ fontWeight: 800, textTransform: 'none' }}
+                >
+                  View All Fixes
+                </Button>
+              </Link>
             </Stack>
 
             <Stack spacing={1.5}>
@@ -396,16 +398,16 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                   }}
                 >
                   <Box>
-                    <Typography
-                      variant="subtitle2"
-                      component={Link}
-                      href={`/community/g/optimizations/${post.slug}`}
-                      sx={{ fontWeight: 800, textDecoration: 'none', color: 'text.primary', '&:hover': { color: 'primary.main' } }}
-                    >
-                      {post.title}
-                    </Typography>
+                    <Link href={`/community/gpu-benchmarks/${post.slug}`} style={{ textDecoration: 'none' }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{ fontWeight: 800, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
+                      >
+                        {post.title}
+                      </Typography>
+                    </Link>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      Tagged in g/optimizations • {post.score} Contributor Upvotes
+                      Tagged in #gpu-benchmarks • {post.score} Contributor Upvotes
                     </Typography>
                   </Box>
                   <Chip label="CONFIRMED FIX" size="small" color="success" sx={{ fontWeight: 900, fontSize: 10 }} />
@@ -415,16 +417,15 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
           </Box>
         )}
 
-        {/* 5. Programmatic Dynamic FAQs */}
+        {/* 5. In-Depth Technical FAQ (Programmatic Schema Engine) */}
         {faqs?.length > 0 && (
           <Box sx={{ mb: 4 }}>
             <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-              Frequently Asked Questions: {gpu.model} in {game.title}
+              Hardware & Performance FAQ
             </Typography>
-
             <Stack spacing={1.5}>
-              {faqs.map((faq: any, i: number) => (
-                <Accordion key={i} variant="outlined" defaultExpanded={i === 0} sx={{ borderRadius: 2 }}>
+              {faqs.map((faq: any, index: number) => (
+                <Accordion key={index} variant="outlined" sx={{ borderRadius: 2 }}>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
                       {faq.question}

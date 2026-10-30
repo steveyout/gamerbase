@@ -41,7 +41,7 @@ export default function UserBenchmarksPage() {
   }, []);
 
   return (
-    <DashboardContent maxWidth="xl">
+    <DashboardContent maxWidth="lg">
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 900 }}>

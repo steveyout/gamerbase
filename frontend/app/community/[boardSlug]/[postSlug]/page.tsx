@@ -18,17 +18,20 @@ import TextField from '@mui/material/TextField'
 import Divider from '@mui/material/Divider'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import Tooltip from '@mui/material/Tooltip'
+import WhatshotIcon from '@mui/icons-material/Whatshot'
+import AcUnitIcon from '@mui/icons-material/AcUnit'
 import ReplyIcon from '@mui/icons-material/Reply'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
 import { paths } from 'src/routes/paths'
+import { PostDetailSkeleton } from 'src/components/community/community-skeleton'
 import { useAuthContext } from 'src/auth/hooks'
 import { io, Socket } from 'socket.io-client'
 import { playNotificationSound } from 'src/utils/notification-sound'
+import { fRelativeOrDate } from 'src/utils/format-time'
 
 interface CommentItem {
   id: number
@@ -61,73 +64,6 @@ interface PostDetail {
   comments?: CommentItem[]
 }
 
-const DEFAULT_POSTS_FALLBACK: Record<string, PostDetail> = {
-  'directstorage-thread-fix': {
-    id: 1,
-    title: 'DirectStorage Thread Fix: Eliminates 1% Low Dips and Stuttering in Heavy Open Worlds',
-    slug: 'directstorage-thread-fix',
-    content: `By locking worker threads to physical CPU cores and bypassing legacy secondary pagefile hooks, 1% low frame time stability improved by +34% across 1440p and 4K testing.
-
-Testing methodology & findings:
-1. Tested on Ryzen 7 7800X3D and Core i7-14700K paired with RTX 4080 across Cyberpunk 2077 and heavy open-world titles.
-2. Windows default scheduler frequently bounced streaming decompression worker threads across efficiency and performance cores.
-3. Forcing process thread affinity through DX12 DirectStorage config flags eliminated microstutters when fast-traveling into dense city centers.
-4. Frame pacing variance dropped from 14.2ms dips down to a consistent flat 4.1ms baseline.`,
-    score: 184,
-    userVote: 0,
-    commentsCount: 2,
-    createdAt: '2 hours ago',
-    board: { name: 'Optimization Deck', slug: 'optimizations' },
-    author: {
-      fullName: 'RigArchitect',
-      avatarUrl: '',
-      karma: 5120,
-    },
-    comments: [
-      {
-        id: 101,
-        postId: 1,
-        parentId: null,
-        content: 'This completely cured the stuttering in Akila City for Starfield on my 7800X3D! 1% lows jumped from 41 FPS up to 78 FPS locked.',
-        path: '00001',
-        depth: 0,
-        score: 45,
-        userVote: 0,
-        createdAt: '1 hour ago',
-        author: { fullName: 'Pixel Hunter', avatarUrl: '', karma: 1250 },
-      },
-      {
-        id: 102,
-        postId: 1,
-        parentId: 101,
-        content: 'Awesome verification! That confirms the decompression thread queue was saturating thread 0 previously.',
-        path: '00001.00001',
-        depth: 1,
-        score: 22,
-        userVote: 0,
-        createdAt: '45 mins ago',
-        author: { fullName: 'Nexus Chief Architect', avatarUrl: '', karma: 25000 },
-      },
-    ],
-  },
-  'rtx-4070-ti-s-vs-rx-7900-xt': {
-    id: 2,
-    title: 'RTX 4070 Ti Super vs RX 7900 XT: Frame Pacing and Driver Regression Benchmark Analysis',
-    slug: 'rtx-4070-ti-s-vs-rx-7900-xt',
-    content: `Comprehensive 12-game telemetry run. The 7900 XT leads in raw rasterization by 6%, but NVIDIA driver 560.81 maintains significantly tighter 0.1% low frame time variance in Unreal Engine 5 titles.`,
-    score: 242,
-    userVote: 0,
-    commentsCount: 0,
-    createdAt: '4 hours ago',
-    board: { name: 'Telemetry Lab', slug: 'telemetry' },
-    author: {
-      fullName: 'FrameChaser',
-      avatarUrl: '',
-      karma: 3420,
-    },
-  },
-}
-
 export default function PostDetailPage() {
   const params = useParams()
   const { authenticated } = useAuthContext()
@@ -153,18 +89,12 @@ export default function PostDetailPage() {
         if (res.data?.post) {
           setPost(res.data.post)
           setComments(res.data.comments || [])
-        } else if (DEFAULT_POSTS_FALLBACK[postSlug]) {
-          const fallback = DEFAULT_POSTS_FALLBACK[postSlug]
-          setPost(fallback)
-          setComments(fallback.comments || [])
+        } else {
+          setPost(null)
         }
       })
       .catch(() => {
-        if (DEFAULT_POSTS_FALLBACK[postSlug]) {
-          const fallback = DEFAULT_POSTS_FALLBACK[postSlug]
-          setPost(fallback)
-          setComments(fallback.comments || [])
-        }
+        setPost(null)
       })
       .finally(() => {
         setLoading(false)
@@ -186,10 +116,9 @@ export default function PostDetailPage() {
 
     socket.on('new_comment', (newComment: CommentItem) => {
       setComments((prev) => {
-        if (prev.some((c) => c.id === newComment.id)) return prev
-        return [...prev, newComment].sort((a, b) => a.path.localeCompare(b.path))
+        if (prev.some((c) => Number(c.id) === Number(newComment.id))) return prev
+        return [...prev, newComment].sort((a, b) => (a.path || '').localeCompare(b.path || ''))
       })
-      playNotificationSound('post')
     })
 
     socket.on('post_vote_updated', (data: { score: number; upvotesCount: number }) => {
@@ -202,17 +131,10 @@ export default function PostDetailPage() {
     }
   }, [post?.id])
 
-  /**
-   * Reddit-style Post Voting:
-   * - Cannot vote twice; cannot hold both upvote and downvote
-   * - Clicking current vote retracts it (delta = -requestedValue, userVote = 0)
-   * - Clicking opposite vote switches it (delta = requestedValue * 2, userVote = requestedValue)
-   * - Guest blocked with prompt
-   */
   const handleVotePost = async (requestedValue: 1 | -1) => {
     if (!post) return
     if (!authenticated) {
-      setAuthNotice('Please sign in to upvote or downvote community posts.')
+      setAuthNotice('Please sign in to ignite (Fire) or freeze (Ice) community posts.')
       setTimeout(() => setAuthNotice(''), 4000)
       return
     }
@@ -248,18 +170,14 @@ export default function PostDetailPage() {
     }
   }
 
-  /**
-   * Reddit-style Comment Voting:
-   * - Mutually exclusive & retractable
-   */
   const handleVoteComment = async (commentId: number, requestedValue: 1 | -1) => {
     if (!authenticated) {
-      setAuthNotice('Please sign in to vote on comments.')
+      setAuthNotice('Please sign in to ignite (Fire) or freeze (Ice) comments.')
       setTimeout(() => setAuthNotice(''), 4000)
       return
     }
 
-    const targetComment = comments.find((c) => c.id === commentId)
+    const targetComment = comments.find((c) => Number(c.id) === Number(commentId))
     const currentVote = targetComment?.userVote || 0
     const isRetract = currentVote === requestedValue
     const isSwitch = currentVote !== 0 && currentVote !== requestedValue
@@ -268,7 +186,7 @@ export default function PostDetailPage() {
 
     playNotificationSound(requestedValue === 1 ? 'vote' : 'flag')
     setComments((prev) =>
-      prev.map((c) => (c.id === commentId ? { ...c, score: c.score + delta, userVote: nextVote } : c))
+      prev.map((c) => (Number(c.id) === Number(commentId) ? { ...c, score: c.score + delta, userVote: nextVote } : c))
     )
 
     try {
@@ -280,7 +198,7 @@ export default function PostDetailPage() {
       if (res.data) {
         setComments((prev) =>
           prev.map((c) =>
-            c.id === commentId ? { ...c, score: res.data.score, userVote: res.data.userVote } : c
+            Number(c.id) === Number(commentId) ? { ...c, score: res.data.score, userVote: res.data.userVote } : c
           )
         )
       }
@@ -296,40 +214,31 @@ export default function PostDetailPage() {
       return
     }
 
-    if (!replyText.trim() || !post) return
+    if (!replyText.trim() || !post || submitting) return
+    const textToSend = replyText.trim()
     setSubmitting(true)
 
     try {
       const res = await api.post(`/community/posts/${post.id}/comments`, {
-        content: replyText,
+        content: textToSend,
         parentId: parentId || null,
         turnstileToken: 'dev-bypass-token',
       })
 
       playNotificationSound('reward')
-      // Optimistically append comment
-      setComments((prev) => [...prev, res.data].sort((a, b) => a.path.localeCompare(b.path)))
+      const newComment = res.data
+      setComments((prev) => {
+        if (prev.some((c) => Number(c.id) === Number(newComment.id))) {
+          return prev
+        }
+        return [...prev, { ...newComment, userVote: 1 }].sort((a, b) => (a.path || '').localeCompare(b.path || ''))
+      })
       setReplyText('')
       setReplyingToId(null)
-      setSubmitting(false)
-    } catch {
-      // Local optimistic append if backend comment table not hit
-      const localComment: CommentItem = {
-        id: Date.now(),
-        postId: post.id,
-        parentId: parentId || null,
-        content: replyText,
-        path: `0000${comments.length + 1}`,
-        depth: parentId ? 1 : 0,
-        score: 1,
-        userVote: 1,
-        createdAt: 'Just now',
-        author: { fullName: 'You (Active Gamer)', avatarUrl: '', karma: 150 },
-      }
-      playNotificationSound('reward')
-      setComments((prev) => [...prev, localComment])
-      setReplyText('')
-      setReplyingToId(null)
+    } catch (e: any) {
+      setAuthNotice(e?.response?.data?.error || 'Could not publish comment. Please try again.')
+      setTimeout(() => setAuthNotice(''), 4000)
+    } finally {
       setSubmitting(false)
     }
   }
@@ -337,11 +246,8 @@ export default function PostDetailPage() {
   if (loading) {
     return (
       <MainLayout>
-        <Container maxWidth="md" sx={{ py: 12, textAlign: 'center' }}>
-          <CircularProgress size={40} />
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
-            Loading gaming intelligence discussion...
-          </Typography>
+        <Container maxWidth="md" sx={{ py: 4 }}>
+          <PostDetailSkeleton />
         </Container>
       </MainLayout>
     )
@@ -385,7 +291,7 @@ export default function PostDetailPage() {
 
         {/* Post Card */}
         <Card variant="outlined" sx={{ borderRadius: 2.5, display: 'flex', mb: 3, overflow: 'hidden' }}>
-          {/* Post Votes Controller: Mutual Exclusivity & Retraction */}
+          {/* Post Votes Controller */}
           <Box
             sx={{
               width: 58,
@@ -399,63 +305,103 @@ export default function PostDetailPage() {
               borderColor: 'divider',
             }}
           >
-            <IconButton
-              size="small"
-              onClick={() => handleVotePost(1)}
-              sx={{
-                color: post.userVote === 1 ? '#FF4500' : 'text.secondary',
-                bgcolor: post.userVote === 1 ? 'rgba(255, 69, 0, 0.14)' : 'transparent',
-                '&:hover': {
-                  color: '#FF4500',
-                  bgcolor: 'rgba(255, 69, 0, 0.2)',
-                },
-              }}
+            <Tooltip
+              title={post.userVote === 1 ? 'On Fire! 🔥 (Ignited) — Click to extinguish' : 'Ignite (Fire) 🔥 — Verified intel & high performance'}
+              arrow
+              placement="top"
             >
-              <ArrowUpwardIcon sx={{ fontSize: 20 }} />
-            </IconButton>
+              <IconButton
+                size="small"
+                onClick={() => handleVotePost(1)}
+                aria-label="Ignite Fire Upvote"
+                sx={{
+                  color: post.userVote === 1 ? '#FF5722' : 'text.secondary',
+                  bgcolor: post.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
+                  filter: post.userVote === 1 ? 'drop-shadow(0 0 7px rgba(255, 87, 34, 0.75))' : 'none',
+                  transition: 'all 0.2s',
+                  '&:hover': {
+                    color: '#FF5722',
+                    bgcolor: 'rgba(255, 87, 34, 0.22)',
+                    filter: 'drop-shadow(0 0 9px rgba(255, 87, 34, 0.9))',
+                  },
+                }}
+              >
+                <WhatshotIcon sx={{ fontSize: 22 }} />
+              </IconButton>
+            </Tooltip>
 
-            <Typography
-              variant="subtitle2"
-              sx={{
-                fontWeight: 900,
-                my: 0.75,
-                color:
-                  post.userVote === 1
-                    ? '#FF4500'
-                    : post.userVote === -1
-                    ? '#7193FF'
-                    : 'text.primary',
-              }}
-            >
-              {post.score}
-            </Typography>
+            <Tooltip title={`${post.score} Intel Heat`} arrow placement="right">
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontWeight: 900,
+                  my: 0.75,
+                  color:
+                    post.userVote === 1
+                      ? '#FF5722'
+                      : post.userVote === -1
+                      ? '#00F0FF'
+                      : 'text.primary',
+                  textShadow:
+                    post.userVote === 1
+                      ? '0 0 8px rgba(255, 87, 34, 0.5)'
+                      : post.userVote === -1
+                      ? '0 0 8px rgba(0, 240, 255, 0.5)'
+                      : 'none',
+                }}
+              >
+                {post.score}
+              </Typography>
+            </Tooltip>
 
-            <IconButton
-              size="small"
-              onClick={() => handleVotePost(-1)}
-              sx={{
-                color: post.userVote === -1 ? '#7193FF' : 'text.secondary',
-                bgcolor: post.userVote === -1 ? 'rgba(113, 147, 255, 0.14)' : 'transparent',
-                '&:hover': {
-                  color: '#7193FF',
-                  bgcolor: 'rgba(113, 147, 255, 0.2)',
-                },
-              }}
+            <Tooltip
+              title={post.userVote === -1 ? 'Frozen! ❄️ (Ice) — Click to thaw' : 'Freeze (Ice) ❄️ — Stutters, inaccurate or unhelpful'}
+              arrow
+              placement="bottom"
             >
-              <ArrowDownwardIcon sx={{ fontSize: 20 }} />
-            </IconButton>
+              <IconButton
+                size="small"
+                onClick={() => handleVotePost(-1)}
+                aria-label="Freeze Ice Downvote"
+                sx={{
+                  color: post.userVote === -1 ? '#00F0FF' : 'text.secondary',
+                  bgcolor: post.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
+                  filter: post.userVote === -1 ? 'drop-shadow(0 0 7px rgba(0, 240, 255, 0.75))' : 'none',
+                  transition: 'all 0.2s',
+                  '&:hover': {
+                    color: '#00F0FF',
+                    bgcolor: 'rgba(0, 240, 255, 0.22)',
+                    filter: 'drop-shadow(0 0 9px rgba(0, 240, 255, 0.9))',
+                  },
+                }}
+              >
+                <AcUnitIcon sx={{ fontSize: 20 }} />
+              </IconButton>
+            </Tooltip>
           </Box>
 
           <CardContent sx={{ flexGrow: 1, p: 3 }}>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-              <Avatar src={post.author?.avatarUrl} sx={{ width: 28, height: 28 }}>
-                {post.author?.fullName?.charAt(0) || 'G'}
+              <Avatar component={Link} href={`/u/${encodeURIComponent(post.author?.fullName || '')}`} src={post.author?.avatarUrl} sx={{ width: 28, height: 28, cursor: 'pointer', textDecoration: 'none' }}>
+                {post.author?.fullName ? post.author.fullName.charAt(0).toUpperCase() : 'U'}
               </Avatar>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                g/{post.author?.fullName || 'Gamer'}
-              </Typography>
+              <Tooltip title={`View u/${post.author?.fullName || 'Gamer'}'s profile`}>
+                <Typography
+                  component={Link}
+                  href={`/u/${encodeURIComponent(post.author?.fullName || '')}`}
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 800,
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                  }}
+                >
+                  u/{post.author?.fullName || 'Gamer'}
+                </Typography>
+              </Tooltip>
               <Chip
-                label={`g/${post.board?.slug || boardSlug}`}
+                label={`#${post.board?.slug || boardSlug}`}
                 size="small"
                 color="primary"
                 sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
@@ -466,6 +412,9 @@ export default function PostDetailPage() {
                 variant="outlined"
                 sx={{ height: 20, fontSize: 10 }}
               />
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                • {fRelativeOrDate(post.createdAt)}
+              </Typography>
             </Stack>
 
             <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
@@ -505,7 +454,7 @@ export default function PostDetailPage() {
                 onClick={() => handleSendComment(null)}
                 sx={{ fontWeight: 700 }}
               >
-                {submitting ? <CircularProgress size={18} /> : 'Post Comment'}
+                {submitting ? <CircularProgress size={18} color="inherit" /> : 'Post Comment'}
               </Button>
             </Stack>
           </Paper>
@@ -542,35 +491,64 @@ export default function PostDetailPage() {
 
         <Divider sx={{ mb: 3 }} />
 
-        {/* Comments Tree */}
-        <Typography variant="h6" sx={{ fontWeight: 900, mb: 2.5 }}>
-          {comments.length} Comments
+        {/* Comment Hierarchy Thread */}
+        <Typography variant="h6" sx={{ fontWeight: 900, mb: 2 }}>
+          Intel Responses ({comments.length})
         </Typography>
 
         <Stack spacing={2}>
           {comments.map((comment) => {
-            const indent = Math.min(comment.depth * 28, 140)
+            const indentLevel = Math.min(comment.depth || 0, 4)
 
             return (
-              <Box key={comment.id} sx={{ pl: `${indent}px` }}>
+              <Box
+                key={comment.id}
+                sx={{
+                  ml: indentLevel * 3.5,
+                  position: 'relative',
+                  '&::before': indentLevel > 0 ? {
+                    content: '""',
+                    position: 'absolute',
+                    left: -16,
+                    top: 0,
+                    bottom: 0,
+                    width: '2px',
+                    bgcolor: 'divider',
+                  } : {},
+                }}
+              >
                 <Paper
                   variant="outlined"
                   sx={{
                     p: 2,
                     borderRadius: 2,
-                    borderLeft: comment.depth > 0 ? '3px solid' : undefined,
-                    borderLeftColor: comment.depth > 0 ? 'primary.main' : undefined,
+                    bgcolor: 'background.paper',
+                    transition: 'all 0.2s',
+                    '&:hover': { borderColor: 'primary.main' },
                   }}
                 >
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <Avatar src={comment.author?.avatarUrl} sx={{ width: 22, height: 22 }}>
-                      {comment.author?.fullName?.charAt(0) || 'G'}
+                    <Avatar component={Link} href={`/u/${encodeURIComponent(comment.author?.fullName || '')}`} src={comment.author?.avatarUrl} sx={{ width: 22, height: 22, cursor: 'pointer', textDecoration: 'none' }}>
+                      {comment.author?.fullName ? comment.author.fullName.charAt(0).toUpperCase() : 'U'}
                     </Avatar>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
-                      g/{comment.author?.fullName || 'Anonymous'}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      {comment.createdAt}
+                    <Tooltip title={`View u/${comment.author?.fullName || 'Gamer'}'s profile`}>
+                      <Typography
+                        component={Link}
+                        href={`/u/${encodeURIComponent(comment.author?.fullName || '')}`}
+                        variant="subtitle2"
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: 13,
+                          color: 'text.primary',
+                          textDecoration: 'none',
+                          '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                        }}
+                      >
+                        u/{comment.author?.fullName || 'AnonymousGamer'}
+                      </Typography>
+                    </Tooltip>
+                    <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                      {fRelativeOrDate(comment.createdAt)}
                     </Typography>
                   </Stack>
 
@@ -580,17 +558,26 @@ export default function PostDetailPage() {
 
                   <Stack direction="row" spacing={1} alignItems="center">
                     <Stack direction="row" alignItems="center" sx={{ bgcolor: 'background.neutral', borderRadius: 1.5, p: 0.25 }}>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleVoteComment(comment.id, 1)}
-                        sx={{
-                          color: comment.userVote === 1 ? '#FF4500' : 'text.secondary',
-                          bgcolor: comment.userVote === 1 ? 'rgba(255, 69, 0, 0.14)' : 'transparent',
-                          '&:hover': { color: '#FF4500' },
-                        }}
+                      <Tooltip
+                        title={comment.userVote === 1 ? 'On Fire! 🔥 — Click to extinguish' : 'Ignite (Fire) 🔥 — Helpful solution'}
+                        arrow
+                        placement="top"
                       >
-                        <ArrowUpwardIcon sx={{ fontSize: 16 }} />
-                      </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleVoteComment(comment.id, 1)}
+                          aria-label="Ignite Fire Upvote"
+                          sx={{
+                            color: comment.userVote === 1 ? '#FF5722' : 'text.secondary',
+                            bgcolor: comment.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
+                            filter: comment.userVote === 1 ? 'drop-shadow(0 0 6px rgba(255, 87, 34, 0.7))' : 'none',
+                            '&:hover': { color: '#FF5722', bgcolor: 'rgba(255, 87, 34, 0.2)' },
+                          }}
+                        >
+                          <WhatshotIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+
                       <Typography
                         variant="caption"
                         sx={{
@@ -598,25 +585,34 @@ export default function PostDetailPage() {
                           px: 0.75,
                           color:
                             comment.userVote === 1
-                              ? '#FF4500'
+                              ? '#FF5722'
                               : comment.userVote === -1
-                              ? '#7193FF'
+                              ? '#00F0FF'
                               : 'text.primary',
                         }}
                       >
                         {comment.score}
                       </Typography>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleVoteComment(comment.id, -1)}
-                        sx={{
-                          color: comment.userVote === -1 ? '#7193FF' : 'text.secondary',
-                          bgcolor: comment.userVote === -1 ? 'rgba(113, 147, 255, 0.14)' : 'transparent',
-                          '&:hover': { color: '#7193FF' },
-                        }}
+
+                      <Tooltip
+                        title={comment.userVote === -1 ? 'Frozen! ❄️ — Click to thaw' : 'Freeze (Ice) ❄️ — Unhelpful or off-topic'}
+                        arrow
+                        placement="bottom"
                       >
-                        <ArrowDownwardIcon sx={{ fontSize: 16 }} />
-                      </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleVoteComment(comment.id, -1)}
+                          aria-label="Freeze Ice Downvote"
+                          sx={{
+                            color: comment.userVote === -1 ? '#00F0FF' : 'text.secondary',
+                            bgcolor: comment.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
+                            filter: comment.userVote === -1 ? 'drop-shadow(0 0 6px rgba(0, 240, 255, 0.7))' : 'none',
+                            '&:hover': { color: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.2)' },
+                          }}
+                        >
+                          <AcUnitIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
                     </Stack>
 
                     <Button
@@ -642,7 +638,7 @@ export default function PostDetailPage() {
                         rows={2}
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
-                        placeholder={`Replying to g/${comment.author?.fullName}...`}
+                        placeholder={`Replying to u/${comment.author?.fullName || 'Gamer'}...`}
                         fullWidth
                         sx={{ mb: 1 }}
                       />
@@ -656,7 +652,7 @@ export default function PostDetailPage() {
                           disabled={!replyText.trim() || submitting}
                           onClick={() => handleSendComment(comment.id)}
                         >
-                          Reply
+                          {submitting ? <CircularProgress size={16} color="inherit" /> : 'Reply'}
                         </Button>
                       </Stack>
                     </Box>

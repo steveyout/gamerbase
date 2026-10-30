@@ -15,7 +15,7 @@ export const compatibilityCheckValidator = vine.compile(
 
 export const hardwareSearchValidator = vine.compile(
   vine.object({
-    query: vine.string().trim().minLength(1).maxLength(100),
+    query: vine.string().trim().maxLength(100).optional(),
     type: vine.enum(['cpu', 'gpu', 'all'] as const).optional(),
   })
 )

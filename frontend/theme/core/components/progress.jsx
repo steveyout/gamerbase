@@ -43,6 +43,24 @@ const MuiLinearProgress = {
   },
 };
 
+const MuiCircularProgress = {
+  /** **************************************
+   * STYLE
+   *************************************** */
+  styleOverrides: {
+    root: ({ theme, ownerState }) => {
+      const styled = {
+        colors: styleColors(ownerState, (color) => ({
+          color: theme.vars.palette[color].main,
+        })),
+      };
+      return {
+        ...(ownerState.color !== 'inherit' && styled.colors),
+      };
+    },
+  },
+};
+
 // ----------------------------------------------------------------------
 
-export const progress = { MuiLinearProgress };
+export const progress = { MuiLinearProgress, MuiCircularProgress };

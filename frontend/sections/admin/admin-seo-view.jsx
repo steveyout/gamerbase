@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -15,10 +15,12 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
+import { api } from 'src/utils/api';
 
 // ----------------------------------------------------------------------
 
 export function AdminSeoView() {
+  const [overview, setOverview] = useState(null);
   const [canonicalUrl, setCanonicalUrl] = useState('https://gamerbase.gg');
   const [metaTitleSuffix, setMetaTitleSuffix] = useState(' | GamerBase Rig Intelligence');
   const [metaDescription, setMetaDescription] = useState('Crowdsourced gaming benchmarks, real-world frame pacing telemetry, and Denuvo DRM tracking.');
@@ -26,8 +28,24 @@ export function AdminSeoView() {
   const [schemaOrgActive, setSchemaOrgActive] = useState(true);
   const [notice, setNotice] = useState(null);
 
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/admin/stats')
+      .then((res) => {
+        if (active && res.data?.overview) {
+          setOverview(res.data.overview);
+        }
+      })
+      .catch((err) => console.error('Failed to load SEO stats:', err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSaveSeo = () => {
-    setNotice('SEO settings & XML Sitemap re-indexed successfully across 1,840 game pages!');
+    const count = overview?.indexedRoutesCount || overview?.totalGames || 0;
+    setNotice(`SEO settings & XML Sitemap re-indexed successfully across ${count.toLocaleString()} dynamic platform routes!`);
     setTimeout(() => setNotice(null), 4000);
   };
 
@@ -94,13 +112,13 @@ export function AdminSeoView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              INDEXED ROUTES
+              INDEXED PLATFORM ROUTES
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#10B981' }}>
-              1,942
+              {(overview?.indexedRoutesCount ?? 0).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              100% indexed in sitemap.xml
+              {overview?.totalGames ?? 0} Games • {overview?.totalDiscussions ?? 0} Threads
             </Typography>
           </Card>
         </Grid>
@@ -108,13 +126,13 @@ export function AdminSeoView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              ORGANIC SEARCH CLICKS
+              INDEXED BENCHMARK RUNS
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              89.4K
+              {(overview?.totalBenchmarks ?? 0).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              +34.2% month-over-month
+              {overview?.verifiedBenchmarks ?? 0} verified telemetry pages
             </Typography>
           </Card>
         </Grid>
@@ -125,7 +143,7 @@ export function AdminSeoView() {
               SCHEMA RICH SNIPPETS
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'primary.main' }}>
-              Active
+              {schemaOrgActive ? 'Active' : 'Disabled'}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               VideoGame & AggregateRating valid
@@ -136,13 +154,13 @@ export function AdminSeoView() {
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              AVERAGE CORE WEB VITALS
+              HARDWARE CATALOG NODES
             </Typography>
             <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
-              98 / 100
+              {((overview?.totalCpus ?? 0) + (overview?.totalGpus ?? 0)).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              LCP 0.8s • CLS 0.00
+              {overview?.totalCpus ?? 0} CPUs • {overview?.totalGpus ?? 0} GPUs
             </Typography>
           </Card>
         </Grid>

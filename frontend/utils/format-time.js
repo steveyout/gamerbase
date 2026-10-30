@@ -210,6 +210,44 @@ export function fAdd({
   return result;
 }
 
+/** output: 'just now', '15m ago', '3h ago', '2d ago', or '15 Oct 2024' when very old
+ */
+export function fRelativeOrDate(date) {
+  if (!date) return '';
+
+  // If already a pre-formatted relative string like "2 hours ago" or "Just now", return as-is
+  if (
+    typeof date === 'string' &&
+    (date.includes('ago') || date.includes('now') || date.includes('Just') || date.includes('mins'))
+  ) {
+    return date;
+  }
+
+  const d = dayjs(date);
+  if (!d.isValid()) return String(date);
+
+  const now = dayjs();
+  const diffMinutes = Math.abs(now.diff(d, 'minute'));
+  const diffHours = Math.abs(now.diff(d, 'hour'));
+  const diffDays = Math.abs(now.diff(d, 'day'));
+
+  if (diffMinutes < 1) {
+    return 'just now';
+  }
+  if (diffMinutes < 60) {
+    return `${diffMinutes}m ago`;
+  }
+  if (diffHours < 24) {
+    return `${diffHours}h ago`;
+  }
+  if (diffDays < 30) {
+    return `${diffDays}d ago`;
+  }
+
+  // Fallback to date only when older than 30 days
+  return d.format('DD MMM YYYY');
+}
+
 /** output: '2024-05-28T05:55:31+00:00'
  */
 export function fSub({
