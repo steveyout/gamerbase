@@ -11,7 +11,7 @@ export default class AiScrapeJob extends BaseModel {
   declare sourceUrl: string
 
   @column({ columnName: 'target_type' })
-  declare targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark'
+  declare targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark' | 'voice_cast_and_trailers'
 
   @column({ columnName: 'ai_persona' })
   declare aiPersona: string

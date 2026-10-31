@@ -18,7 +18,7 @@ export interface AiModerationEvaluation {
 export interface AiScrapeRewriteOptions {
   sourceUrl?: string
   rawInputText?: string
-  targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark' | 'voice_cast_and_trailers' | 'voice_cast_and_trailers'
+  targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark' | 'voice_cast_and_trailers'
   aiPersona: 'friendly_gamer' | 'rig_benchmarker' | 'stutter_fixer' | 'drm_watcher'
   customInstructions?: string
   boardSlug?: string
@@ -28,7 +28,7 @@ export interface AiScrapeRewriteOptions {
 
 export interface AiScrapeRewriteResult {
   sourceUrl: string
-  targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark'
+  targetType: 'community_post' | 'game' | 'crack_status' | 'benchmark' | 'voice_cast_and_trailers'
   aiPersona: string
   provider: string
   rawExtracted: {

@@ -1,5 +1,4 @@
 import IntelContribution from '#models/intel_contribution'
-import crypto from 'node:crypto'
 
 export interface ShaderRadar {
   status: 'Pre-cached (Smooth)' | 'Real-time JIT (Stutter Prone)' | 'Patch Fixed'

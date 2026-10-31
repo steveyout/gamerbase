@@ -333,7 +333,7 @@ export default class GamesController {
     const duration = request.input('duration', '2:30')
     const sourceUrl = request.input('sourceUrl') ? String(request.input('sourceUrl')).trim() : null
     const notes = request.input('notes') ? String(request.input('notes')).trim() : null
-    const contributorName = user ? (user.displayName || user.username || user.fullName) : (request.input('contributorName') || 'Community Member')
+    const contributorName = user ? (user.username || user.fullName) : (request.input('contributorName') || 'Community Member')
 
     if (contributionType === 'voice_cast' && (!characterName || !actorName)) {
       return response.status(400).json({ error: 'Character name and actor name are required for voice cast contributions.' })
