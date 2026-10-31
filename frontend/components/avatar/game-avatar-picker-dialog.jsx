@@ -16,11 +16,23 @@ import CardActionArea from '@mui/material/CardActionArea';
 import Card from '@mui/material/Card';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
 
 import { Iconify } from 'src/components/iconify';
 import { GAME_AVATARS } from 'src/utils/game-avatars';
+import { getGravatarUrl } from 'src/utils/user-url';
 
 // ----------------------------------------------------------------------
+
+const CATEGORY_FILTERS = [
+  { label: 'All (20 Free)', value: 'All' },
+  { label: 'Cyber Bots (Robohash)', value: 'Cyber Bots' },
+  { label: '8-Bit Arcade (Retro)', value: '8-Bit Arcade' },
+  { label: 'Dark Fantasy (MonsterID)', value: 'Dark Fantasy' },
+  { label: 'Tactical RPG (Wavatar)', value: 'Tactical RPG' },
+  { label: 'Neon Synth (Identicon)', value: 'Neon Synth' },
+];
 
 export function GameAvatarPickerDialog({
   open,
@@ -28,19 +40,34 @@ export function GameAvatarPickerDialog({
   selectedAvatarUrl,
   onSelectAvatar,
   isLoading = false,
-  title = 'Gaming Avatar Vault',
+  title = 'Gaming Avatar Vault (20 Free Gravatars)',
+  userEmail = '',
 }) {
   const [activeCategory, setActiveCategory] = useState('All');
   const [previewUrl, setPreviewUrl] = useState(selectedAvatarUrl || GAME_AVATARS[0].imageUrl);
-
-  const categories = ['All', ...new Set(GAME_AVATARS.map((a) => a.game))];
+  const [customEmailSeed, setCustomEmailSeed] = useState(userEmail || '');
+  const [selectedCustomStyle, setSelectedCustomStyle] = useState('robohash');
 
   const filteredAvatars =
     activeCategory === 'All'
       ? GAME_AVATARS
-      : GAME_AVATARS.filter((a) => a.game === activeCategory);
+      : GAME_AVATARS.filter((a) => a.category === activeCategory);
 
-  const currentPreview = GAME_AVATARS.find((a) => a.imageUrl === previewUrl) || GAME_AVATARS[0];
+  const matchedPreset = GAME_AVATARS.find((a) => a.imageUrl === previewUrl);
+  const currentPreview = matchedPreset || {
+    name: 'Personal Gravatar',
+    game: 'Gravatar Network',
+    category: 'Custom Email Gravatar',
+    flair: 'Verified Identity',
+    badgeColor: '#00F0FF',
+    imageUrl: previewUrl,
+  };
+
+  const handleGenerateCustomGravatar = (style) => {
+    setSelectedCustomStyle(style);
+    const generated = getGravatarUrl(customEmailSeed.trim() || userEmail || 'gamerbase-user', style, 240);
+    setPreviewUrl(generated);
+  };
 
   const handleConfirm = () => {
     onSelectAvatar(previewUrl);
@@ -59,7 +86,7 @@ export function GameAvatarPickerDialog({
         sx: {
           borderRadius: 2.5,
           bgcolor: 'background.default',
-          backgroundImage: 'radial-gradient(ellipse at top, rgba(0, 240, 255, 0.05), transparent 70%)',
+          backgroundImage: 'radial-gradient(ellipse at top, rgba(0, 240, 255, 0.06), transparent 70%)',
           border: '1px solid',
           borderColor: 'divider',
         },
@@ -86,7 +113,7 @@ export function GameAvatarPickerDialog({
               {title}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Choose your official game character identity for leaderboard rankings and discussions
+              Select from 20 free Gravatars or generate a custom Gravatar directly from your email
             </Typography>
           </Box>
         </Stack>
@@ -96,7 +123,7 @@ export function GameAvatarPickerDialog({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ p: 3 }}>
+      <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
         {/* Active Character Showcase Banner */}
         <Box
           sx={{
@@ -122,6 +149,7 @@ export function GameAvatarPickerDialog({
                 height: 68,
                 border: `3px solid ${currentPreview.badgeColor}`,
                 boxShadow: `0 0 16px ${currentPreview.badgeColor}40`,
+                bgcolor: 'background.neutral',
               }}
             />
             <Box>
@@ -156,11 +184,63 @@ export function GameAvatarPickerDialog({
             startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : <Iconify icon="solar:check-circle-bold" />}
             sx={{ fontWeight: 800, px: 3 }}
           >
-            Equip This Avatar
+            Equip This Gravatar
           </Button>
         </Box>
 
-        {/* Game Filter Chips */}
+        {/* Generate Custom From Email Seed */}
+        <Card
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            border: '1px dashed',
+            borderColor: 'primary.dark',
+            bgcolor: 'rgba(0, 240, 255, 0.03)',
+          }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main', display: 'block', mb: 1 }}>
+            GENERATE DYNAMIC GRAVATAR FROM YOUR EMAIL OR GAMER HANDLE:
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems="center">
+            <TextField
+              size="small"
+              fullWidth
+              placeholder="Enter email or gamer tag (e.g. player@gamerbase.co)..."
+              value={customEmailSeed}
+              onChange={(e) => setCustomEmailSeed(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Iconify icon="solar:letter-bold" width={18} sx={{ color: 'text.secondary' }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ width: { xs: '100%', sm: 'auto' } }}>
+              {[
+                { label: 'Robot', style: 'robohash' },
+                { label: '8-Bit', style: 'retro' },
+                { label: 'Monster', style: 'monsterid' },
+                { label: 'Wavatar', style: 'wavatar' },
+                { label: 'Identicon', style: 'identicon' },
+              ].map((item) => (
+                <Chip
+                  key={item.style}
+                  label={item.label}
+                  size="small"
+                  clickable
+                  color={selectedCustomStyle === item.style ? 'primary' : 'default'}
+                  variant={selectedCustomStyle === item.style ? 'filled' : 'outlined'}
+                  onClick={() => handleGenerateCustomGravatar(item.style)}
+                  sx={{ fontWeight: 700, fontSize: 11 }}
+                />
+              ))}
+            </Stack>
+          </Stack>
+        </Card>
+
+        {/* Category Filter Chips */}
         <Stack
           direction="row"
           spacing={1}
@@ -171,14 +251,14 @@ export function GameAvatarPickerDialog({
             '&::-webkit-scrollbar': { height: 4 },
           }}
         >
-          {categories.map((cat) => {
-            const isSelected = activeCategory === cat;
+          {CATEGORY_FILTERS.map((cat) => {
+            const isSelected = activeCategory === cat.value;
             return (
               <Chip
-                key={cat}
-                label={cat}
+                key={cat.value}
+                label={cat.label}
                 clickable
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => setActiveCategory(cat.value)}
                 variant={isSelected ? 'filled' : 'outlined'}
                 color={isSelected ? 'primary' : 'default'}
                 sx={{
@@ -191,7 +271,7 @@ export function GameAvatarPickerDialog({
           })}
         </Stack>
 
-        {/* Avatars Grid */}
+        {/* 20 Gravatars Grid */}
         <Grid container spacing={2}>
           {filteredAvatars.map((avatar) => {
             const isChosen = previewUrl === avatar.imageUrl;
@@ -224,6 +304,7 @@ export function GameAvatarPickerDialog({
                         mx: 'auto',
                         mb: 1.5,
                         border: `2px solid ${avatar.badgeColor}`,
+                        bgcolor: 'background.neutral',
                       }}
                     />
                     <Typography
@@ -271,7 +352,7 @@ export function GameAvatarPickerDialog({
           disabled={isLoading}
           sx={{ fontWeight: 800 }}
         >
-          Confirm Avatar
+          Confirm Gravatar
         </Button>
       </DialogActions>
     </Dialog>

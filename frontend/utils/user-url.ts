@@ -11,7 +11,7 @@ export function toUsernameSlug(
   const raw =
     typeof input === 'string'
       ? input
-      : input?.username || input?.fullName || input?.displayName || input?.name || ''
+    : input?.username || input?.fullName || input?.displayName || input?.name || ''
 
   const slug = String(raw || '')
     .trim()
@@ -66,10 +66,11 @@ export function toGravatarHash(seed: string): string {
 
 export function getGravatarUrl(
   seedOrCurrentUrl: string | null | undefined,
-  fallbackSeed = 'gamerbase-user',
+  fallbackOrStyle: string = 'gamerbase-user',
   style: 'robohash' | 'monsterid' | 'retro' | 'wavatar' | 'identicon' = 'robohash',
-  size = 200
+  size = 240
 ): string {
+  // If seedOrCurrentUrl is already an authentic Gravatar URL, return it directly
   if (
     seedOrCurrentUrl &&
     seedOrCurrentUrl.includes('gravatar.com/avatar/') &&
@@ -78,6 +79,22 @@ export function getGravatarUrl(
   ) {
     return seedOrCurrentUrl
   }
-  const hash = toGravatarHash(fallbackSeed || seedOrCurrentUrl || 'gamer')
-  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=${style}&r=pg`
+
+  const validStyles = ['robohash', 'monsterid', 'retro', 'wavatar', 'identicon']
+  let effectiveStyle = style
+  let effectiveSeed = seedOrCurrentUrl
+
+  // Support calling getGravatarUrl(email, 'retro')
+  if (validStyles.includes(fallbackOrStyle)) {
+    effectiveStyle = fallbackOrStyle as any
+    effectiveSeed = seedOrCurrentUrl || 'gamer'
+  } else {
+    // Calling getGravatarUrl(avatarUrl, fallbackSlug)
+    if (!effectiveSeed || effectiveSeed.includes('unsplash.com') || effectiveSeed.includes('randomuser.me')) {
+      effectiveSeed = fallbackOrStyle || 'gamer'
+    }
+  }
+
+  const hash = toGravatarHash(effectiveSeed || 'gamer')
+  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=${effectiveStyle}&r=pg`
 }

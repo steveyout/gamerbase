@@ -156,7 +156,7 @@ export function UserSettingsView() {
 
   // 3. Select Gravatar Style
   const handleSelectGravatarStyle = (variant) => {
-    const url = getGravatarUrl(profile.email || authUser?.email || 'gamer', variant);
+    const url = getGravatarUrl(profile.email || authUser?.email || 'gamer', variant, 240);
     setProfile((prev) => ({ ...prev, avatarUrl: url }));
     showToast(`Switched avatar to Gravatar (${variant}) style! Click Save Profile to lock in.`);
   };
@@ -308,7 +308,7 @@ export function UserSettingsView() {
                       onClick={() => setAvatarPickerOpen(true)}
                       sx={{ fontWeight: 800, mb: 1.5 }}
                     >
-                      Browse Game Avatar Vault
+                      Choose From 20 Free Gravatars
                     </Button>
 
                     <Divider sx={{ my: 2 }}>
@@ -754,6 +754,8 @@ export function UserSettingsView() {
 
       {/* Gaming Avatar Picker Vault Dialog */}
       <GameAvatarPickerDialog
+        userEmail={profile.email || authUser?.email}
+        title='Choose From 20 Free Gravatars'
         open={avatarPickerOpen}
         onClose={() => setAvatarPickerOpen(false)}
         selectedAvatarUrl={profile.avatarUrl}

@@ -17,11 +17,17 @@ export function toUsernameSlug(nameOrEmail?: string | null): string {
 }
 
 /**
- * Returns a deterministic DiceBear / Gravatar style URL for any user without a custom upload
+ * Returns a deterministic Gravatar style URL for any user without a custom upload
  */
 export function ensureGravatarAvatar(avatarUrl: string | null | undefined, seed: string): string {
   if (avatarUrl && avatarUrl.trim() !== '') {
-    // If it's already an uploaded file path or valid external URL (Gravatar / DiceBear / Unsplash)
+    // If it's a legacy stock photo or random placeholder, replace with fresh Gravatar
+    if (avatarUrl.includes('images.unsplash.com') || avatarUrl.includes('randomuser.me')) {
+      const cleanSeed = (seed || 'gamerbase').trim().toLowerCase()
+      const hash = crypto.createHash('md5').update(cleanSeed).digest('hex')
+      return `https://www.gravatar.com/avatar/${hash}?s=240&d=robohash&r=pg`
+    }
+
     if (
       avatarUrl.startsWith('http://') ||
       avatarUrl.startsWith('https://') ||
@@ -32,11 +38,10 @@ export function ensureGravatarAvatar(avatarUrl: string | null | undefined, seed:
     }
   }
 
-  // Generate deterministic Gravatar-identicon MD5 hash based on email / identifier
+  // Generate deterministic Gravatar MD5 hash based on email / identifier
   const cleanSeed = (seed || 'gamerbase').trim().toLowerCase()
   const hash = crypto.createHash('md5').update(cleanSeed).digest('hex')
-  // We use Gravatar with retro/identicon fallback, plus standard Dicebear bottts fallback
-  return `https://www.gravatar.com/avatar/${hash}?d=identicon&s=200`
+  return `https://www.gravatar.com/avatar/${hash}?s=240&d=robohash&r=pg`
 }
 
 export default class User extends compose(BaseModel, withAuthFinder(hash)) {

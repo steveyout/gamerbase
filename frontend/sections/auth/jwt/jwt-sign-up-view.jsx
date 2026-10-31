@@ -27,6 +27,7 @@ import { Iconify } from 'src/components/iconify';
 import { Form, Field } from 'src/components/hook-form';
 import { GameAvatarPickerDialog } from 'src/components/avatar/game-avatar-picker-dialog';
 import { GAME_AVATARS, getAvatarByUrl } from 'src/utils/game-avatars';
+import { getGravatarUrl } from 'src/utils/user-url';
 
 import { signUp } from 'src/auth/context/jwt';
 import { useAuthContext } from 'src/auth/hooks';
@@ -70,8 +71,6 @@ export function JwtSignUpView() {
   const [selectedAvatarUrl, setSelectedAvatarUrl] = useState(GAME_AVATARS[0].imageUrl);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const currentAvatar = getAvatarByUrl(selectedAvatarUrl) || GAME_AVATARS[0];
-
   const defaultValues = {
     firstName: '',
     lastName: '',
@@ -88,8 +87,20 @@ export function JwtSignUpView() {
   const {
     handleSubmit,
     setError,
+    watch,
     formState: { isSubmitting },
   } = methods;
+
+  const enteredEmail = watch('email');
+
+  const matchedAvatar = getAvatarByUrl(selectedAvatarUrl);
+  const currentAvatar = matchedAvatar || {
+    name: 'Personal Gravatar',
+    game: 'Gravatar Network',
+    imageUrl: selectedAvatarUrl,
+    badgeColor: '#00F0FF',
+    flair: 'Verified Gravatar',
+  };
 
   const onSubmit = handleSubmit(async (data) => {
     setErrorMsg('');
@@ -120,25 +131,29 @@ export function JwtSignUpView() {
         return;
       }
 
-      // Handle general string / error message
+      // Check standard backend error responses
       const message =
-        typeof error === 'string'
-          ? error
-          : error?.message || error?.error || 'Registration failed. Please verify your details.';
+        error?.message ||
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        'Registration could not be completed. Please verify your information.';
+
       setErrorMsg(message);
     }
   });
 
   const renderHead = (
-    <Stack spacing={1.5} sx={{ mb: 4 }}>
-      <Typography variant="h5">Create your GamerBase account</Typography>
+    <Stack spacing={1.5} sx={{ mb: 4, textAlign: { xs: 'center', sm: 'left' } }}>
+      <Typography variant="h4" sx={{ fontWeight: 900 }}>
+        Join the GamerBase Guild
+      </Typography>
 
-      <Stack direction="row" spacing={0.5}>
+      <Stack direction="row" spacing={0.5} justifyContent={{ xs: 'center', sm: 'flex-start' }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Already have an account?
+          Already have a gamer profile?
         </Typography>
 
-        <Link component={RouterLink} href={paths.auth.signIn} variant="subtitle2">
+        <Link component={RouterLink} href={paths.auth.jwt.signIn} variant="subtitle2" color="primary">
           Sign in
         </Link>
       </Stack>
@@ -156,7 +171,8 @@ export function JwtSignUpView() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 2,
+        flexWrap: 'wrap',
+        gap: 1.5,
       }}
     >
       <Stack direction="row" spacing={2} alignItems="center">
@@ -164,14 +180,15 @@ export function JwtSignUpView() {
           src={currentAvatar.imageUrl}
           alt={currentAvatar.name}
           sx={{
-            width: 48,
-            height: 48,
+            width: 50,
+            height: 50,
             border: `2px solid ${currentAvatar.badgeColor}`,
             boxShadow: `0 0 10px ${currentAvatar.badgeColor}40`,
+            bgcolor: 'background.paper',
           }}
         />
         <Box>
-          <Stack direction="row" spacing={0.75} alignItems="center">
+          <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
             <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
               {currentAvatar.name}
             </Typography>
@@ -188,20 +205,34 @@ export function JwtSignUpView() {
             />
           </Stack>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Gaming Avatar Vault • {currentAvatar.flair}
+            Free Gravatars Vault • {currentAvatar.flair}
           </Typography>
         </Box>
       </Stack>
 
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={avatarPickerOpen.onTrue}
-        startIcon={<Iconify icon="solar:gamepad-bold" />}
-        sx={{ fontWeight: 700, fontSize: 12 }}
-      >
-        Change
-      </Button>
+      <Stack direction="row" spacing={1} alignItems="center">
+        {enteredEmail && enteredEmail.includes('@') && (
+          <Button
+            size="small"
+            variant="soft"
+            color="primary"
+            onClick={() => setSelectedAvatarUrl(getGravatarUrl(enteredEmail, 'robohash', 240))}
+            startIcon={<Iconify icon="solar:letter-bold" width={16} />}
+            sx={{ fontWeight: 700, fontSize: 11 }}
+          >
+            Email Gravatar
+          </Button>
+        )}
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={avatarPickerOpen.onTrue}
+          startIcon={<Iconify icon="solar:gamepad-bold" />}
+          sx={{ fontWeight: 700, fontSize: 12 }}
+        >
+          20 Free Gravatars
+        </Button>
+      </Stack>
     </Box>
   );
 
@@ -250,15 +281,21 @@ export function JwtSignUpView() {
 
       <LoadingButton
         fullWidth
-        color="primary"
+        color="inherit"
         size="large"
         type="submit"
         variant="contained"
         loading={isSubmitting}
-        loadingIndicator="Creating account..."
-        sx={{ fontWeight: 800 }}
+        sx={{
+          bgcolor: 'primary.main',
+          color: 'primary.contrastText',
+          fontWeight: 800,
+          '&:hover': {
+            bgcolor: 'primary.dark',
+          },
+        }}
       >
-        Sign up Free
+        Create GamerBase Account
       </LoadingButton>
     </Stack>
   );
@@ -306,7 +343,8 @@ export function JwtSignUpView() {
         onClose={avatarPickerOpen.onFalse}
         selectedAvatarUrl={selectedAvatarUrl}
         onSelectAvatar={(url) => setSelectedAvatarUrl(url)}
-        title="Choose Your Gaming Avatar"
+        title="Choose Your Free Gravatar"
+        userEmail={enteredEmail}
       />
     </>
   );
