@@ -1,5 +1,6 @@
 import type { ApplicationService } from '@adonisjs/core/types'
 import { socketService } from '#services/socket_service'
+import { aiCronSchedulerService } from '#services/ai_cron_scheduler_service'
 
 export default class SocketProvider {
   constructor(protected app: ApplicationService) {}
@@ -11,6 +12,7 @@ export default class SocketProvider {
       if (nodeServer) {
         socketService.init(nodeServer)
       }
+      aiCronSchedulerService.init()
     }
   }
 }

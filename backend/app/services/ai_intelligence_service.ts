@@ -41,6 +41,13 @@ export interface AiScrapeRewriteResult {
     detectedHardwareMentions: string[]
     detectedDrmMentions: string[]
     detectedFpsNumbers: number[]
+    detectedCrackEntries?: Array<{
+      gameTitle: string
+      status: 'cracked' | 'uncracked' | 'drm_free'
+      drmProtection: string
+      sceneGroup?: string
+      notes?: string
+    }>
     wordCount: number
   }
   aiRewritten: {
@@ -85,10 +92,18 @@ export interface AiScrapeRewriteResult {
     // For crack_status
     crackData?: {
       gameTitle: string
-      status: 'cracked' | 'uncracked' | 'bypassed'
+      status: 'cracked' | 'uncracked' | 'drm_free'
       drmProtection: string
       sceneGroup: string
       notes: string
+      cracksList?: Array<{
+        gameTitle: string
+        status: 'cracked' | 'uncracked' | 'drm_free'
+        drmProtection: string
+        sceneGroup?: string
+        crackDate?: string
+        notes?: string
+      }>
     }
     // For benchmark
     benchmarkData?: {
@@ -527,6 +542,7 @@ Transform the following scraped web content into 100% original, friendly, authen
 Target Entity Type: ${targetType}
 Persona Style: ${aiPersona}
 Custom Admin Instructions: ${options.customInstructions || 'Make it friendly, conversational, and rich in PC gaming context.'}
+Important: If Target Entity Type is "crack_status" and the source content contains multiple games (such as isitcracked.com, crackwatch, or a releases table), extract ALL games into "crackData.cracksList" where each item is { gameTitle, status ("cracked"|"uncracked"|"drm_free"), drmProtection, sceneGroup, notes }.
 Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
 
     const externalRewrite = await this.callExternalLlmJson<AiScrapeRewriteResult['aiRewritten']>(
@@ -695,6 +711,70 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
       }
     }
 
+    // Detect crack status entries from HTML tables, list elements, or text (e.g. isitcracked.com)
+    const detectedCrackEntries: Array<{
+      gameTitle: string
+      status: 'cracked' | 'uncracked' | 'drm_free'
+      drmProtection: string
+      sceneGroup?: string
+      notes?: string
+    }> = []
+
+    const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi
+    let rMatch: RegExpExecArray | null
+    while ((rMatch = rowRegex.exec(htmlOrText)) !== null && detectedCrackEntries.length < 30) {
+      const rowContent = rMatch[1]
+      const cells: string[] = []
+      const cRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi
+      let cMatch: RegExpExecArray | null
+      while ((cMatch = cRegex.exec(rowContent)) !== null) {
+        cells.push(decodeEntities(cMatch[1].replace(/<[^>]+>/g, ' ')).trim())
+      }
+      if (cells.length >= 2) {
+        const fullRow = cells.join(' ')
+        if (/cracked|uncracked|denuvo|steam|drm|bypassed|unprotected/i.test(fullRow)) {
+          const title = cells[0]
+          if (title && title.length > 2 && !/^(title|game|status|name|drm)/i.test(title)) {
+            const isCracked = /cracked|unprotected|bypassed/i.test(fullRow)
+            const isDrmFree = /drm[ -]?free|gog/i.test(fullRow)
+            const drm = fullRow.match(/denuvo|vmprotect|arxan|steam\s*drm|steam/i)?.[0] || 'Steam DRM'
+            const scene = fullRow.match(/rune|flt|empress|codex|skidrow|fitgirl|dodi/i)?.[0] || null
+            detectedCrackEntries.push({
+              gameTitle: title.slice(0, 100),
+              status: isDrmFree ? 'drm_free' : isCracked ? 'cracked' : 'uncracked',
+              drmProtection: drm.toUpperCase(),
+              sceneGroup: scene ? scene.toUpperCase() : undefined,
+              notes: `Ingested from ${sourceUrl}`,
+            })
+          }
+        }
+      }
+    }
+
+    // Also parse pattern-based lines if no table rows found:
+    if (detectedCrackEntries.length === 0) {
+      const linePattern =
+        /(?:^|\n)\s*([A-Za-z0-9][A-Za-z0-9\s:.-]{2,50})\s*[-–—:|]\s*(CRACKED|UNCRACKED|BYPASSED|DRM[ -]?FREE)\s*(?:by|via)?\s*([A-Za-z0-9_-]+)?/gi
+      let lMatch: RegExpExecArray | null
+      while ((lMatch = linePattern.exec(htmlOrText)) !== null && detectedCrackEntries.length < 30) {
+        const title = lMatch[1].trim()
+        const rawStatus = lMatch[2].toUpperCase()
+        const scene = lMatch[3]?.trim()
+        const status: 'cracked' | 'uncracked' | 'drm_free' = rawStatus.includes('FREE')
+          ? 'drm_free'
+          : rawStatus.includes('CRACK') || rawStatus.includes('BYPASS')
+            ? 'cracked'
+            : 'uncracked'
+        detectedCrackEntries.push({
+          gameTitle: title,
+          status,
+          drmProtection: /denuvo/i.test(title + ' ' + htmlOrText) ? 'Denuvo' : 'Steam DRM',
+          sceneGroup: scene || undefined,
+          notes: `Ingested from ${sourceUrl}`,
+        })
+      }
+    }
+
     // Detect game title candidate
     const detectedGameTitle =
       (gameTitleHint && gameTitleHint.trim()) ||
@@ -717,6 +797,7 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
       detectedHardwareMentions,
       detectedDrmMentions,
       detectedFpsNumbers,
+      detectedCrackEntries,
       wordCount: combinedCorpus.split(/\s+/).filter(Boolean).length,
     }
   }
@@ -855,17 +936,25 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
         },
       },
       crackData: {
-        gameTitle: gameTitle.slice(0, 120),
-        status: extracted.detectedDrmMentions.some((d) => /cracked|rune|flt|empress|codex/i.test(d))
-          ? 'cracked'
-          : 'uncracked',
+        gameTitle: extracted.detectedCrackEntries?.[0]?.gameTitle || gameTitle.slice(0, 120),
+        status:
+          extracted.detectedCrackEntries?.[0]?.status ||
+          (extracted.detectedDrmMentions.some((d) => /cracked|rune|flt|empress|codex/i.test(d))
+            ? 'cracked'
+            : 'uncracked'),
         drmProtection:
+          extracted.detectedCrackEntries?.[0]?.drmProtection ||
           extracted.detectedDrmMentions.find((d) => /denuvo|steam|vmprotect|arxan/i.test(d)) ||
           'Steam DRM',
         sceneGroup:
+          extracted.detectedCrackEntries?.[0]?.sceneGroup ||
           extracted.detectedDrmMentions.find((d) => /rune|flt|empress|codex|fitgirl|dodi/i.test(d)) ||
           'NONE',
         notes: `Community-verified DRM & preservation update summarized from ${extracted.pageTitle}.`,
+        cracksList:
+          extracted.detectedCrackEntries && extracted.detectedCrackEntries.length > 0
+            ? extracted.detectedCrackEntries
+            : undefined,
       },
       benchmarkData: {
         gameTitle: gameTitle.slice(0, 120),

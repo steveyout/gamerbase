@@ -280,11 +280,14 @@ router
 
         // 13. AI Web Scraper & Automated Cron Feeds
         router.get('ai-scraper/jobs', [AdsAndAiScraperController, 'listScrapeJobs'])
+        router.get('ai-scraper/jobs/:id', [AdsAndAiScraperController, 'getScrapeJob']).use(middleware.role(['admin', 'moderator']))
+        router.put('ai-scraper/jobs/:id', [AdsAndAiScraperController, 'updateScrapeJob']).use(middleware.role(['admin', 'moderator']))
         router.post('ai-scraper/preview', [AdsAndAiScraperController, 'previewScrapeUrl']).use(middleware.role(['admin', 'moderator']))
         router.post('ai-scraper/publish', [AdsAndAiScraperController, 'publishScrapedContent']).use(middleware.role(['admin', 'moderator']))
         router.delete('ai-scraper/jobs/:id', [AdsAndAiScraperController, 'deleteScrapeJob']).use(middleware.role(['admin']))
         router.get('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'listCronFeeds'])
         router.post('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'createOrUpdateCronFeed']).use(middleware.role(['admin', 'moderator']))
+        router.put('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'createOrUpdateCronFeed']).use(middleware.role(['admin', 'moderator']))
         router.post('ai-scraper/cron-feeds/:id/run', [AdsAndAiScraperController, 'runCronFeedNow']).use(middleware.role(['admin', 'moderator']))
         router.patch('ai-scraper/cron-feeds/:id/toggle', [AdsAndAiScraperController, 'toggleCronFeed']).use(middleware.role(['admin', 'moderator']))
         router.delete('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'deleteCronFeed']).use(middleware.role(['admin']))

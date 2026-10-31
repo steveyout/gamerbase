@@ -14,6 +14,7 @@ import Button from '@mui/material/Button';
 import Select from '@mui/material/Select';
 import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
+import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
 import Snackbar from '@mui/material/Snackbar';
@@ -26,17 +27,17 @@ import InputLabel from '@mui/material/InputLabel';
 import IconButton from '@mui/material/IconButton';
 import FormControl from '@mui/material/FormControl';
 import DialogTitle from '@mui/material/DialogTitle';
+import { alpha, useTheme } from '@mui/material/styles';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
-import { alpha, useTheme } from '@mui/material/styles';
 import TableContainer from '@mui/material/TableContainer';
 import TablePagination from '@mui/material/TablePagination';
-import Tooltip from '@mui/material/Tooltip';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import { DashboardContent } from 'src/layouts/dashboard';
 import axiosInstance from 'src/utils/axios';
+
+import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Iconify } from 'src/components/iconify';
 
@@ -90,6 +91,15 @@ const AI_PERSONAS = [
 ];
 
 const QUICK_SAMPLE_SOURCES = [
+  {
+    label: 'IsItCracked.com Live Crack Tracker',
+    url: 'https://isitcracked.com/',
+    gameTitleHint: 'PC Games Crack Tracker',
+    persona: 'drm_watcher',
+    targetType: 'crack_status',
+    rawInputText:
+      'Title: IsItCracked.com - Video Game DRM & Crack Status Tracker\nSilent Hill 2 | Status: Cracked | Scene Group: RUNE | DRM: Steam DRM\nBlack Myth: Wukong | Status: Uncracked | Scene Group: None | DRM: Denuvo Anti-Tamper\nDragon Age: The Veilguard | Status: DRM Free | Scene Group: DRM-Free | DRM: EA App / Clean\nGod of War Ragnarok | Status: Cracked | Scene Group: FLT | DRM: PlayStation PC SDK\nWarhammer 40,000: Space Marine 2 | Status: Cracked | Scene Group: RUNE | DRM: Epic Online Services',
+  },
   {
     label: 'Cyberpunk 2077 Voice Cast (Idris Elba & Keanu Reeves)',
     url: 'https://www.imdb.com/title/tt3810192/fullcredits',
@@ -171,6 +181,9 @@ export function AdminAiScraperView({ embedded = false }) {
   const [loadingFeeds, setLoadingFeeds] = useState(true);
   const [runningFeedId, setRunningFeedId] = useState(null);
   const [cronDialogOpen, setCronDialogOpen] = useState(false);
+  const [editingFeedId, setEditingFeedId] = useState(null);
+  const [editingJob, setEditingJob] = useState(null);
+  const [jobEditDialogOpen, setJobEditDialogOpen] = useState(false);
   const [newFeed, setNewFeed] = useState({
     name: '',
     targetType: 'crack_status',
@@ -374,15 +387,39 @@ export function AdminAiScraperView({ embedded = false }) {
     }
   };
 
+  const handleOpenEditFeed = (feed) => {
+    setNewFeed({
+      id: feed.id,
+      name: feed.name || '',
+      targetType: feed.targetType || 'crack_status',
+      cronExpression: feed.cronExpression || '0 */6 * * *',
+      sourceUrl: feed.sourceUrl || '',
+      gameTitleHint: feed.gameTitleHint || '',
+      aiPersona: feed.aiPersona || 'drm_watcher',
+      boardSlug: feed.boardSlug || 'general',
+      customInstructions: feed.customInstructions || '',
+      isActive: feed.isActive !== undefined ? Boolean(feed.isActive) : true,
+      autoPublish: feed.autoPublish !== undefined ? Boolean(feed.autoPublish) : true,
+    });
+    setEditingFeedId(feed.id);
+    setCronDialogOpen(true);
+  };
+
   const handleCreateFeed = async () => {
     if (!newFeed.name.trim()) {
       setToast({ open: true, message: 'Please provide a feed name', severity: 'warning' });
       return;
     }
     try {
-      await axiosInstance.post('/api/v1/admin/ai-scraper/cron-feeds', newFeed);
-      setToast({ open: true, message: 'Automated cron feed created!', severity: 'success' });
+      if (editingFeedId) {
+        await axiosInstance.put(`/api/v1/admin/ai-scraper/cron-feeds/${editingFeedId}`, newFeed);
+        setToast({ open: true, message: 'Automated cron feed updated successfully!', severity: 'success' });
+      } else {
+        await axiosInstance.post('/api/v1/admin/ai-scraper/cron-feeds', newFeed);
+        setToast({ open: true, message: 'Automated cron feed created!', severity: 'success' });
+      }
       setCronDialogOpen(false);
+      setEditingFeedId(null);
       setNewFeed({
         name: '',
         targetType: 'crack_status',
@@ -391,12 +428,78 @@ export function AdminAiScraperView({ embedded = false }) {
         gameTitleHint: '',
         aiPersona: 'drm_watcher',
         boardSlug: 'general',
+        customInstructions: '',
         isActive: true,
+        autoPublish: true,
       });
       fetchCronFeeds();
     } catch (err) {
-      setToast({ open: true, message: err?.message || 'Failed to create feed', severity: 'error' });
+      setToast({ open: true, message: err?.message || 'Failed to save feed', severity: 'error' });
     }
+  };
+
+  const handleOpenEditJob = (job) => {
+    setEditingJob({
+      id: job.id,
+      sourceUrl: job.sourceUrl || '',
+      targetType: job.targetType || 'community_post',
+      aiPersona: job.aiPersona || 'friendly_gamer',
+      status: job.status || 'preview_ready',
+      title: job.aiRewritten?.title || job.aiRewritten?.postTitle || job.rawExtracted?.pageTitle || '',
+      summary: job.aiRewritten?.summary || '',
+      content: job.aiRewritten?.postContent || job.rawExtracted?.rawText || '',
+      rawExtracted: job.rawExtracted || {},
+      aiRewritten: job.aiRewritten || {},
+      publishImmediately: false,
+    });
+    setJobEditDialogOpen(true);
+  };
+
+  const handleSaveJob = async () => {
+    if (!editingJob) return;
+    try {
+      const updatedRewritten = {
+        ...(editingJob.aiRewritten || {}),
+        title: editingJob.title,
+        postTitle: editingJob.title,
+        summary: editingJob.summary,
+        postContent: editingJob.content,
+      };
+
+      await axiosInstance.put(`/api/v1/admin/ai-scraper/jobs/${editingJob.id}`, {
+        targetType: editingJob.targetType,
+        aiPersona: editingJob.aiPersona,
+        status: editingJob.status,
+        aiRewritten: updatedRewritten,
+        publishImmediately: editingJob.publishImmediately,
+      });
+
+      setToast({
+        open: true,
+        message: editingJob.publishImmediately
+          ? 'Scrape job updated and published to live records!'
+          : 'Scrape job updated successfully!',
+        severity: 'success',
+      });
+      setJobEditDialogOpen(false);
+      setEditingJob(null);
+      fetchHistory();
+    } catch (err) {
+      setToast({ open: true, message: err?.message || 'Failed to update job', severity: 'error' });
+    }
+  };
+
+  const handleLoadJobIntoStudio = (job) => {
+    setCurrentJobId(job.id);
+    setSourceUrl(job.sourceUrl || '');
+    setTargetType(job.targetType || 'community_post');
+    setAiPersona(job.aiPersona || 'friendly_gamer');
+    if (job.rawExtracted) setRawExtracted(job.rawExtracted);
+    if (job.aiRewritten) {
+      setEditableRewrite(job.aiRewritten);
+    }
+    setJobEditDialogOpen(false);
+    setToast({ open: true, message: `Loaded Job #${job.id} into Main Studio Editor!`, severity: 'info' });
   };
 
   const content = (
@@ -586,6 +689,15 @@ export function AdminAiScraperView({ embedded = false }) {
                     </TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                        <Tooltip title="Edit Feed Pipeline">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => handleOpenEditFeed(feed)}
+                          >
+                            <Iconify icon="solar:pen-bold" />
+                          </IconButton>
+                        </Tooltip>
                         <Tooltip title="Run Scraper Feed Now">
                           <span>
                             <IconButton
@@ -874,6 +986,36 @@ export function AdminAiScraperView({ embedded = false }) {
                   </Box>
                 )}
 
+                                {/* Crack Status Intel Preview */}
+                {editableRewrite.crackData && (
+                  <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(theme.palette.error.main, 0.08), border: `1px solid ${alpha(theme.palette.error.main, 0.2)}` }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'error.main', mb: 1 }}>
+                      Extracted DRM & Crack Status Entries ({editableRewrite.crackData.cracksList?.length || 1})
+                    </Typography>
+                    <Stack spacing={1}>
+                      {(editableRewrite.crackData.cracksList || [editableRewrite.crackData]).map((cr, idx) => (
+                        <Stack key={idx} direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                          <Typography variant="caption" sx={{ fontWeight: 800 }}>
+                            {cr.gameTitle}:
+                          </Typography>
+                          <Chip
+                            size="small"
+                            color={cr.status === 'cracked' ? 'success' : cr.status === 'drm_free' ? 'info' : 'warning'}
+                            label={cr.status?.toUpperCase()}
+                            sx={{ fontWeight: 800, height: 20, fontSize: '0.65rem' }}
+                          />
+                          {cr.drmProtection && (
+                            <Chip size="small" variant="outlined" label={cr.drmProtection} sx={{ height: 20, fontSize: '0.65rem' }} />
+                          )}
+                          {cr.sceneGroup && (
+                            <Chip size="small" variant="outlined" color="secondary" label={cr.sceneGroup} sx={{ height: 20, fontSize: '0.65rem' }} />
+                          )}
+                        </Stack>
+                      ))}
+                    </Stack>
+                  </Box>
+                )}
+
                 <TextField
                   fullWidth
                   label="Title / Summary"
@@ -1019,15 +1161,26 @@ export function AdminAiScraperView({ embedded = false }) {
                       />
                     </TableCell>
                     <TableCell align="right">
-                      <Tooltip title="Purge Log Record">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => handleDeleteJob(job.id)}
-                        >
-                          <Iconify icon="solar:trash-bin-trash-bold" />
-                        </IconButton>
-                      </Tooltip>
+                      <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                        <Tooltip title="Inspect & Edit Job">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => handleOpenEditJob(job)}
+                          >
+                            <Iconify icon="solar:pen-bold" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Purge Log Record">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => handleDeleteJob(job.id)}
+                          >
+                            <Iconify icon="solar:trash-bin-trash-bold" />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))
@@ -1049,6 +1202,120 @@ export function AdminAiScraperView({ embedded = false }) {
         />
       </Card>
 
+            {/* Inspect & Edit Scrape Job Dialog */}
+      <Dialog
+        open={jobEditDialogOpen}
+        onClose={() => setJobEditDialogOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 900 }}>
+          {editingJob ? `Inspect & Edit AI Scrape Job (#${editingJob.id})` : 'Edit Scrape Job'}
+        </DialogTitle>
+        <DialogContent>
+          {editingJob && (
+            <Stack spacing={2.5} sx={{ mt: 1 }}>
+              <TextField
+                fullWidth
+                disabled
+                size="small"
+                label="Source URL / Input Path"
+                value={editingJob.sourceUrl}
+              />
+
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>Target Intel Type (Where to Feed)</InputLabel>
+                    <Select
+                      label="Target Intel Type (Where to Feed)"
+                      value={editingJob.targetType}
+                      onChange={(e) => setEditingJob({ ...editingJob, targetType: e.target.value })}
+                    >
+                      {TARGET_TYPES.map((t) => (
+                        <MenuItem key={t.value} value={t.value}>
+                          {t.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>Job Status</InputLabel>
+                    <Select
+                      label="Job Status"
+                      value={editingJob.status}
+                      onChange={(e) => setEditingJob({ ...editingJob, status: e.target.value })}
+                    >
+                      <MenuItem value="preview_ready">Preview Ready</MenuItem>
+                      <MenuItem value="published">Published</MenuItem>
+                      <MenuItem value="failed">Failed</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
+              </Grid>
+
+              <TextField
+                fullWidth
+                label="Synthesized Title / Headline"
+                value={editingJob.title}
+                onChange={(e) => setEditingJob({ ...editingJob, title: e.target.value })}
+              />
+
+              <TextField
+                fullWidth
+                multiline
+                rows={2}
+                label="Summary / Extraction Notes"
+                value={editingJob.summary}
+                onChange={(e) => setEditingJob({ ...editingJob, summary: e.target.value })}
+              />
+
+              <TextField
+                fullWidth
+                multiline
+                rows={5}
+                label="Synthesized Content / Intel Data"
+                value={editingJob.content}
+                onChange={(e) => setEditingJob({ ...editingJob, content: e.target.value })}
+              />
+
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={editingJob.publishImmediately}
+                    onChange={(e) => setEditingJob({ ...editingJob, publishImmediately: e.target.checked })}
+                    color="success"
+                  />
+                }
+                label="Safely publish updated records to platform live database now"
+              />
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
+          {editingJob && (
+            <Button
+              color="info"
+              variant="outlined"
+              startIcon={<Iconify icon="solar:pen-bold" />}
+              onClick={() => handleLoadJobIntoStudio(editingJob)}
+            >
+              Load into Main Studio Editor
+            </Button>
+          )}
+          <Stack direction="row" spacing={1}>
+            <Button onClick={() => setJobEditDialogOpen(false)} color="inherit">
+              Cancel
+            </Button>
+            <Button variant="contained" color="primary" onClick={handleSaveJob} sx={{ fontWeight: 800 }}>
+              Save Changes
+            </Button>
+          </Stack>
+        </DialogActions>
+      </Dialog>
+
       {/* Add Cron Feed Dialog */}
       <Dialog
         open={cronDialogOpen}
@@ -1056,7 +1323,7 @@ export function AdminAiScraperView({ embedded = false }) {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 900 }}>Create Automated AI Cron Feed</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>{editingFeedId ? `Edit Automated AI Cron Feed (#${editingFeedId})` : 'Create Automated AI Cron Feed'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ mt: 1 }}>
             <TextField
@@ -1146,6 +1413,27 @@ export function AdminAiScraperView({ embedded = false }) {
               }
               label="Activate feed immediately after creation"
             />
+
+            <TextField
+              fullWidth
+              multiline
+              rows={2}
+              label="Custom Extraction & AI Persona Instructions (Optional)"
+              placeholder="e.g. Extract latest scene releases, crack status, and Denuvo updates..."
+              value={newFeed.customInstructions || ''}
+              onChange={(e) => setNewFeed({ ...newFeed, customInstructions: e.target.value })}
+            />
+
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={newFeed.autoPublish !== undefined ? Boolean(newFeed.autoPublish) : true}
+                  onChange={(e) => setNewFeed({ ...newFeed, autoPublish: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Automatically publish synthesized records to platform database"
+            />
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
@@ -1153,7 +1441,7 @@ export function AdminAiScraperView({ embedded = false }) {
             Cancel
           </Button>
           <Button variant="contained" color="primary" onClick={handleCreateFeed} sx={{ fontWeight: 800 }}>
-            Create Scheduled Feed
+            {editingFeedId ? 'Update Feed Pipeline' : 'Create Scheduled Feed'}
           </Button>
         </DialogActions>
       </Dialog>

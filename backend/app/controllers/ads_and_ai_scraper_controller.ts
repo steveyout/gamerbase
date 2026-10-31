@@ -651,10 +651,75 @@ export default class AdsAndAiScraperController {
    * Delete AI Scrape Job history record
    * DELETE /api/v1/admin/ai-scraper/jobs/:id
    */
-  public async deleteScrapeJob({ params, response }: HttpContext) {
+    public async deleteScrapeJob({ params, response }: HttpContext) {
     const job = await AiScrapeJob.findOrFail(params.id)
     await job.delete()
     return response.ok({ message: 'Scrape job deleted', id: Number(params.id) })
+  }
+
+  /**
+   * Get single AI Scrape Job details
+   * GET /api/v1/admin/ai-scraper/jobs/:id
+   */
+  public async getScrapeJob({ params, response }: HttpContext) {
+    const job = await AiScrapeJob.findOrFail(params.id)
+    return response.ok({ job: job.serialize() })
+  }
+
+  /**
+   * Update AI Scrape Job record
+   * PUT /api/v1/admin/ai-scraper/jobs/:id
+   */
+  public async updateScrapeJob({ auth, params, request, response }: HttpContext) {
+    const admin = auth.getUserOrFail()
+    const job = await AiScrapeJob.findOrFail(params.id)
+
+    if (request.input('targetType')) {
+      job.targetType = request.input('targetType')
+    }
+    if (request.input('aiPersona')) {
+      job.aiPersona = request.input('aiPersona')
+    }
+    if (request.input('status')) {
+      job.status = request.input('status')
+    }
+    if (request.input('rawExtracted')) {
+      job.rawExtracted = {
+        ...(job.rawExtracted || {}),
+        ...request.input('rawExtracted'),
+      }
+    }
+    if (request.input('aiRewritten')) {
+      job.aiRewritten = {
+        ...(job.aiRewritten || {}),
+        ...request.input('aiRewritten'),
+      }
+    }
+
+    await job.save()
+
+    let published = null
+    if (request.input('publishImmediately') === true) {
+      published = await this.executePublishScrapedEntity(admin, job, job.aiRewritten)
+    }
+
+    await eventLoggerService.log({
+      event: 'AI_SCRAPE_JOB_UPDATED',
+      category: 'ai_scraper',
+      severity: 'info',
+      actorId: admin.id,
+      actor: admin.email,
+      targetType: 'ai_scrape_job',
+      targetId: job.id,
+      ip: request.ip(),
+      details: `Updated AI scrape job #${job.id} (target: ${job.targetType}${published ? ', published immediately' : ''})`,
+    })
+
+    return response.ok({
+      message: published ? `Job updated and published to ${published.entityType}!` : 'Scrape job updated successfully!',
+      job: job.serialize(),
+      published,
+    })
   }
 
   /**
@@ -837,40 +902,101 @@ export default class AdsAndAiScraperController {
       return { entityType: 'game', entityId: game.id, title: game.title, slug: game.slug }
     }
 
-    if (targetType === 'crack_status') {
+        if (targetType === 'crack_status') {
       const cData = rewritten?.crackData || {}
-      const gameTitle = String(cData.gameTitle || rewritten?.title || 'PC Title').trim()
-      const slug = gameTitle
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)+/g, '')
+      const rawList: any[] =
+        Array.isArray(cData.cracksList) && cData.cracksList.length > 0
+          ? cData.cracksList
+          : cData.gameTitle
+            ? [cData]
+            : []
 
-      const matchingGame = await Game.query().whereILike('title', `%${gameTitle}%`).first()
+      if (rawList.length === 0) {
+        rawList.push({
+          gameTitle: String(rewritten?.title || 'Featured PC Title').trim(),
+          status: 'uncracked',
+          drmProtection: 'Steam DRM',
+        })
+      }
 
-      const crack = await GameCrack.updateOrCreate(
-        { slug },
-        {
-          gameId: matchingGame?.id ?? undefined,
-          gameTitle,
-          slug,
-          drmProtection: cData.drmProtection || 'Steam DRM',
-          status:
-            cData.status === 'cracked' || cData.status === 'drm_free'
-              ? cData.status
-              : 'uncracked',
-          sceneGroup: cData.sceneGroup || null,
-          notes: cData.notes || rewritten?.summary || null,
-          crackDate: cData.status === 'cracked' ? DateTime.now() : null,
+      let count = 0
+      let lastCrack: GameCrack | null = null
+      const processedTitles: string[] = []
+
+      for (const item of rawList) {
+        const gameTitle = String(item.gameTitle || '').trim()
+        if (!gameTitle || gameTitle.length < 2) continue
+
+        const slug = gameTitle
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)+/g, '')
+
+        if (!slug) continue
+
+        let matchingGame = await Game.findBy('slug', slug)
+        if (!matchingGame) {
+          matchingGame = await Game.query().whereILike('title', gameTitle).first()
         }
-      )
+
+        let cleanStatus: 'cracked' | 'uncracked' | 'drm_free' = 'uncracked'
+        const rawStatus = String(item.status || '').toLowerCase()
+        if (rawStatus.includes('free') || rawStatus === 'drm_free') {
+          cleanStatus = 'drm_free'
+        } else if (rawStatus.includes('crack') || rawStatus.includes('bypass')) {
+          cleanStatus = 'cracked'
+        } else {
+          cleanStatus = 'uncracked'
+        }
+
+        const existingCrack = await GameCrack.findBy('slug', slug)
+
+        if (existingCrack) {
+          existingCrack.gameTitle = gameTitle
+          if (matchingGame?.id) existingCrack.gameId = matchingGame.id
+          existingCrack.drmProtection = item.drmProtection || existingCrack.drmProtection || 'Steam DRM'
+          existingCrack.status = cleanStatus
+          if (item.sceneGroup) existingCrack.sceneGroup = item.sceneGroup
+          if (item.notes) existingCrack.notes = item.notes
+          if (cleanStatus === 'cracked' && !existingCrack.crackDate) {
+            existingCrack.crackDate = item.crackDate ? DateTime.fromISO(item.crackDate) : DateTime.now()
+          }
+          await existingCrack.save()
+          lastCrack = existingCrack
+        } else {
+          lastCrack = await GameCrack.create({
+            gameId: matchingGame?.id ?? null,
+            gameTitle,
+            slug,
+            drmProtection: item.drmProtection || 'Steam DRM',
+            status: cleanStatus,
+            sceneGroup: item.sceneGroup || null,
+            notes: item.notes || rewritten?.summary || null,
+            crackDate:
+              cleanStatus === 'cracked'
+                ? item.crackDate
+                  ? DateTime.fromISO(item.crackDate)
+                  : DateTime.now()
+                : null,
+          })
+        }
+
+        count++
+        processedTitles.push(gameTitle)
+      }
 
       job.status = 'published'
       job.createdEntityType = 'crack_status'
-      job.createdEntityId = crack.id
+      job.createdEntityId = lastCrack?.id || 0
       await job.save()
 
       await redisService.delPattern('cracks:*')
-      return { entityType: 'crack_status', entityId: crack.id, title: crack.gameTitle, slug: crack.slug }
+      return {
+        entityType: 'crack_status',
+        entityId: lastCrack?.id || 0,
+        title: count > 1 ? `Batch of ${count} PC Crack Statuses (${processedTitles.slice(0, 3).join(', ')}...)` : (lastCrack?.gameTitle || 'Crack Status'),
+        slug: lastCrack?.slug,
+      }
     }
 
     if (targetType === 'benchmark') {
@@ -1082,6 +1208,24 @@ export default class AdsAndAiScraperController {
   public async listCronFeeds({ response }: HttpContext) {
     let feeds = await AiScrapeCronFeed.query().orderBy('id', 'asc')
 
+    // Ensure isitcracked.com watcher is seeded
+    const hasIsItCracked = feeds.some((f) => (f.sourceUrl || '').toLowerCase().includes('isitcracked.com'))
+    if (!hasIsItCracked) {
+      await AiScrapeCronFeed.create({
+        name: 'IsItCracked.com Daily Feed Watcher',
+        feedType: 'crack_status' as const,
+        cronExpression: '0 */6 * * *',
+        sourceUrl: 'https://isitcracked.com/',
+        targetType: 'crack_status',
+        aiPersona: 'drm_watcher',
+        customInstructions: 'Extract latest releases, crack status (cracked, uncracked, drm_free), scene release groups (FLT, RUNE, EMPRESS), DRM protection type, and crack dates.',
+        isActive: true,
+        autoPublish: true,
+        totalRunsCount: 0,
+      })
+      feeds = await AiScrapeCronFeed.query().orderBy('id', 'asc')
+    }
+
     if (feeds.length === 0) {
       // Seed default production feeds
       const defaultFeeds = [
@@ -1140,9 +1284,9 @@ export default class AdsAndAiScraperController {
    * Create or update an AI Scraper Cron Feed
    * POST /api/v1/admin/ai-scraper/cron-feeds
    */
-  public async createOrUpdateCronFeed({ auth, request, response }: HttpContext) {
+  public async createOrUpdateCronFeed({ auth, params, request, response }: HttpContext) {
     const admin = auth.getUserOrFail()
-    const id = request.input('id') ? Number(request.input('id')) : null
+    const id = params?.id ? Number(params.id) : (request.input('id') ? Number(request.input('id')) : null)
 
     let feed: AiScrapeCronFeed | null = null
     if (id) {
