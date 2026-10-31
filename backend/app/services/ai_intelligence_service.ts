@@ -118,34 +118,44 @@ export class AiIntelligenceService {
    */
   private static readonly OFF_TOPIC_PATTERNS: Array<{ category: string; regex: RegExp }> = [
     {
-      category: 'Cooking & Recipes',
+      category: 'Cooking & Food Recipes',
       regex:
-        /\b(recipe|bake|baking|tablespoon|teaspoon|preheat oven|lasagna|sourdough|pancake|marinate|olive oil|chopped onions|simmer for|cooking pasta|chicken breast|air fryer)\b/i,
+        /\b(recipe|bake|baking|tablespoon|teaspoon|preheat oven|lasagna|sourdough|pancake|marinate|olive oil|chopped onions|simmer for|cooking pasta|chicken breast|air fryer|ingredients|delicious meal|soup recipe|dinner ideas)\b/i,
     },
     {
-      category: 'Crypto, Forex & Get-Rich Spam',
+      category: 'Crypto, Forex & Get-Rich Schemes',
       regex:
-        /\b(crypto airdrop|forex signal|guaranteed profit|binary options|passive income|memecoin|100x gem|telegram pump|loan approval|credit score repair|tax return|real estate investment|mortgage rate)\b/i,
+        /\b(crypto airdrop|forex signal|guaranteed profit|binary options|passive income|memecoin|100x gem|telegram pump|loan approval|credit score repair|tax return|real estate investment|mortgage rate|wallet connect|seed phrase|investment fund)\b/i,
     },
     {
-      category: 'Politics & Non-Gaming News',
+      category: 'Politics & General News',
       regex:
-        /\b(presidential election|senate bill|parliamentary vote|supreme court ruling|foreign policy|immigration law|tax legislation|political party)\b/i,
+        /\b(presidential election|senate bill|parliamentary vote|supreme court ruling|foreign policy|immigration law|tax legislation|political party|prime minister|democrats|republicans|parliament|congressional)\b/i,
     },
     {
-      category: 'Medical, Fitness & Diet',
+      category: 'Medical, Fitness & Weight Loss',
       regex:
-        /\b(weight loss pill|keto diet|intermittent fasting|calorie deficit|protein shake recipe|dental implant|dermatologist|blood pressure medication)\b/i,
+        /\b(weight loss pill|keto diet|intermittent fasting|calorie deficit|protein shake recipe|dental implant|dermatologist|blood pressure medication|supplements to cure|hair loss cure)\b/i,
     },
     {
       category: 'Academic Homework & Essays',
       regex:
-        /\b(write my essay|calculus homework|organic chemistry exam|dissertation help|apa citation|shakespeare analysis|photosynthesis equation)\b/i,
+        /\b(write my essay|calculus homework|organic chemistry exam|dissertation help|apa citation|shakespeare analysis|photosynthesis equation|algebra homework|geometry proofs)\b/i,
     },
     {
       category: 'Dating, Relationships & Lifestyle',
       regex:
-        /\b(tinder profile|breakup advice|wedding planner|divorce lawyer|horoscope compatibility|astrology sign|skincare routine|hair transplant)\b/i,
+        /\b(tinder profile|breakup advice|wedding planner|divorce lawyer|horoscope compatibility|astrology sign|skincare routine|hair transplant|relationship advice)\b/i,
+    },
+    {
+      category: 'Real Estate, Auto & Classifieds',
+      regex:
+        /\b(car for sale|used car|clean title|odometer|apartments for rent|house for sale|mortgage broker|realtor commission|car dealership)\b/i,
+    },
+    {
+      category: 'Domestic Chores & Cleaning',
+      regex:
+        /\b(cleaning house|kitchen cleaning|vacuuming carpet|lawn mower repair|gardening tips|laundry detergent|washing machine repair|grocery list)\b/i,
     },
   ]
 
@@ -368,28 +378,33 @@ Return strict JSON with keys: isValid (boolean), confidenceScore (0-100), catego
       }
     }
 
-    // If a specific gameId is linked AND there are no blatant off-topic signals, boost confidence
+    const hasGamingSignals = lexicalEval.isValid || strongSignalHits > 0
+
+    // If a specific gameId is linked AND there are gaming signals and no off-topic signals, add topic
     const hasLinkedGame = Boolean(gameId && Number(gameId) > 0)
-    if (hasLinkedGame && detectedOffTopicSignals.length === 0) {
+    if (hasLinkedGame && hasGamingSignals && detectedOffTopicSignals.length === 0) {
       matchedTopics.push(`Linked Game #${gameId}`)
     }
 
     // Calculate semantic gaming confidence score (0 - 100)
     let confidenceScore = 0
-    confidenceScore += Math.min(65, matchedTopics.length * 22)
+    confidenceScore += Math.min(60, matchedTopics.length * 20)
     confidenceScore += Math.min(35, strongSignalHits * 18)
-    if (hasLinkedGame && detectedOffTopicSignals.length === 0) {
-      confidenceScore += 35
+    if (hasLinkedGame && hasGamingSignals && detectedOffTopicSignals.length === 0) {
+      confidenceScore += 20
     }
     if (detectedOffTopicSignals.length > 0) {
-      confidenceScore -= detectedOffTopicSignals.length * 45
+      confidenceScore -= detectedOffTopicSignals.length * 50
+    }
+    if (!hasGamingSignals) {
+      confidenceScore = Math.min(15, confidenceScore)
     }
     confidenceScore = Math.max(0, Math.min(99, confidenceScore))
 
     const isValid =
-      confidenceScore >= 22 &&
-      (matchedTopics.length > 0 || hasLinkedGame) &&
-      (detectedOffTopicSignals.length === 0 || strongSignalHits >= 2)
+      hasGamingSignals &&
+      confidenceScore >= 35 &&
+      detectedOffTopicSignals.length === 0
 
     if (!isValid) {
       const offTopicNotice =

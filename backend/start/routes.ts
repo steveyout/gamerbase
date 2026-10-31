@@ -36,8 +36,12 @@ router
     // ---------------- AUTH ROUTES ----------------
     router
       .group(() => {
-        router.post('register', [AuthController, 'register'])
-        router.post('login', [AuthController, 'login'])
+        router
+          .post('register', [AuthController, 'register'])
+          .use(middleware.rateLimit({ maxRequests: 10, windowSeconds: 60 }))
+        router
+          .post('login', [AuthController, 'login'])
+          .use(middleware.rateLimit({ maxRequests: 15, windowSeconds: 60 }))
         router.get('me', [AuthController, 'me']).use(middleware.auth())
         router.post('hardware-profile', [AuthController, 'updateHardwareProfile']).use(middleware.auth())
         router.post('logout', [AuthController, 'logout']).use(middleware.auth())
@@ -53,7 +57,10 @@ router
     router.post('ads/:id/click', [AdsAndAiScraperController, 'trackAdClick']).as('public.ads.click')
 
     // ---------------- AI GAMING CONTENT GUARDRAIL & REWRITE HELPER ----------------
-    router.post('ai/check-post', [CommunityController, 'checkAndPolishPost']).as('public.ai.check_post')
+    router
+      .post('ai/check-post', [CommunityController, 'checkAndPolishPost'])
+      .use(middleware.rateLimit({ maxRequests: 30, windowSeconds: 60 }))
+      .as('public.ai.check_post')
 
     // ---------------- GAMES & SPECS ROUTES ----------------
     router
@@ -111,13 +118,16 @@ router
     router
       .group(() => {
         router.get('boards', [CommunityController, 'boards'])
-        router.post('ai-check', [CommunityController, 'checkAndPolishPost'])
+        router
+          .post('ai-check', [CommunityController, 'checkAndPolishPost'])
+          .use(middleware.rateLimit({ maxRequests: 30, windowSeconds: 60 }))
         router.get('discussions/latest', [CommunityController, 'latestDiscussions'])
         router.get('leaderboard', [CommunityController, 'topContributors'])
         router.get('games/:gameSlug/discussions', [CommunityController, 'gameDiscussions'])
         router
           .post('games/:gameSlug/discussions', [CommunityController, 'storeGameDiscussion'])
           .use(middleware.auth())
+          .use(middleware.rateLimit({ maxRequests: 20, windowSeconds: 60 }))
         router
           .post('posts/:postId/useful', [CommunityController, 'reactHelpful'])
           .use(middleware.auth())
@@ -127,6 +137,7 @@ router
         router
           .post('posts', [CommunityController, 'storePost'])
           .use(middleware.auth())
+          .use(middleware.rateLimit({ maxRequests: 20, windowSeconds: 60 }))
           .use(middleware.turnstile())
         router
           .post('posts/:postId/subscribe', [CommunityController, 'toggleThreadSubscription'])
@@ -135,6 +146,7 @@ router
         router
           .post('posts/:postId/comments', [CommunityController, 'storeComment'])
           .use(middleware.auth())
+          .use(middleware.rateLimit({ maxRequests: 30, windowSeconds: 60 }))
           .use(middleware.turnstile())
         router
           .post('vote', [CommunityController, 'vote'])
@@ -163,7 +175,9 @@ router
         router.patch('rig-profile', [UserPortalController, 'updateRigProfile'])
         router.patch('avatar', [UserPortalController, 'updateAvatar']).as('user.avatar.update')
         router.patch('profile', [UserPortalController, 'updateProfile'])
-        router.post('change-password', [UserPortalController, 'changePassword'])
+        router
+          .post('change-password', [UserPortalController, 'changePassword'])
+          .use(middleware.rateLimit({ maxRequests: 10, windowSeconds: 60 }))
         router.get('settings', [UserPortalController, 'getSettings'])
         router.put('settings', [UserPortalController, 'updateSettings'])
         router.get('subscribed-threads', [UserPortalController, 'getSubscribedThreads'])

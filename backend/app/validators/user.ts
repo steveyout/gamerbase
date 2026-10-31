@@ -12,11 +12,16 @@ async function unique(value: unknown, options: UniqueOptions, field: FieldContex
     return
   }
 
-  const row = await db
-    .from(options.table)
-    .select(options.column)
-    .where(options.column, value)
-    .first()
+  const query = db.from(options.table).select(options.column)
+
+  if (typeof value === 'string') {
+    const cleanValue = value.trim()
+    query.whereRaw(`LOWER(${options.column}) = LOWER(?)`, [cleanValue])
+  } else {
+    query.where(options.column, value)
+  }
+
+  const row = await query.first()
 
   if (row) {
     field.report('The {{ field }} has already been taken', 'database.unique', field)
@@ -37,6 +42,7 @@ export const signupValidator = vine.compile(
     email: vine
       .string()
       .trim()
+      .toLowerCase()
       .email()
       .maxLength(254)
       .use(uniqueRule({ table: 'users', column: 'email' })),
@@ -51,8 +57,8 @@ export const signupValidator = vine.compile(
  */
 export const loginValidator = vine.compile(
   vine.object({
-    email: vine.string().trim().email().maxLength(254),
-    password: vine.string().minLength(1),
+    email: vine.string().trim().toLowerCase().email().maxLength(254),
+    password: vine.string().minLength(1).maxLength(64),
   })
 )
 

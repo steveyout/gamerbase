@@ -55,6 +55,7 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   declare fullName: string | null
 
   @column({
+    prepare: (value) => (value ? toUsernameSlug(value) : null),
     consume: (value, _attribute, model: any) => {
       if (value && typeof value === 'string' && value.trim() !== '') {
         return value.replace(/\s+/g, '-').toLowerCase()
@@ -65,7 +66,10 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   })
   declare username: string | null
 
-  @column()
+  @column({
+    prepare: (value: string) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+    consume: (value: string) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+  })
   declare email: string
 
   @column({ serializeAs: null })

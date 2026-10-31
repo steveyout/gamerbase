@@ -47,4 +47,5 @@ tmp/*
 !tmp/.gitkeep
 
 vps_exec.cjs
+vps_exec.py
 remote_cmd.txt

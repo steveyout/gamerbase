@@ -348,7 +348,7 @@ export class GamingModerationService {
   }
 
   /**
-   * Evaluates title and content with AI + Catalog matching to ensure EVERY post submission
+   * Evaluates title and content with AI + Catalog verification to ensure EVERY post submission
    * is genuinely game/hardware-based (even when submitted inside an existing board).
    */
   public static async validateGamingAdherence(
@@ -379,50 +379,41 @@ export class GamingModerationService {
       }
     }
 
-    // 2. Check if title or content mentions any known game title in the GamerBase database
+    // 2. Resolve game if gameId provided
     let matchedCatalogGame: Game | null = null
-    if (gameId) {
+    if (gameId && Number(gameId) > 0) {
       matchedCatalogGame = await Game.find(gameId)
     }
-    if (!matchedCatalogGame) {
-      const words = `${title} ${content}`
-        .split(/\s+/)
-        .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
-        .filter((w) => w.length >= 4)
-      for (const word of words.slice(0, 6)) {
-        const found = await Game.query().whereILike('title', `%${word}%`).first()
-        if (found) {
-          matchedCatalogGame = found
-          break
-        }
-      }
-    }
 
-    // 3. Run AI Gaming Relevance Evaluation (NOTE: we never bypass because of _boardSlug!)
+    // 3. Run AI Gaming Relevance Evaluation (strictly required for all posts)
     const aiEval = await AiIntelligenceService.evaluatePostGamingRelevance(
       title,
       content,
-      matchedCatalogGame ? matchedCatalogGame.id : gameId
+      matchedCatalogGame ? matchedCatalogGame.id : null
     )
 
-    if (matchedCatalogGame && aiEval.detectedOffTopicSignals.length === 0) {
-      const topics = Array.from(
-        new Set([`Game: ${matchedCatalogGame.title}`, ...(aiEval.matchedTopics || [])])
-      )
+    if (!aiEval.isValid) {
       return {
-        isValid: true,
-        matchedTopics: topics.slice(0, 8),
-        confidenceScore: Math.max(85, aiEval.confidenceScore),
+        isValid: false,
+        reason: aiEval.reason,
+        matchedTopics: aiEval.matchedTopics,
+        confidenceScore: aiEval.confidenceScore,
         aiProvider: aiEval.provider,
         suggestedRewrite: aiEval.suggestedRewrite,
       }
     }
 
+    const topics = Array.from(
+      new Set([
+        ...(matchedCatalogGame ? [`Game: ${matchedCatalogGame.title}`] : []),
+        ...(aiEval.matchedTopics || []),
+      ])
+    )
+
     return {
-      isValid: aiEval.isValid,
-      reason: aiEval.reason,
-      matchedTopics: aiEval.matchedTopics,
-      confidenceScore: aiEval.confidenceScore,
+      isValid: true,
+      matchedTopics: topics.slice(0, 8),
+      confidenceScore: Math.max(75, aiEval.confidenceScore),
       aiProvider: aiEval.provider,
       suggestedRewrite: aiEval.suggestedRewrite,
     }

@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import User, { toUsernameSlug, ensureGravatarAvatar } from '#models/user'
 import emitter from '@adonisjs/core/services/emitter'
+import hash from '@adonisjs/core/services/hash'
 import UserRegistered from '#events/user_registered'
 import { signupValidator, loginValidator, hardwareProfileValidator } from '#validators/user'
 
@@ -8,19 +9,41 @@ export default class AuthController {
   public async register({ request, response }: HttpContext) {
     const payload = await request.validateUsing(signupValidator)
 
+    const normalizedEmail = payload.email.trim().toLowerCase()
+
+    // 1. Strict defense-in-depth: case-insensitive uniqueness check against database
+    const existingEmail = await User.query()
+      .whereRaw('LOWER(email) = LOWER(?)', [normalizedEmail])
+      .first()
+
+    if (existingEmail) {
+      return response.status(409).json({
+        errors: [{ field: 'email', message: 'The email address has already been taken.' }],
+        error: 'An account with this email address already exists.',
+      })
+    }
+
     const rawName =
       payload.fullName ||
       `${payload.firstName || ''} ${payload.lastName || ''}`.trim() ||
-      payload.email.split('@')[0] ||
+      normalizedEmail.split('@')[0] ||
       'gamer'
 
-    // Ensure username is URL-friendly without spaces
-    const resolvedName = toUsernameSlug(rawName)
-    const avatar = ensureGravatarAvatar(payload.avatarUrl, payload.email || resolvedName)
+    // 2. Ensure username handle is globally unique across the system
+    let resolvedName = toUsernameSlug(rawName)
+    const existingName = await User.query()
+      .whereRaw('LOWER(full_name) = LOWER(?)', [resolvedName])
+      .first()
+
+    if (existingName) {
+      resolvedName = `${resolvedName}-${Math.floor(1000 + Math.random() * 9000)}`
+    }
+
+    const avatar = ensureGravatarAvatar(payload.avatarUrl, normalizedEmail || resolvedName)
 
     const user = await User.create({
       fullName: resolvedName,
-      email: payload.email,
+      email: normalizedEmail,
       password: payload.password,
       avatarUrl: avatar,
       role: 'user',
@@ -51,9 +74,35 @@ export default class AuthController {
 
   public async login({ request, response }: HttpContext) {
     const { email, password } = await request.validateUsing(loginValidator)
+    const normalizedEmail = email.trim().toLowerCase()
 
     try {
-      const user = await User.verifyCredentials(email, password)
+      const user = await User.query()
+        .whereRaw('LOWER(email) = LOWER(?)', [normalizedEmail])
+        .first()
+
+      if (!user) {
+        return response.status(401).json({
+          error: 'Invalid credentials',
+          message: 'The email or password you entered is incorrect.',
+        })
+      }
+
+      const isValidPassword = await hash.verify(user.password, password)
+      if (!isValidPassword) {
+        return response.status(401).json({
+          error: 'Invalid credentials',
+          message: 'The email or password you entered is incorrect.',
+        })
+      }
+
+      if (user.isBanned) {
+        return response.status(403).json({
+          error: 'Account Suspended',
+          message: user.banReason || 'Your account has been suspended for terms violation.',
+        })
+      }
+
       const token = await User.accessTokens.create(user, ['*'], {
         expiresIn: '30 days',
       })
