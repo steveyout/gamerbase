@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Game Compatibility Not Found - GamerBase' };
   }
 
-  const canonicalUrl = `https://gamerbase.gg/games/${slug}/can-i-run-it`;
+  const canonicalUrl = `https://gamerbase.co/games/${slug}/can-i-run-it`;
 
   return {
     title: `Can I Run ${game.title}? System Requirements & PC FPS Check`,
@@ -94,10 +94,10 @@ export default async function CanIRunItGamePage({ params }: Props) {
   const ultraReq = game.requirements?.find((r: any) => r.tier === 'ultra');
 
   const breadcrumbs = [
-    { name: 'Home', url: 'https://gamerbase.gg' },
-    { name: 'Games', url: 'https://gamerbase.gg/games' },
-    { name: game.title, url: `https://gamerbase.gg/games/${slug}` },
-    { name: 'Can I Run It', url: `https://gamerbase.gg/games/${slug}/can-i-run-it` },
+    { name: 'Home', url: 'https://gamerbase.co' },
+    { name: 'Games', url: 'https://gamerbase.co/games' },
+    { name: game.title, url: `https://gamerbase.co/games/${slug}` },
+    { name: 'Can I Run It', url: `https://gamerbase.co/games/${slug}/can-i-run-it` },
   ];
 
   const popularGpuSlugs = [

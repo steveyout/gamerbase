@@ -6,6 +6,7 @@
 export const controllers = {
   AccessTokens: () => import('#controllers/access_tokens_controller'),
   Admin: () => import('#controllers/admin_controller'),
+  AdsAndAiScraper: () => import('#controllers/ads_and_ai_scraper_controller'),
   Auth: () => import('#controllers/auth_controller'),
   Benchmarks: () => import('#controllers/benchmarks_controller'),
   Calculators: () => import('#controllers/calculators_controller'),

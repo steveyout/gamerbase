@@ -1,6 +1,7 @@
 'use client'
+import Link from 'next/link';
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
@@ -11,6 +12,8 @@ import Chip from '@mui/material/Chip'
 import Avatar from '@mui/material/Avatar'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
+import InputAdornment from '@mui/material/InputAdornment'
+import IconButton from '@mui/material/IconButton'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
@@ -30,9 +33,12 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline'
 import BoltIcon from '@mui/icons-material/Bolt'
 import AddCommentIcon from '@mui/icons-material/AddComment'
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
+import SearchIcon from '@mui/icons-material/Search'
+import ClearIcon from '@mui/icons-material/Clear'
 
 import { RouterLink } from 'src/routes/components'
 import { fRelativeOrDate } from 'src/utils/format-time'
+import { toUsernameSlug, getUserProfileUrl, getGravatarUrl } from 'src/utils/user-url'
 
 // ----------------------------------------------------------------------
 
@@ -41,20 +47,68 @@ interface GameDiscussionsProps {
   gameTitle: string
 }
 
-const CATEGORY_MAP: Record<string, { label: string; icon: any; color: 'primary' | 'secondary' | 'warning' | 'info' | 'success' }> = {
-  game_discussion: { label: 'Game Discussion', icon: <SportsEsportsIcon fontSize="small" />, color: 'info' },
-  performance: { label: 'FPS & Performance', icon: <SpeedIcon fontSize="small" />, color: 'primary' },
-  stutter_fix: { label: 'Shader Stutter Fix', icon: <BugReportIcon fontSize="small" />, color: 'warning' },
-  optimal_settings: { label: 'Optimal Settings', icon: <TuneIcon fontSize="small" />, color: 'success' },
-  modding: { label: 'Engine INI / Modding', icon: <ConstructionIcon fontSize="small" />, color: 'secondary' },
-  general: { label: 'General Rig Talk', icon: <ForumIcon fontSize="small" />, color: 'info' },
+const CATEGORY_MAP: Record<
+  string,
+  {
+    label: string
+    badgeLabel: string
+    icon: any
+    color: 'primary' | 'secondary' | 'warning' | 'info' | 'success'
+  }
+> = {
+  game_discussion: {
+    label: 'Game Discussion',
+    badgeLabel: 'GAME DISCUSSION',
+    icon: <SportsEsportsIcon fontSize="small" />,
+    color: 'info',
+  },
+  performance: {
+    label: 'FPS & Performance',
+    badgeLabel: 'FPS & PERFORMANCE',
+    icon: <SpeedIcon fontSize="small" />,
+    color: 'primary',
+  },
+  stutter_fix: {
+    label: 'Shader Stutter Fix',
+    badgeLabel: 'SHADER STUTTER FIX',
+    icon: <BugReportIcon fontSize="small" />,
+    color: 'warning',
+  },
+  optimal_settings: {
+    label: 'Optimal Settings',
+    badgeLabel: 'OPTIMAL SETTINGS',
+    icon: <TuneIcon fontSize="small" />,
+    color: 'success',
+  },
+  modding: {
+    label: 'Engine INI / Modding',
+    badgeLabel: 'ENGINE INI / MODDING',
+    icon: <ConstructionIcon fontSize="small" />,
+    color: 'secondary',
+  },
+  general: {
+    label: 'General Rig Talk',
+    badgeLabel: 'GENERAL RIG TALK',
+    icon: <ForumIcon fontSize="small" />,
+    color: 'info',
+  },
 }
+
+const PAGE_LIMIT = 6
 
 export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
   const [discussions, setDiscussions] = useState<any[]>([])
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [sortBy, setSortBy] = useState<'helpful' | 'newest' | 'solutions'>('helpful')
+  const [searchInput, setSearchInput] = useState<string>('')
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('')
+
+  const [page, setPage] = useState<number>(1)
+  const [hasMore, setHasMore] = useState<boolean>(false)
+  const [totalDiscussions, setTotalDiscussions] = useState<number>(0)
   const [loading, setLoading] = useState<boolean>(true)
+  const [loadingMore, setLoadingMore] = useState<boolean>(false)
+
   const [openModal, setOpenModal] = useState<boolean>(false)
   const [userToken, setUserToken] = useState<string | null>(null)
   const [boards, setBoards] = useState<any[]>([])
@@ -69,13 +123,24 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
   const [submitting, setSubmitting] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
 
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+
   // Load user session
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('gamerbase_token') || sessionStorage.getItem('gamerbase_token')
+      const token =
+        localStorage.getItem('gamerbase_token') || sessionStorage.getItem('gamerbase_token')
       setUserToken(token)
     }
   }, [])
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim())
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput])
 
   useEffect(() => {
     const fetchBoards = async () => {
@@ -91,27 +156,78 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
     fetchBoards()
   }, [])
 
-  // Fetch real discussions from backend
-  useEffect(() => {
-    const fetchDiscussions = async () => {
-      setLoading(true)
+  // Fetch paginated discussions from backend
+  const fetchDiscussionsPage = useCallback(
+    async (targetPage: number, append: boolean) => {
+      if (append) {
+        setLoadingMore(true)
+      } else {
+        setLoading(true)
+      }
+
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
-        const res = await fetch(`${apiUrl}/community/games/${gameSlug}/discussions?category=${activeCategory}&sort=${sortBy}`)
+        const params = new URLSearchParams({
+          category: activeCategory,
+          sort: sortBy,
+          page: String(targetPage),
+          limit: String(PAGE_LIMIT),
+        })
+        if (debouncedSearch) params.set('q', debouncedSearch)
+
+        const res = await fetch(
+          `${apiUrl}/community/games/${gameSlug}/discussions?${params.toString()}`
+        )
         if (res.ok) {
           const data = await res.json()
-          if (Array.isArray(data.discussions)) {
-            setDiscussions(data.discussions)
+          const list = Array.isArray(data.discussions) ? data.discussions : []
+          const meta = data.meta || {}
+
+          if (append) {
+            setDiscussions((prev) => {
+              const ids = new Set(prev.map((d) => d.id))
+              return [...prev, ...list.filter((d: any) => !ids.has(d.id))]
+            })
+          } else {
+            setDiscussions(list)
           }
+
+          const current = Number(meta.currentPage || targetPage)
+          const last = Number(meta.lastPage || 1)
+          setPage(current)
+          setHasMore(current < last)
+          setTotalDiscussions(Number(meta.total || list.length))
         }
       } catch {
         // Keep current list on transient error
       } finally {
         setLoading(false)
+        setLoadingMore(false)
       }
-    }
-    fetchDiscussions()
-  }, [gameSlug, activeCategory, sortBy])
+    },
+    [gameSlug, activeCategory, sortBy, debouncedSearch]
+  )
+
+  useEffect(() => {
+    fetchDiscussionsPage(1, false)
+  }, [fetchDiscussionsPage])
+
+  // Lazy load on scroll via IntersectionObserver
+  useEffect(() => {
+    const node = loadMoreRef.current
+    if (!node || !hasMore || loading || loadingMore) return undefined
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore) {
+          fetchDiscussionsPage(page + 1, true)
+        }
+      },
+      { rootMargin: '200px' }
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, page, fetchDiscussionsPage])
 
   const handleHelpfulReact = async (id: number) => {
     if (reactingIds[id]) return
@@ -129,7 +245,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
       const res = await fetch(`${apiUrl}/community/posts/${id}/useful`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${userToken}`,
+          Authorization: `Bearer ${userToken}`,
           'Content-Type': 'application/json',
         },
       })
@@ -171,9 +287,11 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
       errors.content = 'Details must be at least 15 characters to be helpful'
     }
 
-    const nonGamingSpam = /\b(casino|crypto casino|slot machine|slots online|online roulette|poker tournament|sports betting|stake\.com|roobet|crypto presale|token presale|forex trading|binary options|payday loan|debt consolidation|essay writing service|write my essay|dissertation help|viagra|cialis|adult dating|escort service)\b/i
+    const nonGamingSpam =
+      /\b(casino|crypto casino|slot machine|slots online|online roulette|poker tournament|sports betting|stake\.com|roobet|crypto presale|token presale|forex trading|binary options|payday loan|debt consolidation|essay writing service|write my essay|dissertation help|viagra|cialis|adult dating|escort service)\b/i
     if (nonGamingSpam.test(title + ' ' + content)) {
-      errors.content = 'Post contains non-gaming commercial spam or prohibited off-topic content. GamerBase is dedicated exclusively to gaming, hardware, and PC performance.'
+      errors.content =
+        'Post contains non-gaming commercial spam or prohibited off-topic content. GamerBase is dedicated exclusively to gaming, hardware, and PC performance.'
     }
 
     setFormErrors(errors)
@@ -195,7 +313,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
       const res = await fetch(`${apiUrl}/community/games/${gameSlug}/discussions`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${userToken}`,
+          Authorization: `Bearer ${userToken}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -211,6 +329,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
         const postObj = data.discussion || data
         if (postObj && postObj.id) {
           setDiscussions((prev) => [postObj, ...prev])
+          setTotalDiscussions((prev) => prev + 1)
         }
         setSubmitting(false)
         setOpenModal(false)
@@ -223,7 +342,10 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
         const errData = await res.json().catch(() => null)
         setFormErrors((prev: any) => ({
           ...prev,
-          content: errData?.error || errData?.message || 'All posts must adhere to gaming and hardware topics.',
+          content:
+            errData?.error ||
+            errData?.message ||
+            'All posts must adhere to gaming and hardware topics.',
         }))
         setSubmitting(false)
       }
@@ -236,11 +358,6 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
     }
   }
 
-  const filteredDiscussions = discussions.filter((item) => {
-    if (activeCategory === 'all') return true
-    return item.category === activeCategory
-  })
-
   return (
     <Box sx={{ my: 6 }}>
       {/* Header Deck */}
@@ -252,7 +369,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
         sx={{ mb: 3 }}
       >
         <Box>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mb: 0.5 }}>
             <Box
               sx={{
                 p: 0.75,
@@ -267,9 +384,17 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
             <Typography variant="h5" sx={{ fontWeight: 900 }}>
               {gameTitle} Community Intelligence & Rig Tweaks
             </Typography>
+            <Chip
+              icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
+              label={`🎮 ${gameTitle} Discussions`}
+              size="small"
+              color="info"
+              sx={{ fontWeight: 800, fontSize: 11 }}
+            />
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Crowdsourced shader stutter solutions, optimal graphics settings, driver regression workarounds, and telemetry discussions.
+            Crowdsourced shader stutter solutions, optimal graphics settings, driver regression
+            workarounds, and telemetry discussions.
           </Typography>
         </Box>
 
@@ -295,88 +420,119 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
         </Alert>
       )}
 
-      {/* Category Pills & Sorting Bar */}
+      {/* Search & Category Filter Bar */}
       <Paper
         variant="outlined"
         sx={{
-          p: 1.5,
+          p: 2,
           mb: 3,
-          borderRadius: 2,
+          borderRadius: 2.5,
           bgcolor: 'background.neutral',
           borderColor: 'divider',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 1,
-          alignItems: 'center',
-          justifyContent: 'space-between',
         }}
       >
-        <Stack direction="row" spacing={1} flexWrap="wrap">
-          <Chip
-            label="All Intel"
-            variant={activeCategory === 'all' ? 'filled' : 'outlined'}
-            color={activeCategory === 'all' ? 'primary' : 'default'}
-            onClick={() => setActiveCategory('all')}
-            sx={{ fontWeight: 800, cursor: 'pointer' }}
+        <Stack spacing={2}>
+          <TextField
+            fullWidth
+            size="small"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={`Search ${gameTitle} discussions by keyword, stutter fix, or GPU/CPU...`}
+            sx={{ bgcolor: 'background.paper', borderRadius: 1 }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: 'text.secondary', fontSize: 19 }} />
+                </InputAdornment>
+              ),
+              endAdornment: searchInput ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" onClick={() => setSearchInput('')}>
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
           />
-          {Object.entries(CATEGORY_MAP).map(([key, cat]) => (
-            <Chip
-              key={key}
-              icon={cat.icon}
-              label={cat.label}
-              variant={activeCategory === key ? 'filled' : 'outlined'}
-              color={activeCategory === key ? cat.color : 'default'}
-              onClick={() => setActiveCategory(key)}
-              sx={{ fontWeight: 700, cursor: 'pointer' }}
-            />
-          ))}
-        </Stack>
 
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-            SORT BY:
-          </Typography>
-          <Button
-            size="small"
-            variant={sortBy === 'helpful' ? 'contained' : 'text'}
-            onClick={() => setSortBy('helpful')}
-            sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ md: 'center' }}
+            spacing={1.5}
           >
-            Most Helpful
-          </Button>
-          <Button
-            size="small"
-            variant={sortBy === 'solutions' ? 'contained' : 'text'}
-            color="success"
-            onClick={() => setSortBy('solutions')}
-            sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
-          >
-            Verified Solutions
-          </Button>
-          <Button
-            size="small"
-            variant={sortBy === 'newest' ? 'contained' : 'text'}
-            onClick={() => setSortBy('newest')}
-            sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
-          >
-            Newest
-          </Button>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Chip
+                label="All Intel"
+                variant={activeCategory === 'all' ? 'filled' : 'outlined'}
+                color={activeCategory === 'all' ? 'primary' : 'default'}
+                onClick={() => setActiveCategory('all')}
+                sx={{ fontWeight: 800, cursor: 'pointer' }}
+              />
+              {Object.entries(CATEGORY_MAP).map(([key, cat]) => (
+                <Chip
+                  key={key}
+                  icon={cat.icon}
+                  label={cat.label}
+                  variant={activeCategory === key ? 'filled' : 'outlined'}
+                  color={activeCategory === key ? cat.color : 'default'}
+                  onClick={() => setActiveCategory(key)}
+                  sx={{ fontWeight: 700, cursor: 'pointer' }}
+                />
+              ))}
+            </Stack>
+
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                SORT BY:
+              </Typography>
+              <Button
+                size="small"
+                variant={sortBy === 'helpful' ? 'contained' : 'text'}
+                onClick={() => setSortBy('helpful')}
+                sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
+              >
+                Most Helpful
+              </Button>
+              <Button
+                size="small"
+                variant={sortBy === 'solutions' ? 'contained' : 'text'}
+                color="success"
+                onClick={() => setSortBy('solutions')}
+                sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
+              >
+                Verified Solutions
+              </Button>
+              <Button
+                size="small"
+                variant={sortBy === 'newest' ? 'contained' : 'text'}
+                onClick={() => setSortBy('newest')}
+                sx={{ fontWeight: 800, fontSize: 11, minWidth: 0, px: 1.25 }}
+              >
+                Newest
+              </Button>
+            </Stack>
+          </Stack>
         </Stack>
       </Paper>
 
       {/* Discussions Feed */}
       {loading ? (
         <PostFeedSkeleton count={3} />
-      ) : filteredDiscussions.length === 0 ? (
+      ) : discussions.length === 0 ? (
         <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderRadius: 2.5 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-            No discussions posted for {gameTitle} in this category yet. Be the first to share a performance tip!
+            No discussions posted for {gameTitle} matching your filter yet. Be the first to share a
+            performance tip!
           </Typography>
         </Paper>
       ) : (
         <Stack spacing={2.5}>
-          {filteredDiscussions.map((item) => {
+          {discussions.map((item) => {
             const categoryMeta = CATEGORY_MAP[item.category] || CATEGORY_MAP.general
+            const authorSlug = toUsernameSlug(item.author)
+            const authorUrl = getUserProfileUrl(item.author)
+            const authorAvatar = getGravatarUrl(item.author?.avatarUrl, authorSlug)
 
             return (
               <Card
@@ -395,7 +551,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                   },
                 }}
               >
-                {/* Top Meta Bar */}
+                {/* Top Meta Bar with Specific Game Badge & Specific Discussion Badge */}
                 <Stack
                   direction={{ xs: 'column', sm: 'row' }}
                   justifyContent="space-between"
@@ -403,14 +559,30 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                   spacing={1}
                   sx={{ mb: 1.5 }}
                 >
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    {/* Specific Game Discussion Badge */}
+                    <Chip
+                      icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
+                      label={`🎮 ${item.game?.title || gameTitle}`}
+                      size="small"
+                      sx={{
+                        fontWeight: 900,
+                        fontSize: 10.5,
+                        bgcolor: 'rgba(0, 240, 255, 0.14)',
+                        color: '#00F0FF',
+                        border: '1px solid rgba(0, 240, 255, 0.45)',
+                      }}
+                    />
+
+                    {/* Specific Discussion Type Badge */}
                     <Chip
                       icon={categoryMeta.icon}
-                      label={categoryMeta.label}
+                      label={categoryMeta.badgeLabel}
                       color={categoryMeta.color}
                       size="small"
-                      sx={{ fontWeight: 800, fontSize: 11 }}
+                      sx={{ fontWeight: 900, fontSize: 10.5, letterSpacing: 0.4 }}
                     />
+
                     {item.isSolution && (
                       <Chip
                         icon={<CheckCircleIcon />}
@@ -448,22 +620,21 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
 
                 {/* Title & Content */}
                 {item.slug ? (
-                  <Typography
-                    component={RouterLink}
-                    href={`/community/${item.board?.slug || 'pc-gaming'}/${item.slug}`}
-                    variant="h6"
-                    sx={{
-                      fontWeight: 800,
-                      mb: 1.25,
-                      lineHeight: 1.35,
-                      color: 'text.primary',
-                      textDecoration: 'none',
-                      display: 'block',
-                      '&:hover': { color: 'primary.main', textDecoration: 'underline' },
-                    }}
-                  >
-                    {item.title}
-                  </Typography>
+                  <Link href={`/community/${item.board?.slug || 'pc-gaming'}/${item.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 800,
+                        mb: 1.25,
+                        lineHeight: 1.35,
+                        color: 'text.primary',
+                        display: 'block',
+                        '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                      }}
+                    >
+                      {item.title}
+                    </Typography>
+                  </Link>
                 ) : (
                   <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.25, lineHeight: 1.35 }}>
                     {item.title}
@@ -482,39 +653,39 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                   sx={{ pt: 2, borderTop: '1px solid', borderColor: 'divider' }}
                 >
                   <Stack direction="row" spacing={1.25} alignItems="center">
-                    <Avatar
-                      component={RouterLink}
-                      href={`/u/${encodeURIComponent(item.author?.fullName || 'AnonymousGamer')}`}
-                      sx={{
-                        width: 28,
-                        height: 28,
-                        bgcolor: 'primary.dark',
-                        fontSize: 12,
-                        fontWeight: 800,
-                        textDecoration: 'none',
-                        cursor: 'pointer',
-                        '&:hover': { opacity: 0.8 },
-                      }}
-                    >
-                      {item.author?.fullName ? item.author.fullName.charAt(0).toUpperCase() : 'U'}
-                    </Avatar>
+                    <Link href={authorUrl} style={{ textDecoration: 'none' }}>
+                      <Avatar
+                        src={authorAvatar}
+                        alt={authorSlug}
+                        sx={{
+                          width: 28,
+                          height: 28,
+                          bgcolor: 'primary.dark',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          '&:hover': { opacity: 0.8 },
+                        }}
+                      >
+                        {authorSlug.charAt(0).toUpperCase()}
+                      </Avatar>
+                    </Link>
                     <Box>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <Tooltip title={`View u/${item.author?.fullName || 'Gamer'}'s profile`}>
-                          <Typography
-                            component={RouterLink}
-                            href={`/u/${encodeURIComponent(item.author?.fullName || 'AnonymousGamer')}`}
-                            variant="subtitle2"
-                            sx={{
-                              fontWeight: 800,
-                              fontSize: 13,
-                              color: 'text.primary',
-                              textDecoration: 'none',
-                              '&:hover': { color: 'primary.main', textDecoration: 'underline' },
-                            }}
-                          >
-                            u/{item.author?.fullName || 'AnonymousGamer'}
-                          </Typography>
+                        <Tooltip title={`View u/${authorSlug}'s profile`}>
+                          <Link href={authorUrl} style={{ textDecoration: 'none', color: 'inherit' }}>
+                            <Typography
+                              variant="subtitle2"
+                              sx={{
+                                fontWeight: 800,
+                                fontSize: 13,
+                                color: 'text.primary',
+                                '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                              }}
+                            >
+                              u/{authorSlug}
+                            </Typography>
+                          </Link>
                         </Tooltip>
                         <Chip
                           label={item.author?.rankTier || 'Rig Builder'}
@@ -540,7 +711,9 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                       size="small"
                       variant={item.userHasReacted ? 'contained' : 'outlined'}
                       color="primary"
-                      startIcon={<BoltIcon sx={{ color: item.userHasReacted ? '#000' : '#00F0FF' }} />}
+                      startIcon={
+                        <BoltIcon sx={{ color: item.userHasReacted ? '#000' : '#00F0FF' }} />
+                      }
                       onClick={() => handleHelpfulReact(item.id)}
                       disabled={!!reactingIds[item.id]}
                       sx={{
@@ -582,44 +755,93 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
 
                 {/* Nested Reply Section */}
                 {item.comments && item.comments.length > 0 && (
-                  <Stack spacing={1.5} sx={{ mt: 2, pt: 2, pl: { xs: 2, md: 3 }, borderLeft: '2px solid', borderColor: 'primary.main' }}>
-                    {item.comments.map((comm: any) => (
-                      <Box key={comm.id} sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
-                          <Stack direction="row" spacing={1} alignItems="center">
-                            <Typography variant="caption" sx={{ fontWeight: 800 }}>
-                              u/{comm.author?.fullName || 'Gamer'}
+                  <Stack
+                    spacing={1.5}
+                    sx={{
+                      mt: 2,
+                      pt: 2,
+                      pl: { xs: 2, md: 3 },
+                      borderLeft: '2px solid',
+                      borderColor: 'primary.main',
+                    }}
+                  >
+                    {item.comments.map((comm: any) => {
+                      const commSlug = toUsernameSlug(comm.author)
+                      return (
+                        <Box key={comm.id} sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            alignItems="center"
+                            sx={{ mb: 0.5 }}
+                          >
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Link href={getUserProfileUrl(comm.author)} style={{ textDecoration: 'none', color: 'inherit' }}>
+                                <Typography
+                                  variant="caption"
+                                  sx={{ fontWeight: 800, color: 'text.primary', '&:hover': { color: 'primary.main', textDecoration: 'underline' } }}
+                                >
+                                  u/{commSlug}
+                                </Typography>
+                              </Link>
+                              <Chip
+                                label={comm.author?.rankTier || 'Rig Builder'}
+                                size="small"
+                                sx={{ height: 16, fontSize: 9, fontWeight: 800 }}
+                              />
+                            </Stack>
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                              +{comm.score} helpful • {fRelativeOrDate(comm.createdAt)}
                             </Typography>
-                            <Chip label={comm.author?.rankTier || 'Rig Builder'} size="small" sx={{ height: 16, fontSize: 9, fontWeight: 800 }} />
                           </Stack>
-                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            +{comm.score} helpful • {fRelativeOrDate(comm.createdAt)}
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                            {comm.content}
                           </Typography>
-                        </Stack>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {comm.content}
-                        </Typography>
-                      </Box>
-                    ))}
+                        </Box>
+                      )
+                    })}
                   </Stack>
                 )}
               </Card>
             )
           })}
+
+          {/* Lazy Loading Sentinel */}
+          <Box ref={loadMoreRef} sx={{ py: 1, textAlign: 'center' }}>
+            {loadingMore && (
+              <Stack direction="row" spacing={1.5} justifyContent="center" alignItems="center" sx={{ py: 1.5 }}>
+                <CircularProgress size={20} color="primary" />
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                  Loading more {gameTitle} discussions...
+                </Typography>
+              </Stack>
+            )}
+            {!loadingMore && hasMore && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => fetchDiscussionsPage(page + 1, true)}
+                sx={{ fontWeight: 800, textTransform: 'none' }}
+              >
+                Load More Discussions ({discussions.length} of {totalDiscussions})
+              </Button>
+            )}
+          </Box>
         </Stack>
       )}
 
       {/* Post Modal with Validation */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>
-          Post {gameTitle} Performance Intel
-        </DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Post {gameTitle} Performance Intel</DialogTitle>
         <DialogContent dividers>
           <Alert severity="info" sx={{ mb: 2, fontSize: 13, borderRadius: 1.5 }}>
-            <strong>Gaming Platform Guidelines:</strong> Submissions must be directly relevant to {gameTitle}, PC hardware specs, stutter fixes, or gaming telemetry.
+            <strong>Gaming Platform Guidelines:</strong> Submissions must be directly relevant to{' '}
+            {gameTitle}, PC hardware specs, stutter fixes, or gaming telemetry.
           </Alert>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
-            Share verified graphics settings, driver regression fixes, or shader compilation recommendations with the GamerBase community. Useful tips earn you Contributor Rep and Rig Rank!
+            Share verified graphics settings, driver regression fixes, or shader compilation
+            recommendations with the GamerBase community. Useful tips earn you Contributor Rep and
+            Rig Rank!
           </Typography>
 
           <Stack spacing={2.5}>
@@ -683,7 +905,10 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                 if (formErrors.content) setFormErrors((prev) => ({ ...prev, content: undefined }))
               }}
               error={!!formErrors.content}
-              helperText={formErrors.content || 'Minimum 15 characters describing settings and tested hardware'}
+              helperText={
+                formErrors.content ||
+                'Minimum 15 characters describing settings and tested hardware'
+              }
               placeholder="Describe what settings you altered, the framerate impact, and your CPU/GPU pairing..."
               multiline
               rows={4}

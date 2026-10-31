@@ -33,7 +33,7 @@ export function GameJsonLd({ game }: GameSchemaProps) {
     '@type': 'VideoGame',
     name: game.title,
     description: game.description || `${game.title} system requirements and compatibility specs.`,
-    url: `https://gamerbase.gg/games/${game.slug}`,
+    url: `https://gamerbase.co/games/${game.slug}`,
     image: game.coverUrl,
     genre: game.genre,
     author: game.developer ? { '@type': 'Organization', name: game.developer } : undefined,
@@ -149,20 +149,20 @@ export function WebSiteJsonLd() {
     '@type': 'WebSite',
     name: 'GamerBase',
     alternateName: 'GamerBase Intelligence & Compatibility Engine',
-    url: 'https://gamerbase.gg',
+    url: 'https://gamerbase.co',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://gamerbase.gg/games?search={search_term_string}',
+        urlTemplate: 'https://gamerbase.co/games?search={search_term_string}',
       },
       'query-input': 'required name=search_term_string',
     },
     publisher: {
       '@type': 'Organization',
       name: 'GamerBase Intelligence Lab',
-      url: 'https://gamerbase.gg',
-      logo: 'https://gamerbase.gg/assets/gamerbase-app-icon.jpg',
+      url: 'https://gamerbase.co',
+      logo: 'https://gamerbase.co/assets/gamerbase-app-icon.jpg',
       sameAs: [
         'https://twitter.com/GamerBaseGG',
         'https://github.com/gamerbase',

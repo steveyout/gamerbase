@@ -29,7 +29,7 @@ const GAMERBASE_FAQS = [
     category: 'Compatibility Engine',
     question: 'How does the 1-Click WebGL Hardware Probe work?',
     answer:
-      'When you click "Auto-Detect Hardware", your browser queries the unmasked WebGL renderer string, logical CPU thread count, and reported system memory. We match that signature against our PostgreSQL catalog of CPUs and GPUs so you do not have to enter specs manually.',
+      'When you click "Auto-Detect Hardware", your browser queries the unmasked WebGL renderer string, logical CPU thread count, and reported system memory. We match that signature against our verified hardware intelligence catalog of CPUs and GPUs so you do not have to enter specs manually.',
   },
   {
     category: 'Benchmarks & Rep',

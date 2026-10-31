@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import User from '#models/user'
+import User, { toUsernameSlug, ensureGravatarAvatar } from '#models/user'
 import emitter from '@adonisjs/core/services/emitter'
 import UserRegistered from '#events/user_registered'
 import { signupValidator, loginValidator, hardwareProfileValidator } from '#validators/user'
@@ -8,16 +8,21 @@ export default class AuthController {
   public async register({ request, response }: HttpContext) {
     const payload = await request.validateUsing(signupValidator)
 
-    const resolvedName =
+    const rawName =
       payload.fullName ||
       `${payload.firstName || ''} ${payload.lastName || ''}`.trim() ||
-      'Gamer'
+      payload.email.split('@')[0] ||
+      'gamer'
+
+    // Ensure username is URL-friendly without spaces
+    const resolvedName = toUsernameSlug(rawName)
+    const avatar = ensureGravatarAvatar(payload.avatarUrl, payload.email || resolvedName)
 
     const user = await User.create({
       fullName: resolvedName,
       email: payload.email,
       password: payload.password,
-      avatarUrl: payload.avatarUrl || null,
+      avatarUrl: avatar,
       role: 'user',
       karma: 0,
     })
@@ -33,10 +38,11 @@ export default class AuthController {
       user: {
         id: user.id,
         fullName: user.fullName,
+        username: user.username,
         email: user.email,
         role: user.role,
         karma: user.karma,
-        avatarUrl: user.avatarUrl,
+        avatarUrl: user.gravatar,
         hardwareProfile: user.hardwareProfile,
       },
       token: token.value!.release(),
@@ -56,10 +62,11 @@ export default class AuthController {
         user: {
           id: user.id,
           fullName: user.fullName,
+          username: user.username,
           email: user.email,
           role: user.role,
           karma: user.karma,
-          avatarUrl: user.avatarUrl,
+          avatarUrl: user.gravatar,
           hardwareProfile: user.hardwareProfile,
         },
         token: token.value!.release(),
@@ -79,10 +86,11 @@ export default class AuthController {
       user: {
         id: user.id,
         fullName: user.fullName,
+        username: user.username,
         email: user.email,
         role: user.role,
         karma: user.karma,
-        avatarUrl: user.avatarUrl,
+        avatarUrl: user.gravatar,
         hardwareProfile: user.hardwareProfile,
         createdAt: user.createdAt,
       },

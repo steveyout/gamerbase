@@ -38,6 +38,7 @@ import { Iconify } from 'src/components/iconify';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
 import { fRelativeOrDate } from 'src/utils/format-time';
+import { getUserProfileUrl, getGravatarUrl, toUsernameSlug } from 'src/utils/user-url';
 import { useAuthContext } from 'src/auth/hooks';
 import { playNotificationSound } from 'src/utils/notification-sound';
 import { GameAvatarPickerDialog } from 'src/components/avatar/game-avatar-picker-dialog';
@@ -276,10 +277,6 @@ export function UserPortalView() {
       setCrackFormError('Game Title is required');
       return;
     }
-    if (!crackForm.proofUrl.trim()) {
-      setCrackFormError('Proof / Source URL is required to prevent false reports (e.g. Steam announcement, NFO link, Reddit thread)');
-      return;
-    }
 
     setSubmittingCrack(true);
     setCrackFormError('');
@@ -291,7 +288,7 @@ export function UserPortalView() {
         drmProtection: crackForm.drmProtection.trim(),
         sceneGroup: crackForm.sceneGroup.trim() || undefined,
         crackDate: crackForm.crackDate || undefined,
-        proofUrl: crackForm.proofUrl.trim(),
+        proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       });
 
@@ -429,7 +426,7 @@ export function UserPortalView() {
           <Grid xs={12} md={7}>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Avatar
-                src={authUser?.photoURL}
+                src={getGravatarUrl(user.avatarUrl || authUser?.photoURL, user.fullName || user.email || 'gamer')}
                 sx={{
                   width: 68,
                   height: 68,
@@ -544,6 +541,34 @@ export function UserPortalView() {
                 }}
               >
                 Submit FPS Telemetry
+              </Button>
+              <Button
+                variant="outlined"
+                component={Link}
+                href={getUserProfileUrl(user.username || user.fullName || authUser?.displayName || 'gamer')}
+                startIcon={<Iconify icon="solar:user-id-bold" />}
+                sx={{
+                  fontWeight: 800,
+                  color: '#00F0FF',
+                  borderColor: 'rgba(0, 240, 255, 0.45)',
+                  '&:hover': { borderColor: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.08)' },
+                }}
+              >
+                Public Rig Profile
+              </Button>
+              <Button
+                variant="outlined"
+                component={Link}
+                href={paths.dashboard.settings}
+                startIcon={<Iconify icon="solar:settings-bold" />}
+                sx={{
+                  fontWeight: 800,
+                  color: '#fff',
+                  borderColor: 'rgba(255, 255, 255, 0.3)',
+                  '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255, 255, 255, 0.08)' },
+                }}
+              >
+                Settings & Security
               </Button>
             </Stack>
           </Grid>
@@ -1327,13 +1352,12 @@ export function UserPortalView() {
             </Grid>
 
             <TextField
-              label="Proof / Source Verification Link"
+              label="Proof / Source Verification Link (Optional)"
               value={crackForm.proofUrl}
               onChange={(e) => setCrackForm({ ...crackForm, proofUrl: e.target.value })}
               placeholder="https://steamdb.info/... or NFO url or official publisher patch notes"
-              helperText="Mandatory source link to prevent false claims and enable peer verification"
+              helperText="Recommended source link (SteamDB, NFO, or patch notes) to speed up peer verification"
               fullWidth
-              required
             />
 
             <TextField

@@ -13,6 +13,24 @@ export default class AdminSeeder extends BaseSeeder {
   async run() {
     // 1. Seed Super Admin
     const admin = await User.updateOrCreate(
+      { email: 'admin@gamerbase.co' },
+      {
+        email: 'admin@gamerbase.co',
+        fullName: 'Nexus Chief Architect',
+        password: 'AdminPassword2026!',
+        role: 'admin',
+        karma: 25000,
+        avatarUrl: '/assets/gamerbase-app-icon.jpg',
+        hardwareProfile: {
+          cpuModel: 'Ryzen 7 7800X3D',
+          gpuModel: 'GeForce RTX 4090 24GB',
+          ramGb: 64,
+        },
+      }
+    )
+
+    // Also keep legacy admin@gamerbase.gg login active
+    await User.updateOrCreate(
       { email: 'admin@gamerbase.gg' },
       {
         email: 'admin@gamerbase.gg',
@@ -31,9 +49,9 @@ export default class AdminSeeder extends BaseSeeder {
 
     // 2. Seed Moderator
     const mod = await User.updateOrCreate(
-      { email: 'mod@gamerbase.gg' },
+      { email: 'mod@gamerbase.co' },
       {
-        email: 'mod@gamerbase.gg',
+        email: 'mod@gamerbase.co',
         fullName: 'Apex Moderator',
         password: 'ModPassword2026!',
         role: 'moderator',
@@ -49,9 +67,9 @@ export default class AdminSeeder extends BaseSeeder {
 
     // 3. Seed Demo Gamer
     const demoGamer = await User.updateOrCreate(
-      { email: 'gamer@gamerbase.gg' },
+      { email: 'gamer@gamerbase.co' },
       {
-        email: 'gamer@gamerbase.gg',
+        email: 'gamer@gamerbase.co',
         fullName: 'Pixel Hunter',
         password: 'UserPassword2026!',
         role: 'user',

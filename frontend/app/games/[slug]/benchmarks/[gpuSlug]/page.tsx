@@ -78,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const avg1440p = data.resolutionMetrics?.find((m: any) => m.resolution === '1440p')?.avgFps || 65;
   const low1440p = data.resolutionMetrics?.find((m: any) => m.resolution === '1440p')?.onePercentLow || 50;
 
-  const canonicalUrl = `https://gamerbase.gg/games/${slug}/benchmarks/${gpuSlug}`;
+  const canonicalUrl = `https://gamerbase.co/games/${slug}/benchmarks/${gpuSlug}`;
 
   return {
     title: `${gameTitle} on ${gpuName}: FPS Benchmark & 1% Lows`,
@@ -117,11 +117,11 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
   const { game, gpu, resolutionMetrics, peerGpus, recommendedCpus, stutterFixes, faqs } = data;
 
   const breadcrumbs = [
-    { name: 'Home', url: 'https://gamerbase.gg' },
-    { name: 'Games', url: 'https://gamerbase.gg/games' },
-    { name: game.title, url: `https://gamerbase.gg/games/${slug}` },
-    { name: 'Benchmarks', url: `https://gamerbase.gg/games/${slug}#benchmarks` },
-    { name: gpu.model, url: `https://gamerbase.gg/games/${slug}/benchmarks/${gpuSlug}` },
+    { name: 'Home', url: 'https://gamerbase.co' },
+    { name: 'Games', url: 'https://gamerbase.co/games' },
+    { name: game.title, url: `https://gamerbase.co/games/${slug}` },
+    { name: 'Benchmarks', url: `https://gamerbase.co/games/${slug}#benchmarks` },
+    { name: gpu.model, url: `https://gamerbase.co/games/${slug}/benchmarks/${gpuSlug}` },
   ];
 
   return (

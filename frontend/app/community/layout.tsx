@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: 'GamerBase Intelligence Community & Rig Leaderboard',
     description:
       'Solve micro-stutters, share verified benchmarks, earn Rig Ranks (PC Rig Builder to Rig Overlord), and collaborate on optimal game settings.',
-    url: 'https://gamerbase.gg/community',
+    url: 'https://gamerbase.co/community',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
 };
@@ -22,8 +22,8 @@ export default function CommunityLayout({ children }: { children: React.ReactNod
     <>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Community', url: 'https://gamerbase.gg/community' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Community', url: 'https://gamerbase.co/community' },
         ]}
       />
       {children}

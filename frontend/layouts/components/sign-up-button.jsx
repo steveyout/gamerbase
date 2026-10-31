@@ -13,6 +13,13 @@ export function SignUpButton({ sx, ...other }) {
       color="primary"
       sx={{
         fontWeight: 800,
+        whiteSpace: 'nowrap',
+        textTransform: 'none',
+        borderRadius: 1.25,
+        px: 2,
+        '&:hover': {
+          boxShadow: '0 0 14px rgba(0, 240, 255, 0.35)',
+        },
         ...sx,
       }}
       {...other}

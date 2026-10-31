@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -70,9 +71,13 @@ export default function ContactPage() {
                       <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
                         Direct Support Email
                       </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                        support@gamerbase.gg
-                      </Typography>
+                      <Link
+                        href="mailto:support@gamerbase.co"
+                        variant="body2"
+                        sx={{ color: 'primary.main', fontWeight: 700 }}
+                      >
+                        support@gamerbase.co
+                      </Link>
                     </Box>
                   </Stack>
                 </Card>

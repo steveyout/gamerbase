@@ -1,3 +1,5 @@
+import crypto from 'node:crypto'
+
 export interface GameAvatar {
   id: string
   name: string
@@ -9,6 +11,14 @@ export interface GameAvatar {
   flair: string
 }
 
+function gravatar(
+  seed: string,
+  style: 'robohash' | 'monsterid' | 'retro' | 'wavatar' | 'identicon' = 'robohash'
+): string {
+  const hash = crypto.createHash('md5').update(seed.trim().toLowerCase()).digest('hex')
+  return `https://www.gravatar.com/avatar/${hash}?s=240&d=${style}&r=pg`
+}
+
 export const GAME_AVATARS: GameAvatar[] = [
   // Cyberpunk 2077
   {
@@ -17,7 +27,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Cyberpunk 2077',
     gameSlug: 'cyberpunk-2077',
     category: 'Sci-Fi RPG',
-    imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=150',
+    imageUrl: gravatar('cyberpunk-v-edgerunner@gamerbase.co', 'robohash'),
     badgeColor: '#00F0FF',
     flair: 'Night City Legend',
   },
@@ -27,7 +37,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Cyberpunk 2077',
     gameSlug: 'cyberpunk-2077',
     category: 'Sci-Fi RPG',
-    imageUrl: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=150',
+    imageUrl: gravatar('johnny-silverhand-samurai@gamerbase.co', 'robohash'),
     badgeColor: '#EF4444',
     flair: 'Samurai Rockerboy',
   },
@@ -38,7 +48,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Elden Ring',
     gameSlug: 'elden-ring',
     category: 'Souls / Dark Fantasy',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=150',
+    imageUrl: gravatar('elden-tarnished-lord@gamerbase.co', 'monsterid'),
     badgeColor: '#F59E0B',
     flair: 'Elden Lord',
   },
@@ -48,7 +58,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Elden Ring',
     gameSlug: 'elden-ring',
     category: 'Souls / Dark Fantasy',
-    imageUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150',
+    imageUrl: gravatar('ranni-the-witch-lunar@gamerbase.co', 'wavatar'),
     badgeColor: '#60A5FA',
     flair: 'Lunar Princess',
   },
@@ -59,7 +69,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'The Witcher 3',
     gameSlug: 'the-witcher-3-wild-hunt',
     category: 'Fantasy RPG',
-    imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+    imageUrl: gravatar('geralt-of-rivia-wolf@gamerbase.co', 'monsterid'),
     badgeColor: '#10B981',
     flair: 'White Wolf',
   },
@@ -69,7 +79,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'The Witcher 3',
     gameSlug: 'the-witcher-3-wild-hunt',
     category: 'Fantasy RPG',
-    imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    imageUrl: gravatar('ciri-elder-blood@gamerbase.co', 'retro'),
     badgeColor: '#A855F7',
     flair: 'Lady of Space & Time',
   },
@@ -80,7 +90,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Black Myth: Wukong',
     gameSlug: 'black-myth-wukong',
     category: 'Action Souls',
-    imageUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150',
+    imageUrl: gravatar('sun-wukong-destined-one@gamerbase.co', 'monsterid'),
     badgeColor: '#F97316',
     flair: 'Great Sage Equal to Heaven',
   },
@@ -91,7 +101,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Ghost of Tsushima',
     gameSlug: 'ghost-of-tsushima',
     category: 'Open World Action',
-    imageUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+    imageUrl: gravatar('jin-sakai-ghost@gamerbase.co', 'retro'),
     badgeColor: '#E11D48',
     flair: 'The Ghost',
   },
@@ -102,7 +112,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'DOOM Eternal',
     gameSlug: 'doom-eternal',
     category: 'FPS Arena',
-    imageUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=150',
+    imageUrl: gravatar('doom-slayer-eternal@gamerbase.co', 'robohash'),
     badgeColor: '#DC2626',
     flair: 'Unchained Predator',
   },
@@ -112,7 +122,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Half-Life',
     gameSlug: 'half-life',
     category: 'Sci-Fi Classic',
-    imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=150',
+    imageUrl: gravatar('gordon-freeman-black-mesa@gamerbase.co', 'identicon'),
     badgeColor: '#EA580C',
     flair: 'The One Free Man',
   },
@@ -122,7 +132,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: 'Halo Infinite',
     gameSlug: 'halo-infinite',
     category: 'Sci-Fi Shooter',
-    imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150',
+    imageUrl: gravatar('master-chief-spartan-117@gamerbase.co', 'robohash'),
     badgeColor: '#16A34A',
     flair: 'SPARTAN-117',
   },
@@ -133,7 +143,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     game: "Baldur's Gate 3",
     gameSlug: 'baldurs-gate-3',
     category: 'Tactical RPG',
-    imageUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+    imageUrl: gravatar('astarion-high-elf@gamerbase.co', 'wavatar'),
     badgeColor: '#EC4899',
     flair: 'Vampire Spawn',
   },

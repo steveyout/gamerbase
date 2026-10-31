@@ -1,4 +1,5 @@
 import Game from '#models/game'
+import { AiIntelligenceService } from '#services/ai_intelligence_service'
 
 // ----------------------------------------------------------------------
 // Gaming & Hardware Lexicon for GamerBase Community Adherence
@@ -304,41 +305,26 @@ const NON_GAMING_BLACK_PATTERNS = [
 
 export class GamingModerationService {
   /**
-   * Evaluates title and content to ensure it adheres to gaming/PC performance topics.
+   * Synchronous lexical scan for gaming & hardware terms.
    */
-  public static async validateGamingAdherence(
+  public static evaluatePostLexical(
     title: string,
-    content: string,
-    _boardSlug?: string,
-    gameId?: number | null
-  ): Promise<{ isValid: boolean; reason?: string; matchedTopics?: string[] }> {
-    const combinedText = `${title} ${content}`.toLowerCase()
+    content: string
+  ): { isValid: boolean; matchedTopics: string[]; blockedReason?: string } {
+    const combinedText = `${title || ''} ${content || ''}`.toLowerCase()
 
-    // 1. Check prohibited non-gaming spam patterns first
     for (const pattern of NON_GAMING_BLACK_PATTERNS) {
       if (pattern.test(combinedText)) {
         return {
           isValid: false,
-          reason:
+          matchedTopics: [],
+          blockedReason:
             'Submission detected non-gaming commercial spam, gambling, or prohibited off-topic content. GamerBase is strictly dedicated to gaming and hardware topics.',
         }
       }
     }
 
-    // 2. Explicit Game Association
-    if (gameId) {
-      const gameExists = await Game.find(gameId)
-      if (gameExists) {
-        return {
-          isValid: true,
-          matchedTopics: [`Associated Game: ${gameExists.title}`],
-        }
-      }
-    }
-
-    // 3. Scan for gaming & hardware keyword matches
     const matched: string[] = []
-
     const allKeywordLists = [
       ...GAMING_HARDWARE_KEYWORDS,
       ...GRAPHICS_TECH_KEYWORDS,
@@ -349,38 +335,96 @@ export class GamingModerationService {
     ]
 
     for (const keyword of allKeywordLists) {
-      // Word boundary match for exact phrases/words
       const regex = new RegExp(`\\b${keyword.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i')
       if (regex.test(combinedText)) {
         matched.push(keyword)
       }
     }
 
-    // 4. Check if title or content mentions any known game title in the GamerBase database
-    if (matched.length === 0) {
-      const titleWords = title.split(/\s+/).filter((w) => w.length >= 4)
-      for (const word of titleWords.slice(0, 5)) {
-        const matchingGame = await Game.query().whereILike('title', `%${word}%`).first()
-        if (matchingGame) {
-          matched.push(`Game catalog match: ${matchingGame.title}`)
+    return {
+      isValid: matched.length > 0,
+      matchedTopics: matched,
+    }
+  }
+
+  /**
+   * Evaluates title and content with AI + Catalog matching to ensure EVERY post submission
+   * is genuinely game/hardware-based (even when submitted inside an existing board).
+   */
+  public static async validateGamingAdherence(
+    title: string,
+    content: string,
+    _boardSlug?: string,
+    gameId?: number | null
+  ): Promise<{
+    isValid: boolean
+    reason?: string
+    matchedTopics?: string[]
+    confidenceScore?: number
+    aiProvider?: string
+    suggestedRewrite?: { title: string; content: string }
+  }> {
+    const combinedText = `${title || ''} ${content || ''}`.toLowerCase()
+
+    // 1. Check prohibited non-gaming spam patterns first
+    for (const pattern of NON_GAMING_BLACK_PATTERNS) {
+      if (pattern.test(combinedText)) {
+        return {
+          isValid: false,
+          confidenceScore: 0,
+          aiProvider: 'gamerbase-ai-guardrail',
+          reason:
+            'Submission detected non-gaming commercial spam, gambling, or prohibited off-topic content. GamerBase is strictly dedicated to gaming and hardware topics.',
+        }
+      }
+    }
+
+    // 2. Check if title or content mentions any known game title in the GamerBase database
+    let matchedCatalogGame: Game | null = null
+    if (gameId) {
+      matchedCatalogGame = await Game.find(gameId)
+    }
+    if (!matchedCatalogGame) {
+      const words = `${title} ${content}`
+        .split(/\s+/)
+        .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
+        .filter((w) => w.length >= 4)
+      for (const word of words.slice(0, 6)) {
+        const found = await Game.query().whereILike('title', `%${word}%`).first()
+        if (found) {
+          matchedCatalogGame = found
           break
         }
       }
     }
 
-    // 5. If at least 1 gaming/hardware term matched, consider it valid gaming content
-    if (matched.length >= 1) {
+    // 3. Run AI Gaming Relevance Evaluation (NOTE: we never bypass because of _boardSlug!)
+    const aiEval = await AiIntelligenceService.evaluatePostGamingRelevance(
+      title,
+      content,
+      matchedCatalogGame ? matchedCatalogGame.id : gameId
+    )
+
+    if (matchedCatalogGame && aiEval.detectedOffTopicSignals.length === 0) {
+      const topics = Array.from(
+        new Set([`Game: ${matchedCatalogGame.title}`, ...(aiEval.matchedTopics || [])])
+      )
       return {
         isValid: true,
-        matchedTopics: matched.slice(0, 5),
+        matchedTopics: topics.slice(0, 8),
+        confidenceScore: Math.max(85, aiEval.confidenceScore),
+        aiProvider: aiEval.provider,
+        suggestedRewrite: aiEval.suggestedRewrite,
       }
     }
 
-    // 6. Content failed gaming adherence check
     return {
-      isValid: false,
-      reason:
-        'GamerBase is a gaming platform. All posts must adhere to gaming topics, such as video games, PC hardware/specs, frame rate optimization, DRM status, or gaming discussions.',
+      isValid: aiEval.isValid,
+      reason: aiEval.reason,
+      matchedTopics: aiEval.matchedTopics,
+      confidenceScore: aiEval.confidenceScore,
+      aiProvider: aiEval.provider,
+      suggestedRewrite: aiEval.suggestedRewrite,
     }
   }
 }

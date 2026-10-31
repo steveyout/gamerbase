@@ -62,7 +62,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const nameA = data.gpuA.model;
   const nameB = data.gpuB.model;
-  const canonicalUrl = `https://gamerbase.gg/compare/${comparison}`;
+  const canonicalUrl = `https://gamerbase.co/compare/${comparison}`;
 
   return {
     title: `${nameA} vs ${nameB}: Gaming Benchmarks & FPS Comparison`,
@@ -89,9 +89,9 @@ export default async function GpuComparisonPage({ params }: Props) {
   const { gpuA, gpuB, comparisonVerdict, gameMatrix } = data;
 
   const breadcrumbs = [
-    { name: 'Home', url: 'https://gamerbase.gg' },
-    { name: 'Compare', url: 'https://gamerbase.gg/benchmarks' },
-    { name: `${gpuA.model} vs ${gpuB.model}`, url: `https://gamerbase.gg/compare/${comparison}` },
+    { name: 'Home', url: 'https://gamerbase.co' },
+    { name: 'Compare', url: 'https://gamerbase.co/benchmarks' },
+    { name: `${gpuA.model} vs ${gpuB.model}`, url: `https://gamerbase.co/compare/${comparison}` },
   ];
 
   const gpuASlug = gpuA.model.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');

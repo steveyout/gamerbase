@@ -33,7 +33,7 @@ const TOP_COMPARISONS = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.gg';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.co';
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
 
   const coreRoutes: MetadataRoute.Sitemap = [

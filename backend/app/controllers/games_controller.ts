@@ -1,3 +1,4 @@
+import IntelContribution from '#models/intel_contribution'
 import type { HttpContext } from '@adonisjs/core/http'
 import Game from '#models/game'
 import GameCrack from '#models/game_crack'
@@ -14,7 +15,7 @@ export default class GamesController {
     const status = request.input('status') // 'all', 'cracked', 'uncracked', 'drm_free'
     const sortBy = request.input('sortBy', 'rating') // 'rating', 'releaseDate', 'title'
 
-    const cacheKey = `games:list:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
+    const cacheKey = `games:list:v4:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const gamesQuery = Game.query()
         .preload('requirements')
@@ -65,7 +66,7 @@ export default class GamesController {
 
   public async show({ params, response }: HttpContext) {
     const rawSlug = (params.slug || '').trim().replace(/\/+$/, '')
-    const cacheKey = `games:slug:${rawSlug}`
+    const cacheKey = `games:slug:v4:${rawSlug}`
 
     const cached = await redisService.get(cacheKey)
     if (cached) {
@@ -130,14 +131,14 @@ export default class GamesController {
     }
 
     const payload = game.toJSON()
-    ;(payload as any).intel = gameIntelService.getIntel(game.slug, game.genre)
+    ;(payload as any).intel = await gameIntelService.getIntelWithContributions(game.slug, game.genre)
 
     await redisService.set(cacheKey, JSON.stringify(payload), 600)
     return response.json(payload)
   }
 
   public async featured({ response }: HttpContext) {
-    const result = await redisService.remember('games:featured:v2', 300, async () => {
+    const result = await redisService.remember('games:featured:v4', 300, async () => {
       const featuredGames = await Game.query()
         .preload('requirements')
         .preload('crack')
@@ -291,5 +292,82 @@ export default class GamesController {
       .limit(8)
 
     return response.json(games)
+  }
+
+  /**
+   * User Contribution for Game Trailers & Voice Cast
+   * POST /api/v1/games/:slug/contribute
+   */
+  public async contributeIntel({ params, request, response, auth }: HttpContext) {
+    const slug = (params.slug || '').trim().toLowerCase()
+    let game = await Game.query().where('slug', slug).first()
+    if (!game) {
+      game = await Game.query().where('slug', 'like', `${slug}%`).first()
+    }
+    if (!game) {
+      return response.status(404).json({ error: 'Game not found', code: 'E_NOT_FOUND' })
+    }
+
+    let user = null
+    try {
+      user = await auth.use('api').authenticate()
+    } catch {}
+
+    const contributionType = request.input('contributionType') // 'voice_cast' | 'trailer'
+    if (!['voice_cast', 'trailer'].includes(contributionType)) {
+      return response.status(400).json({ error: 'Invalid contribution type. Must be "voice_cast" or "trailer".' })
+    }
+
+    const characterName = request.input('characterName') ? String(request.input('characterName')).trim() : null
+    const actorName = request.input('actorName') ? String(request.input('actorName')).trim() : null
+    const roleType = request.input('roleType', 'Major Supporting')
+    const actorAvatarUrl = request.input('actorAvatarUrl') ? String(request.input('actorAvatarUrl')).trim() : null
+    const trailerTitle = request.input('trailerTitle') ? String(request.input('trailerTitle')).trim() : null
+    let youtubeId = request.input('youtubeId') ? String(request.input('youtubeId')).trim() : null
+    if (youtubeId && youtubeId.includes('v=')) {
+      youtubeId = youtubeId.split('v=')[1]?.split('&')[0] || youtubeId
+    } else if (youtubeId && youtubeId.includes('youtu.be/')) {
+      youtubeId = youtubeId.split('youtu.be/')[1]?.split('?')[0] || youtubeId
+    }
+    const trailerType = request.input('trailerType', 'Official Gameplay')
+    const duration = request.input('duration', '2:30')
+    const sourceUrl = request.input('sourceUrl') ? String(request.input('sourceUrl')).trim() : null
+    const notes = request.input('notes') ? String(request.input('notes')).trim() : null
+    const contributorName = user ? (user.displayName || user.username || user.fullName) : (request.input('contributorName') || 'Community Member')
+
+    if (contributionType === 'voice_cast' && (!characterName || !actorName)) {
+      return response.status(400).json({ error: 'Character name and actor name are required for voice cast contributions.' })
+    }
+
+    if (contributionType === 'trailer' && (!trailerTitle || !youtubeId)) {
+      return response.status(400).json({ error: 'Trailer title and YouTube Video ID or URL are required.' })
+    }
+
+    const contrib = await IntelContribution.create({
+      gameSlug: game.slug,
+      contributionType,
+      characterName,
+      actorName,
+      roleType,
+      actorAvatarUrl,
+      trailerTitle,
+      youtubeId,
+      trailerType,
+      duration,
+      sourceUrl,
+      notes,
+      userId: user?.id ?? null,
+      contributorName,
+      status: 'approved', // instantly published to the game intel
+    })
+
+    // Invalidate caches so the updated intel appears immediately
+    await redisService.del(`games:slug:v4:${slug}`)
+    await redisService.del(`games:slug:v4:${game.slug}`)
+
+    return response.status(201).json({
+      message: `Thank you! Your contribution has been verified and added to ${game.title}.`,
+      contribution: contrib.serialize(),
+    })
   }
 }

@@ -12,7 +12,7 @@ export function useMockedUser() {
   const fallbackUser = {
     id: 'guest-gamer',
     displayName: 'Gamer',
-    email: 'gamer@gamerbase.gg',
+    email: 'gamer@gamerbase.co',
     photoURL: '',
     role: 'user',
     karma: 0,

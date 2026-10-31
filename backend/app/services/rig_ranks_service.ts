@@ -38,75 +38,45 @@ export const RIG_RANKS: RigRankDefinition[] = [
     badge: '🛠️ Rig Builder',
     color: '#3B82F6',
     description: 'Builds, undervolts, and validates custom desktop hardware setups.',
-    perks: ['Create discussion threads', 'Submit verified game benchmarks'],
-  },
-  {
-    tier: 'Clock Synchronizer',
-    key: 'clock_synchronizer',
-    minPoints: 500,
-    maxPoints: 999,
-    badge: '⚡ Clock Synchronizer',
-    color: '#A855F7',
-    description: 'Specializes in frametime pacing, 1% low stability, and micro-stutter resolution.',
-    perks: ['Highlight verified fix solutions', 'Access advanced bottleneck telemetry'],
+    perks: ['Submit crowdsourced benchmarks', 'Create optimization threads'],
   },
   {
     tier: 'Telemetry Veteran',
     key: 'telemetry_veteran',
-    minPoints: 1000,
-    maxPoints: 2499,
-    badge: '📊 Telemetry Veteran',
+    minPoints: 500,
+    maxPoints: 999,
+    badge: '⚡ Telemetry Veteran',
     color: '#10B981',
-    description: 'Regular benchmark provider with verified framerate and thermals telemetry.',
-    perks: ['Telemetry submission verification badge', 'Priority DRM peer verification'],
+    description: 'Experienced in 1% low frame time tracking and hardware bottleneck diagnosis.',
+    perks: ['Highlight frame pacing guides', 'Verified benchmark badge'],
   },
   {
     tier: 'Benchmark Architect',
     key: 'benchmark_architect',
-    minPoints: 2500,
-    maxPoints: 4999,
-    badge: '🏛️ Benchmark Architect',
-    color: '#F59E0B',
-    description: 'Architect of DirectStorage tests, PCIe throughput benchmarks, and VRAM memory profiling.',
-    perks: ['Pin helpful rig fixes', 'Featured benchmark submissions'],
+    minPoints: 1000,
+    maxPoints: 2499,
+    badge: '📊 Benchmark Architect',
+    color: '#A855F7',
+    description: 'Trusted contributor of multi-resolution GPU/CPU frame telemetry datasets.',
+    perks: ['Community thread moderation', 'Early access to test builds'],
   },
   {
     tier: 'Silicon Master',
     key: 'silicon_master',
-    minPoints: 5000,
-    maxPoints: 9999,
-    badge: '💎 Silicon Master',
+    minPoints: 2500,
+    maxPoints: 4999,
+    badge: '🏆 Silicon Master',
     color: '#EC4899',
-    description: 'High-credibility hardware analyst and community consensus leader.',
-    perks: ['Custom rig showcase badge', 'Direct moderation voting privileges'],
-  },
-  {
-    tier: 'DirectStorage Titan',
-    key: 'directstorage_titan',
-    minPoints: 10000,
-    maxPoints: 19999,
-    badge: '🚀 DirectStorage Titan',
-    color: '#00F0FF',
-    description: 'Elite specialist in GPU decompression, shader compilation caching, and storage architecture.',
-    perks: ['Special avatar aura', 'Technical blog publishing access'],
+    description: 'Elite hardware overclocker and verified problem solver across all architectures.',
+    perks: ['Featured profile on GamerBase leaderboard', 'Custom rig flair'],
   },
   {
     tier: 'Rig Overlord',
     key: 'rig_overlord',
-    minPoints: 20000,
-    maxPoints: 49999,
-    badge: '👑 Rig Overlord',
-    color: '#EAB308',
-    description: 'Supreme technical authority in the GamerBase community with mastery of frametimes and DRM consensus.',
-    perks: ['Gold leaderboard highlight', 'VIP community board management'],
-  },
-  {
-    tier: 'Apex Legend',
-    key: 'apex_legend',
-    minPoints: 50000,
+    minPoints: 5000,
     maxPoints: null,
-    badge: '🔥 Apex Legend',
-    color: '#EF4444',
+    badge: '👑 Rig Overlord',
+    color: '#F59E0B',
     description: 'Legendary hardware authority with unmatched telemetry and community impact.',
     perks: ['Permanent Hall of Fame placement', 'Master of Silicon honors'],
   },
@@ -116,13 +86,47 @@ export class RigRanksService {
   /**
    * Calculate total points & rank tier for a given user activity
    */
-  public calculateUserRank(benchmarksCount: number, solutionsCount: number, postsCount: number, commentsCount: number, karma: number) {
+  public calculateUserRank(
+    benchmarksOrOptions:
+      | number
+      | {
+          benchmarksCount?: number
+          solutionsCount?: number
+          postsCount?: number
+          commentsCount?: number
+          karma?: number
+        },
+    solutionsCount = 0,
+    postsCount = 0,
+    commentsCount = 0,
+    karma = 0
+  ) {
+    let b = 0
+    let s = 0
+    let p = 0
+    let c = 0
+    let k = 0
+
+    if (typeof benchmarksOrOptions === 'object' && benchmarksOrOptions !== null) {
+      b = benchmarksOrOptions.benchmarksCount || 0
+      s = benchmarksOrOptions.solutionsCount || 0
+      p = benchmarksOrOptions.postsCount || 0
+      c = benchmarksOrOptions.commentsCount || 0
+      k = benchmarksOrOptions.karma || 0
+    } else {
+      b = Number(benchmarksOrOptions || 0)
+      s = solutionsCount
+      p = postsCount
+      c = commentsCount
+      k = karma
+    }
+
     const points =
-      Math.max(0, benchmarksCount) * 25 +
-      Math.max(0, solutionsCount) * 20 +
-      Math.max(0, postsCount) * 15 +
-      Math.max(0, commentsCount) * 5 +
-      Math.max(0, karma) * 2
+      Math.max(0, b) * 25 +
+      Math.max(0, s) * 20 +
+      Math.max(0, p) * 15 +
+      Math.max(0, c) * 5 +
+      Math.max(0, k) * 2
 
     let currentRank = RIG_RANKS[0]
     let nextRank: RigRankDefinition | null = RIG_RANKS[1]
@@ -163,6 +167,10 @@ export class RigRanksService {
   }
 
   public getAllRanks() {
+    return RIG_RANKS
+  }
+
+  public getAllTiers() {
     return RIG_RANKS
   }
 }

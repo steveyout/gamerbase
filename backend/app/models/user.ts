@@ -8,6 +8,36 @@ import { type AccessToken, DbAccessTokensProvider } from '@adonisjs/auth/access_
 import CommunityPost from '#models/community_post'
 import CommunityComment from '#models/community_comment'
 import BenchmarkSubmission from '#models/benchmark_submission'
+import crypto from 'node:crypto'
+
+export function toUsernameSlug(nameOrEmail?: string | null): string {
+  if (!nameOrEmail) return 'gamer'
+  const clean = nameOrEmail.split('@')[0].trim().toLowerCase()
+  return clean.replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-')
+}
+
+/**
+ * Returns a deterministic DiceBear / Gravatar style URL for any user without a custom upload
+ */
+export function ensureGravatarAvatar(avatarUrl: string | null | undefined, seed: string): string {
+  if (avatarUrl && avatarUrl.trim() !== '') {
+    // If it's already an uploaded file path or valid external URL (Gravatar / DiceBear / Unsplash)
+    if (
+      avatarUrl.startsWith('http://') ||
+      avatarUrl.startsWith('https://') ||
+      avatarUrl.startsWith('/') ||
+      avatarUrl.startsWith('data:')
+    ) {
+      return avatarUrl
+    }
+  }
+
+  // Generate deterministic Gravatar-identicon MD5 hash based on email / identifier
+  const cleanSeed = (seed || 'gamerbase').trim().toLowerCase()
+  const hash = crypto.createHash('md5').update(cleanSeed).digest('hex')
+  // We use Gravatar with retro/identicon fallback, plus standard Dicebear bottts fallback
+  return `https://www.gravatar.com/avatar/${hash}?d=identicon&s=200`
+}
 
 export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   static accessTokens = DbAccessTokensProvider.forModel(User)
@@ -18,6 +48,17 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
 
   @column()
   declare fullName: string | null
+
+  @column({
+    consume: (value, _attribute, model: any) => {
+      if (value && typeof value === 'string' && value.trim() !== '') {
+        return value.replace(/\s+/g, '-').toLowerCase()
+      }
+      const raw = model?.fullName || model?.email?.split('@')[0] || `gamer-${model?.id || 'base'}`
+      return raw.replace(/\s+/g, '-').toLowerCase()
+    },
+  })
+  declare username: string | null
 
   @column()
   declare email: string
@@ -31,7 +72,10 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   @column()
   declare karma: number
 
-  @column()
+  @column({
+    consume: (value, _attribute, model: any) =>
+      ensureGravatarAvatar(value, model?.email || model?.fullName || String(model?.id || 'gamer')),
+  })
   declare avatarUrl: string | null
 
   @column({
@@ -44,7 +88,47 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
     gpuId?: number
     gpuModel?: string
     ramGb?: number
+    storageType?: string
+    resolutionTarget?: string
+    displayRefreshRateHz?: number
+    motherboard?: string
+    cooling?: string
+    powerSupply?: string
+    os?: string
+    targetFramerate?: string
+    rigEstimatedScore?: number
+    updatedAt?: string
   } | null
+
+  @column({
+    consume: (val) => Boolean(val),
+  })
+  declare isBanned: boolean
+
+  @column({
+    consume: (val) => Boolean(val),
+  })
+  declare isSeeded: boolean
+
+  @column()
+  declare bio: string | null
+
+  @column({
+    prepare: (value) => (value ? (typeof value === 'string' ? value : JSON.stringify(value)) : null),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  })
+  declare notificationSettings: {
+    emailNotifications?: boolean
+    threadReplyAlerts?: boolean
+    crackAlerts?: boolean
+    benchmarkVerificationAlerts?: boolean
+  } | null
+
+  @column()
+  declare banReason: string | null
+
+  @column.dateTime()
+  declare bannedAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -61,12 +145,16 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
   @hasMany(() => BenchmarkSubmission)
   declare benchmarks: HasMany<typeof BenchmarkSubmission>
 
-  get initials() {
+  get initials(): string {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')
     if (first && last) {
       return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
     }
-    return `${first.slice(0, 2)}`.toUpperCase()
+    return `${(first || 'G').slice(0, 2)}`.toUpperCase()
+  }
+
+  get gravatar(): string {
+    return ensureGravatarAvatar(this.avatarUrl, this.email || this.fullName || String(this.id || 'gamer'))
   }
 
   get isAdmin(): boolean {

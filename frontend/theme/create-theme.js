@@ -8,10 +8,13 @@ import { updateCoreWithSettings, updateComponentsWithSettings } from './with-set
 // ----------------------------------------------------------------------
 
 export function createTheme(localeComponents, settings) {
+  const activeColorScheme = settings?.colorScheme || 'dark';
+
   const initialTheme = {
+    defaultColorScheme: activeColorScheme,
     colorSchemes,
-    shadows: shadows(settings.colorScheme),
-    customShadows: customShadows(settings.colorScheme),
+    shadows: shadows(activeColorScheme),
+    customShadows: customShadows(activeColorScheme),
     direction: settings.direction,
     shape: { borderRadius: 8 },
     components,
@@ -72,26 +75,3 @@ function shouldSkipGeneratingVar(keys, value) {
 
   return keys.some((key) => skipGlobalKeys?.includes(key));
 }
-
-/**
-* createTheme without @settings and @locale components.
-*
- ```jsx
-export function createTheme(): Theme {
-  const initialTheme = {
-    colorSchemes,
-    shadows: shadows('light'),
-    customShadows: customShadows('light'),
-    shape: { borderRadius: 8 },
-    components,
-    typography,
-    cssVarPrefix: '',
-    shouldSkipGeneratingVar,
-  };
-
-  const theme = extendTheme(initialTheme, overridesTheme);
-
-  return theme;
-}
- ```
-*/

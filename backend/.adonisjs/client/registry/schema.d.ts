@@ -98,6 +98,45 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/profile_controller').default['platformStats']>>>
     }
   }
+  'public.ads.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/ads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publicListAds']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publicListAds']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publicListAds']>>>
+    }
+  }
+  'public.ads.click': {
+    methods: ["POST"]
+    pattern: '/api/v1/ads/:id/click'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['trackAdClick']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['trackAdClick']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['trackAdClick']>>>
+    }
+  }
+  'public.ai.check_post': {
+    methods: ["POST"]
+    pattern: '/api/v1/ai/check-post'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+    }
+  }
   'games.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/games'
@@ -148,6 +187,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/games_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/games_controller').default['show']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['show']>>>
+    }
+  }
+  'games.contribute_intel': {
+    methods: ["POST"]
+    pattern: '/api/v1/games/:slug/contribute'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/games_controller').default['contributeIntel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/games_controller').default['contributeIntel']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['contributeIntel']>>>
     }
   }
   'public.cracks.list': {
@@ -345,6 +397,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['boards']>>>
     }
   }
+  'community.check_and_polish_post': {
+    methods: ["POST"]
+    pattern: '/api/v1/community/ai-check'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['checkAndPolishPost']>>>
+    }
+  }
   'community.latest_discussions': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/community/discussions/latest'
@@ -460,6 +525,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/community_controller').default['storePost']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/community_controller').default['storePost']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['storePost']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'community.toggle_thread_subscription': {
+    methods: ["POST"]
+    pattern: '/api/v1/community/posts/:postId/subscribe'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { postId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/community_controller').default['toggleThreadSubscription']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/community_controller').default['toggleThreadSubscription']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['toggleThreadSubscription']>>>
+    }
+  }
+  'community.get_thread_subscription_status': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/community/posts/:postId/subscription-status'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { postId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/community_controller').default['getThreadSubscriptionStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/community_controller').default['getThreadSubscriptionStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/community_controller').default['getThreadSubscriptionStatus']>>>
     }
   }
   'community.store_comment': {
@@ -618,6 +709,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateAvatar']>>>
     }
   }
+  'user_portal.update_profile': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/user/profile'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateProfile']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateProfile']>>>
+    }
+  }
+  'user_portal.change_password': {
+    methods: ["POST"]
+    pattern: '/api/v1/user/change-password'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['changePassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['changePassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['changePassword']>>>
+    }
+  }
+  'user_portal.get_settings': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/user/settings'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
+    }
+  }
+  'user_portal.update_settings': {
+    methods: ["PUT"]
+    pattern: '/api/v1/user/settings'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
+    }
+  }
+  'user_portal.get_subscribed_threads': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/user/subscribed-threads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSubscribedThreads']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSubscribedThreads']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSubscribedThreads']>>>
+    }
+  }
   'user.crack_submissions.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/user/crack-submissions'
@@ -709,6 +865,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listAuditLogs']>>>
     }
   }
+  'admin.create_audit_log': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/audit-logs'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createAuditLog']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createAuditLog']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createAuditLog']>>>
+    }
+  }
+  'admin.delete_audit_log': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/audit-logs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteAuditLog']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteAuditLog']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteAuditLog']>>>
+    }
+  }
   'admin.list_users': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/users'
@@ -720,6 +902,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listUsers']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listUsers']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listUsers']>>>
+    }
+  }
+  'admin.create_user': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/users'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createUser']>>>
+    }
+  }
+  'admin.update_user': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/users/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUser']>>>
     }
   }
   'admin.update_user_role': {
@@ -735,6 +943,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateUserRole']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.toggle_ban_user': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/users/:id/ban'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').banUserValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').banUserValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['toggleBanUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['toggleBanUser']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['toggleBanUser']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.delete_user': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/users/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteUser']>>>
+    }
+  }
   'admin.list_games': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/games'
@@ -746,6 +980,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listGames']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listGames']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listGames']>>>
+    }
+  }
+  'admin.create_game': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/games'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createGame']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createGame']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createGame']>>>
+    }
+  }
+  'admin.update_game': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/games/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateGame']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateGame']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateGame']>>>
+    }
+  }
+  'admin.delete_game': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/games/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteGame']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteGame']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteGame']>>>
     }
   }
   'admin.sync_igdb': {
@@ -787,6 +1060,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['verifyBenchmark']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.update_benchmark': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/benchmarks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateBenchmark']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateBenchmark']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateBenchmark']>>>
+    }
+  }
+  'admin.delete_benchmark': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/benchmarks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBenchmark']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBenchmark']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBenchmark']>>>
+    }
+  }
   'admin.cracks.list': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/cracks'
@@ -811,6 +1110,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['upsertCrack']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.update_crack': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/cracks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateCrack']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateCrack']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateCrack']>>>
+    }
+  }
+  'admin.delete_crack': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/cracks/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCrack']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCrack']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCrack']>>>
+    }
+  }
+  'admin.crack_submissions.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/crack-submissions'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
     }
   }
   'admin.crack_submissions.moderate': {
@@ -865,6 +1203,97 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteNotification']>>>
     }
   }
+  'admin.list_email_campaigns': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/communications/campaigns'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listEmailCampaigns']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listEmailCampaigns']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listEmailCampaigns']>>>
+    }
+  }
+  'admin.dispatch_email_campaign': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/communications/campaigns'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_validator').createMassCampaignValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_validator').createMassCampaignValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['dispatchEmailCampaign']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['dispatchEmailCampaign']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['dispatchEmailCampaign']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.delete_email_campaign': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/communications/campaigns/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteEmailCampaign']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteEmailCampaign']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteEmailCampaign']>>>
+    }
+  }
+  'admin.get_queue_stats': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/communications/queue-stats'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getQueueStats']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getQueueStats']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getQueueStats']>>>
+    }
+  }
+  'ads_and_ai_scraper.get_smtp_config': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/communications/smtp-config'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getSmtpConfig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getSmtpConfig']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getSmtpConfig']>>>
+    }
+  }
+  'ads_and_ai_scraper.update_smtp_config': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/communications/smtp-config'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateSmtpConfig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateSmtpConfig']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateSmtpConfig']>>>
+    }
+  }
+  'ads_and_ai_scraper.resend_welcome_email': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/communications/resend-welcome'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['resendWelcomeEmail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['resendWelcomeEmail']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['resendWelcomeEmail']>>>
+    }
+  }
   'admin.list_dropdown_options': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/dropdown-options'
@@ -889,6 +1318,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createDropdownOption']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createDropdownOption']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createDropdownOption']>>>
+    }
+  }
+  'admin.update_dropdown_option': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/dropdown-options/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateDropdownOption']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateDropdownOption']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['updateDropdownOption']>>>
     }
   }
   'admin.delete_dropdown_option': {
@@ -954,6 +1396,357 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteThread']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteThread']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteThread']>>>
+    }
+  }
+  'admin.list_community_posts': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/posts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listCommunityPosts']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listCommunityPosts']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listCommunityPosts']>>>
+    }
+  }
+  'admin.moderate_community_post': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/posts/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['moderateCommunityPost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['moderateCommunityPost']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['moderateCommunityPost']>>>
+    }
+  }
+  'admin.delete_community_post': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/posts/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCommunityPost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCommunityPost']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteCommunityPost']>>>
+    }
+  }
+  'admin.list_backups': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/backups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listBackups']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listBackups']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['listBackups']>>>
+    }
+  }
+  'admin.create_backup': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/backups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createBackup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createBackup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['createBackup']>>>
+    }
+  }
+  'admin.download_backup': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/backups/:id/download'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['downloadBackup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['downloadBackup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['downloadBackup']>>>
+    }
+  }
+  'admin.restore_backup': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/backups/:id/restore'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['restoreBackup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['restoreBackup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['restoreBackup']>>>
+    }
+  }
+  'admin.delete_backup': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/backups/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBackup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBackup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteBackup']>>>
+    }
+  }
+  'admin.reindex_seo': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/seo/reindex'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['reindexSeo']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['reindexSeo']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['reindexSeo']>>>
+    }
+  }
+  'ads_and_ai_scraper.admin_list_ads': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/ads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['adminListAds']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['adminListAds']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['adminListAds']>>>
+    }
+  }
+  'ads_and_ai_scraper.create_ad': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createAd']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createAd']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createAd']>>>
+    }
+  }
+  'ads_and_ai_scraper.update_ad': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/ads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateAd']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateAd']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateAd']>>>
+    }
+  }
+  'ads_and_ai_scraper.toggle_ad': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/ads/:id/toggle'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleAd']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleAd']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleAd']>>>
+    }
+  }
+  'ads_and_ai_scraper.delete_ad': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/ads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteAd']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteAd']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteAd']>>>
+    }
+  }
+  'ads_and_ai_scraper.list_scrape_jobs': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/ai-scraper/jobs'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listScrapeJobs']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listScrapeJobs']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listScrapeJobs']>>>
+    }
+  }
+  'ads_and_ai_scraper.preview_scrape_url': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/preview'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['previewScrapeUrl']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['previewScrapeUrl']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['previewScrapeUrl']>>>
+    }
+  }
+  'ads_and_ai_scraper.publish_scraped_content': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/publish'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publishScrapedContent']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publishScrapedContent']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publishScrapedContent']>>>
+    }
+  }
+  'ads_and_ai_scraper.delete_scrape_job': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/ai-scraper/jobs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
+    }
+  }
+  'ads_and_ai_scraper.list_cron_feeds': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
+    }
+  }
+  'ads_and_ai_scraper.create_or_update_cron_feed': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+    }
+  }
+  'ads_and_ai_scraper.run_cron_feed_now': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/run'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+    }
+  }
+  'ads_and_ai_scraper.toggle_cron_feed': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/toggle'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+    }
+  }
+  'ads_and_ai_scraper.delete_cron_feed': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+    }
+  }
+  'ads_and_ai_scraper.bulk_ad_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ads/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+    }
+  }
+  'ads_and_ai_scraper.bulk_delete_scrape_jobs': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/jobs/bulk-delete'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkDeleteScrapeJobs']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkDeleteScrapeJobs']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkDeleteScrapeJobs']>>>
+    }
+  }
+  'admin.bulk_user_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/users/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+    }
+  }
+  'admin.bulk_crack_submissions_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/crack-submissions/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
     }
   }
 }

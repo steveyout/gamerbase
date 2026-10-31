@@ -11,10 +11,10 @@ import { allLangs } from 'src/locales';
 import { Main } from './main';
 import { NavMobile } from './nav/mobile';
 import { NavDesktop } from './nav/desktop';
-import { Footer, HomeFooter } from './footer';
+import { Footer } from './footer';
 import { HeaderBase } from '../core/header-base';
 import { LayoutSection } from '../core/layout-section';
-import { useNavData, navData as mainNavData } from '../config-nav-main';
+import { useNavData } from '../config-nav-main';
 import { MobileBottomBar } from '../components/mobile-bottom-bar';
 
 // ----------------------------------------------------------------------
@@ -32,8 +32,6 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
   const pathname = usePathname();
 
   const mobileNavOpen = useBoolean();
-
-  const homePage = pathname === '/';
 
   const layoutQuery = 'md';
 
@@ -77,13 +75,13 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
                   This is an info Alert.
                 </Alert>
               ),
-              rightAreaStart: (
+              centerArea: (
                 <NavDesktop
                   data={navData}
                   sx={{
                     display: 'none',
                     [theme.breakpoints.up(layoutQuery)]: {
-                      mr: 2.5,
+                      mx: { md: 2, lg: 3 },
                       display: 'flex',
                     },
                   }}

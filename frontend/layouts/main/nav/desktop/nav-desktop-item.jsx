@@ -49,7 +49,10 @@ const StyledNavItem = styled(ButtonBase, {
   const baseStyles = {
     item: {
       ...theme.typography.body2,
-      fontWeight: theme.typography.fontWeightMedium,
+      whiteSpace: 'nowrap',
+      flexShrink: 0,
+      fontSize: theme.typography.pxToRem(13.5),
+      fontWeight: theme.typography.fontWeightSemiBold,
       transition: theme.transitions.create(['all'], {
         duration: theme.transitions.duration.shorter,
       }),
@@ -57,7 +60,7 @@ const StyledNavItem = styled(ButtonBase, {
     dot: {
       width: 6,
       height: 6,
-      left: -12,
+      left: -10,
       opacity: 0.64,
       content: '""',
       borderRadius: '50%',
@@ -77,13 +80,13 @@ const StyledNavItem = styled(ButtonBase, {
     ...(rootItem && {
       ...baseStyles.item,
       height: '100%',
-      '&:hover': { opacity: 0.64, '&::before': baseStyles.dot },
+      '&:hover': { opacity: 0.75, '&::before': baseStyles.dot },
       ...(active && {
         color: theme.vars.palette.primary.main,
-        fontWeight: theme.typography.fontWeightSemiBold,
+        fontWeight: theme.typography.fontWeightBold,
         '&::before': baseStyles.dot,
       }),
-      ...(open && { opacity: 0.64, '&::before': baseStyles.dot }),
+      ...(open && { opacity: 0.75, '&::before': baseStyles.dot }),
     }),
 
     /**

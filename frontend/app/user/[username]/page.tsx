@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
+import { getUserProfileUrl } from 'src/utils/user-url'
 
 export default function UserRedirectPage() {
   const params = useParams()
@@ -12,7 +13,7 @@ export default function UserRedirectPage() {
 
   useEffect(() => {
     if (username) {
-      router.replace(`/u/${encodeURIComponent(username)}`)
+      router.replace(getUserProfileUrl(decodeURIComponent(username)))
     }
   }, [username, router])
 

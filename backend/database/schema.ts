@@ -7,6 +7,119 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AdPlacementSchema extends BaseModel {
+  static $columns = ['accentColor', 'adFormat', 'badgeText', 'clicksCount', 'createdAt', 'ctaText', 'description', 'expiresAt', 'headline', 'id', 'imageUrl', 'impressionsCount', 'isActive', 'placementZone', 'priority', 'sponsorName', 'startsAt', 'targetUrl', 'title', 'updatedAt'] as const
+  $columns = AdPlacementSchema.$columns
+  @column()
+  declare accentColor: string | null
+  @column()
+  declare adFormat: string
+  @column()
+  declare badgeText: string | null
+  @column()
+  declare clicksCount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare ctaText: string
+  @column()
+  declare description: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare headline: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare imageUrl: string | null
+  @column()
+  declare impressionsCount: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare placementZone: string
+  @column()
+  declare priority: number
+  @column()
+  declare sponsorName: string
+  @column.dateTime()
+  declare startsAt: DateTime | null
+  @column()
+  declare targetUrl: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class AiScrapeCronFeedSchema extends BaseModel {
+  static $columns = ['aiPersona', 'autoPublish', 'createdAt', 'cronExpression', 'customInstructions', 'feedType', 'id', 'isActive', 'lastRunAt', 'lastRunMessage', 'lastRunStatus', 'name', 'sourceUrl', 'targetType', 'totalRunsCount', 'updatedAt'] as const
+  $columns = AiScrapeCronFeedSchema.$columns
+  @column()
+  declare aiPersona: string
+  @column()
+  declare autoPublish: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare cronExpression: string
+  @column()
+  declare customInstructions: string | null
+  @column()
+  declare feedType: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column.dateTime()
+  declare lastRunAt: DateTime | null
+  @column()
+  declare lastRunMessage: string | null
+  @column()
+  declare lastRunStatus: string | null
+  @column()
+  declare name: string
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare targetType: string
+  @column()
+  declare totalRunsCount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class AiScrapeJobSchema extends BaseModel {
+  static $columns = ['aiPersona', 'aiRewritten', 'createdAt', 'createdEntityId', 'createdEntityType', 'errorMessage', 'id', 'initiatedByUserId', 'rawExtracted', 'sourceUrl', 'status', 'targetType', 'updatedAt'] as const
+  $columns = AiScrapeJobSchema.$columns
+  @column()
+  declare aiPersona: string
+  @column()
+  declare aiRewritten: any | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare createdEntityId: number | null
+  @column()
+  declare createdEntityType: string | null
+  @column()
+  declare errorMessage: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare initiatedByUserId: number | null
+  @column()
+  declare rawExtracted: any | null
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare status: string
+  @column()
+  declare targetType: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -280,6 +393,70 @@ export class DropdownOptionSchema extends BaseModel {
   declare value: string
 }
 
+export class EmailCampaignSchema extends BaseModel {
+  static $columns = ['audience', 'bodyHtml', 'channel', 'completedAt', 'createdAt', 'customRecipient', 'failedCount', 'id', 'jobId', 'sentCount', 'status', 'subject', 'templateId', 'totalRecipients', 'triggeredBy'] as const
+  $columns = EmailCampaignSchema.$columns
+  @column()
+  declare audience: string
+  @column()
+  declare bodyHtml: string
+  @column()
+  declare channel: string
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customRecipient: string | null
+  @column()
+  declare failedCount: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare jobId: string | null
+  @column()
+  declare sentCount: number
+  @column()
+  declare status: string
+  @column()
+  declare subject: string
+  @column()
+  declare templateId: string
+  @column()
+  declare totalRecipients: number
+  @column()
+  declare triggeredBy: number | null
+}
+
+export class EventLogSchema extends BaseModel {
+  static $columns = ['actor', 'actorId', 'category', 'createdAt', 'details', 'event', 'id', 'ip', 'metadata', 'severity', 'targetId', 'targetType'] as const
+  $columns = EventLogSchema.$columns
+  @column()
+  declare actor: string
+  @column()
+  declare actorId: number | null
+  @column()
+  declare category: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare details: string
+  @column()
+  declare event: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare ip: string
+  @column()
+  declare metadata: any | null
+  @column()
+  declare severity: string
+  @column()
+  declare targetId: string | null
+  @column()
+  declare targetType: string | null
+}
+
 export class GameCrackSchema extends BaseModel {
   static $columns = ['crackDate', 'createdAt', 'daysUntilCrack', 'drmProtection', 'gameId', 'gameTitle', 'id', 'notes', 'performanceImpact', 'sceneGroup', 'slug', 'status', 'updatedAt'] as const
   $columns = GameCrackSchema.$columns
@@ -455,6 +632,47 @@ export class HardwareGpusSchema extends BaseModel {
   declare vramMb: number
 }
 
+export class IntelContributionSchema extends BaseModel {
+  static $columns = ['actorAvatarUrl', 'actorName', 'characterName', 'contributionType', 'contributorName', 'createdAt', 'duration', 'gameSlug', 'id', 'notes', 'roleType', 'sourceUrl', 'status', 'trailerTitle', 'trailerType', 'updatedAt', 'userId', 'youtubeId'] as const
+  $columns = IntelContributionSchema.$columns
+  @column()
+  declare actorAvatarUrl: string | null
+  @column()
+  declare actorName: string | null
+  @column()
+  declare characterName: string | null
+  @column()
+  declare contributionType: string
+  @column()
+  declare contributorName: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare duration: string | null
+  @column()
+  declare gameSlug: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare roleType: string | null
+  @column()
+  declare sourceUrl: string | null
+  @column()
+  declare status: string
+  @column()
+  declare trailerTitle: string | null
+  @column()
+  declare trailerType: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+  @column()
+  declare youtubeId: string | null
+}
+
 export class NotificationSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'isRead', 'link', 'message', 'metadata', 'title', 'type', 'updatedAt', 'userId'] as const
   $columns = NotificationSchema.$columns
@@ -493,11 +711,63 @@ export class SessionSchema extends BaseModel {
   declare userId: string | null
 }
 
+export class SystemBackupSchema extends BaseModel {
+  static $columns = ['backupKey', 'backupType', 'checksum', 'createdAt', 'createdBy', 'filename', 'id', 'notes', 'recordsCount', 'sizeBytes', 'sizeLabel', 'snapshotMeta', 'status', 'tablesCount'] as const
+  $columns = SystemBackupSchema.$columns
+  @column()
+  declare backupKey: string
+  @column()
+  declare backupType: string
+  @column()
+  declare checksum: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column()
+  declare filename: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare recordsCount: number
+  @column()
+  declare sizeBytes: bigint | number
+  @column()
+  declare sizeLabel: string
+  @column()
+  declare snapshotMeta: any | null
+  @column()
+  declare status: string
+  @column()
+  declare tablesCount: number
+}
+
+export class ThreadSubscriptionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'postId', 'userId'] as const
+  $columns = ThreadSubscriptionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare postId: number
+  @column()
+  declare userId: number
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = ['avatarUrl', 'createdAt', 'email', 'fullName', 'hardwareProfile', 'id', 'karma', 'password', 'role', 'updatedAt'] as const
+  static $columns = ['avatarUrl', 'banReason', 'bannedAt', 'bio', 'createdAt', 'email', 'fullName', 'hardwareProfile', 'id', 'isBanned', 'isSeeded', 'karma', 'notificationSettings', 'password', 'role', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column()
   declare avatarUrl: string | null
+  @column()
+  declare banReason: string | null
+  @column.dateTime()
+  declare bannedAt: DateTime | null
+  @column()
+  declare bio: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -509,7 +779,13 @@ export class UserSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare isBanned: boolean
+  @column()
+  declare isSeeded: boolean
+  @column()
   declare karma: number
+  @column()
+  declare notificationSettings: any | null
   @column({ serializeAs: null })
   declare password: string
   @column()

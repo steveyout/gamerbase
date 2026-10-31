@@ -378,20 +378,203 @@ class IgdbService {
       },
       {
         id: 119133,
-        name: 'Elden Ring',
+        name: 'Elden Ring: Shadow of the Erdtree',
         slug: 'elden-ring',
         summary: 'A fantasy action-RPG adventure developed by FromSoftware Inc. and BANDAI NAMCO.',
-        first_release_date: 1645747200,
-        genres: [{ id: 12, name: 'Action RPG / Dark Fantasy' }],
+        first_release_date: 1718928000,
+        genres: [{ id: 12, name: 'Action RPG / Soulslike' }],
         involved_companies: [
           { id: 3, developer: true, publisher: false, company: { id: 3, name: 'FromSoftware' } },
           { id: 4, developer: false, publisher: true, company: { id: 4, name: 'Bandai Namco Entertainment' } },
         ],
-        cover: { id: 3, image_id: 'co4jni' },
+        cover: { id: 3, image_id: 'co899f' },
         screenshots: [{ id: 3, image_id: 'sc6t6c' }],
         total_rating: 95.0,
         rating: 94.5,
         aggregated_rating: 96.0,
+      },
+      {
+        id: 205423,
+        name: 'Resident Evil 4 Remake',
+        slug: 'resident-evil-4-remake',
+        summary: 'Survival is only the beginning. Leon S. Kennedy tracks the president’s kidnapped daughter.',
+        first_release_date: 1679616000,
+        genres: [{ id: 10, name: 'Survival Horror / Action' }],
+        involved_companies: [
+          { id: 5, developer: true, publisher: true, company: { id: 5, name: 'Capcom' } },
+        ],
+        cover: { id: 4, image_id: 'co644w' },
+        screenshots: [{ id: 4, image_id: 'ar5w9' }],
+        total_rating: 93.0,
+        rating: 90.0,
+        aggregated_rating: 93.0,
+      },
+      {
+        id: 119171,
+        name: "Baldur's Gate 3",
+        slug: 'baldurs-gate-3',
+        summary: 'An expansive party-based RPG set in the universe of Dungeons & Dragons.',
+        first_release_date: 1691020800,
+        genres: [{ id: 12, name: 'Isometric RPG / Fantasy' }],
+        involved_companies: [
+          { id: 6, developer: true, publisher: true, company: { id: 6, name: 'Larian Studios' } },
+        ],
+        cover: { id: 5, image_id: 'co670h' },
+        screenshots: [{ id: 5, image_id: 'sc72x6' }],
+        total_rating: 96.0,
+        rating: 95.0,
+        aggregated_rating: 96.0,
+      },
+      {
+        id: 205856,
+        name: "Dragon's Dogma 2",
+        slug: 'dragons-dogma-2',
+        summary: 'Single player narrative-driven action-RPG set in a seamless fantasy open world.',
+        first_release_date: 1711065600,
+        genres: [{ id: 12, name: 'Action RPG / Fantasy' }],
+        involved_companies: [
+          { id: 7, developer: true, publisher: true, company: { id: 5, name: 'Capcom' } },
+        ],
+        cover: { id: 6, image_id: 'co6s8k' },
+        screenshots: [{ id: 6, image_id: 'ar5w9' }],
+        total_rating: 86.0,
+        rating: 78.0,
+        aggregated_rating: 86.0,
+      },
+      {
+        id: 184511,
+        name: 'Warhammer 40,000: Space Marine 2',
+        slug: 'warhammer-40k-space-marine-2',
+        summary: 'Embody the superhuman skill and brutality of a Space Marine against Tyranid swarms.',
+        first_release_date: 1725840000,
+        genres: [{ id: 5, name: 'Third-Person Shooter / Sci-Fi Action' }],
+        involved_companies: [
+          { id: 8, developer: true, publisher: false, company: { id: 8, name: 'Saber Interactive' } },
+          { id: 9, developer: false, publisher: true, company: { id: 9, name: 'Focus Entertainment' } },
+        ],
+        cover: { id: 7, image_id: 'co7k5x' },
+        screenshots: [{ id: 7, image_id: 'ar5w9' }],
+        total_rating: 83.0,
+        rating: 89.0,
+        aggregated_rating: 83.0,
+      },
+      {
+        id: 26758,
+        name: "Ghost of Tsushima: Director's Cut",
+        slug: 'ghost-of-tsushima',
+        summary: 'Open-world samurai action adventure featuring the Iki Island expansion on PC.',
+        first_release_date: 1715817600,
+        genres: [{ id: 31, name: 'Action Adventure / Open World' }],
+        involved_companies: [
+          { id: 10, developer: true, publisher: false, company: { id: 10, name: 'Sucker Punch / Nixxes' } },
+          { id: 11, developer: false, publisher: true, company: { id: 11, name: 'PlayStation Publishing' } },
+        ],
+        cover: { id: 8, image_id: 'co215n' },
+        screenshots: [{ id: 8, image_id: 'ar4nm' }],
+        total_rating: 88.0,
+        rating: 92.0,
+        aggregated_rating: 88.0,
+      },
+      {
+        id: 222341,
+        name: 'Silent Hill 2 Remake',
+        slug: 'silent-hill-2-remake',
+        summary: 'Psychological survival horror masterpiece reimagined in Unreal Engine 5.',
+        first_release_date: 1728345600,
+        genres: [{ id: 10, name: 'Psychological Horror / Survival' }],
+        involved_companies: [
+          { id: 12, developer: true, publisher: false, company: { id: 12, name: 'Bloober Team' } },
+          { id: 13, developer: false, publisher: true, company: { id: 13, name: 'Konami' } },
+        ],
+        cover: { id: 9, image_id: 'co5vMG' },
+        screenshots: [{ id: 9, image_id: 'ar5w9' }],
+        total_rating: 87.0,
+        rating: 91.0,
+        aggregated_rating: 86.0,
+      },
+      {
+        id: 187755,
+        name: 'Alan Wake 2',
+        slug: 'alan-wake-2',
+        summary: 'A survival horror thriller with dual protagonists and path-traced Northlight visuals.',
+        first_release_date: 1698364800,
+        genres: [{ id: 10, name: 'Survival Horror / Thriller' }],
+        involved_companies: [
+          { id: 14, developer: true, publisher: false, company: { id: 14, name: 'Remedy Entertainment' } },
+          { id: 15, developer: false, publisher: true, company: { id: 15, name: 'Epic Games Publishing' } },
+        ],
+        cover: { id: 10, image_id: 'co6jar' },
+        screenshots: [{ id: 10, image_id: 'ar4nm' }],
+        total_rating: 89.0,
+        rating: 89.0,
+        aggregated_rating: 89.0,
+      },
+      {
+        id: 252855,
+        name: 'Star Wars Outlaws',
+        slug: 'star-wars-outlaws',
+        summary: 'Experience the first-ever open world Star Wars game set between The Empire Strikes Back and Return of the Jedi.',
+        first_release_date: 1724976000,
+        genres: [{ id: 31, name: 'Action Adventure / Open World' }],
+        involved_companies: [
+          { id: 16, developer: true, publisher: false, company: { id: 16, name: 'Massive Entertainment' } },
+          { id: 17, developer: false, publisher: true, company: { id: 17, name: 'Ubisoft' } },
+        ],
+        cover: { id: 11, image_id: 'co811s' },
+        screenshots: [{ id: 11, image_id: 'ar5w9' }],
+        total_rating: 76.0,
+        rating: 74.0,
+        aggregated_rating: 76.0,
+      },
+      {
+        id: 19560,
+        name: 'God of War Ragnarök',
+        slug: 'god-of-war-ragnarok',
+        summary: 'Kratos and Atreus embark on a mythic journey for answers before Ragnarök arrives.',
+        first_release_date: 1726704000,
+        genres: [{ id: 31, name: 'Action Adventure / Hack and Slash' }],
+        involved_companies: [
+          { id: 18, developer: true, publisher: false, company: { id: 18, name: 'Santa Monica Studio / Jetpack' } },
+          { id: 19, developer: false, publisher: true, company: { id: 11, name: 'PlayStation Publishing' } },
+        ],
+        cover: { id: 12, image_id: 'co5s5v' },
+        screenshots: [{ id: 12, image_id: 'ar4nm' }],
+        total_rating: 90.0,
+        rating: 91.0,
+        aggregated_rating: 90.0,
+      },
+      {
+        id: 136625,
+        name: 'Hogwarts Legacy',
+        slug: 'hogwarts-legacy',
+        summary: 'An immersive, open-world action RPG set in the world first introduced in the Harry Potter books.',
+        first_release_date: 1675987200,
+        genres: [{ id: 12, name: 'Action RPG / Open World' }],
+        involved_companies: [
+          { id: 20, developer: true, publisher: false, company: { id: 20, name: 'Avalanche Software' } },
+          { id: 21, developer: false, publisher: true, company: { id: 21, name: 'Warner Bros. Games' } },
+        ],
+        cover: { id: 13, image_id: 'co5H39' },
+        screenshots: [{ id: 13, image_id: 'ar5w9' }],
+        total_rating: 84.0,
+        rating: 86.0,
+        aggregated_rating: 84.0,
+      },
+      {
+        id: 25076,
+        name: 'Red Dead Redemption 2',
+        slug: 'red-dead-redemption-2',
+        summary: 'An epic tale of life in America’s unforgiving heartland by Rockstar Games.',
+        first_release_date: 1572912000,
+        genres: [{ id: 31, name: 'Action Adventure / Open World' }],
+        involved_companies: [
+          { id: 22, developer: true, publisher: true, company: { id: 5, name: 'Rockstar Games' } },
+        ],
+        cover: { id: 14, image_id: 'co1q1f' },
+        screenshots: [{ id: 14, image_id: 'ar4nm' }],
+        total_rating: 96.0,
+        rating: 95.0,
+        aggregated_rating: 97.0,
       },
       {
         id: 1911,
@@ -401,29 +584,96 @@ class IgdbService {
         first_release_date: 1379376000,
         genres: [{ id: 10, name: 'Action / Open World' }],
         involved_companies: [
-          { id: 5, developer: true, publisher: true, company: { id: 5, name: 'Rockstar Games' } },
+          { id: 23, developer: true, publisher: true, company: { id: 5, name: 'Rockstar Games' } },
         ],
-        cover: { id: 4, image_id: 'co2lbv' },
-        screenshots: [{ id: 4, image_id: 'sc8h6i' }],
+        cover: { id: 15, image_id: 'co2lbv' },
+        screenshots: [{ id: 15, image_id: 'sc8h6i' }],
         total_rating: 94.0,
         rating: 92.0,
         aggregated_rating: 96.0,
       },
       {
-        id: 109462,
-        name: 'Baldur\'s Gate 3',
-        slug: 'baldurs-gate-3',
-        summary: 'An expansive party-based RPG set in the universe of Dungeons & Dragons.',
-        first_release_date: 1691020800,
-        genres: [{ id: 12, name: 'CRPG / Turn-Based' }],
+        id: 103298,
+        name: 'S.T.A.L.K.E.R. 2: Heart of Chornobyl',
+        slug: 'stalker-2-heart-of-chornobyl',
+        summary: 'Discover the vast Chornobyl Exclusion Zone full of dangerous enemies, deadly anomalies and powerful artifacts.',
+        first_release_date: 1732060800,
+        genres: [{ id: 5, name: 'FPS / Survival Horror' }],
         involved_companies: [
-          { id: 6, developer: true, publisher: true, company: { id: 6, name: 'Larian Studios' } },
+          { id: 24, developer: true, publisher: true, company: { id: 24, name: 'GSC Game World' } },
         ],
-        cover: { id: 5, image_id: 'co670h' },
-        screenshots: [{ id: 5, image_id: 'sc72x6' }],
-        total_rating: 96.0,
-        rating: 95.0,
-        aggregated_rating: 96.0,
+        cover: { id: 16, image_id: 'co7zwj' },
+        screenshots: [{ id: 16, image_id: 'ar5w9' }],
+        total_rating: 81.0,
+        rating: 84.0,
+        aggregated_rating: 80.0,
+      },
+      {
+        id: 138111,
+        name: 'Final Fantasy XVI',
+        slug: 'final-fantasy-xvi',
+        summary: 'An epic dark fantasy world where the fate of the land is decided by the mighty Eikons and the Dominants who wield them.',
+        first_release_date: 1726531200,
+        genres: [{ id: 12, name: 'Action RPG' }],
+        involved_companies: [
+          { id: 25, developer: true, publisher: true, company: { id: 25, name: 'Square Enix' } },
+        ],
+        cover: { id: 17, image_id: 'co5w3k' },
+        screenshots: [{ id: 17, image_id: 'ar4nm' }],
+        total_rating: 86.0,
+        rating: 85.0,
+        aggregated_rating: 87.0,
+      },
+      {
+        id: 250616,
+        name: 'Helldivers 2',
+        slug: 'helldivers-2',
+        summary: 'The Galaxy’s Last Line of Offence. Enlist in the Helldivers and join the fight for freedom across a hostile galaxy.',
+        first_release_date: 1707350400,
+        genres: [{ id: 5, name: 'Third-Person Shooter / Co-op' }],
+        involved_companies: [
+          { id: 26, developer: true, publisher: false, company: { id: 26, name: 'Arrowhead Game Studios' } },
+          { id: 27, developer: false, publisher: true, company: { id: 11, name: 'PlayStation Publishing' } },
+        ],
+        cover: { id: 18, image_id: 'co741o' },
+        screenshots: [{ id: 18, image_id: 'ar5w9' }],
+        total_rating: 84.0,
+        rating: 88.0,
+        aggregated_rating: 82.0,
+      },
+      {
+        id: 165656,
+        name: 'Dead Space Remake',
+        slug: 'dead-space-remake',
+        summary: 'The sci-fi survival horror classic Dead Space returns, completely rebuilt from the ground up in Frostbite.',
+        first_release_date: 1674777600,
+        genres: [{ id: 10, name: 'Survival Horror / Sci-Fi' }],
+        involved_companies: [
+          { id: 28, developer: true, publisher: false, company: { id: 28, name: 'Motive Studio' } },
+          { id: 29, developer: false, publisher: true, company: { id: 29, name: 'Electronic Arts' } },
+        ],
+        cover: { id: 19, image_id: 'co5esn' },
+        screenshots: [{ id: 19, image_id: 'ar4nm' }],
+        total_rating: 89.0,
+        rating: 88.0,
+        aggregated_rating: 89.0,
+      },
+      {
+        id: 252822,
+        name: 'Persona 3 Reload',
+        slug: 'persona-3-reload',
+        summary: 'Step into the shoes of a transfer student thrust into an unexpected fate when entering the hour "hidden" between one day and the next.',
+        first_release_date: 1706832000,
+        genres: [{ id: 12, name: 'JRPG / Turn-Based' }],
+        involved_companies: [
+          { id: 30, developer: true, publisher: false, company: { id: 30, name: 'Atlus' } },
+          { id: 31, developer: false, publisher: true, company: { id: 31, name: 'SEGA' } },
+        ],
+        cover: { id: 20, image_id: 'co6Rde' },
+        screenshots: [{ id: 20, image_id: 'ar5w9' }],
+        total_rating: 87.0,
+        rating: 90.0,
+        aggregated_rating: 87.0,
       },
     ]
 
@@ -434,15 +684,28 @@ class IgdbService {
       return (found.length > 0 ? found : [catalog[0]]) as unknown as T[]
     }
 
-    const lower = query.toLowerCase()
-    const matches = catalog.filter(
-      (g) =>
-        lower.includes(g.slug) ||
-        g.name.toLowerCase().includes(lower) ||
-        g.summary?.toLowerCase().includes(lower)
-    )
+    const slugMatch = query.match(/where slug = "([^"]+)"/)
+    if (slugMatch) {
+      const targetSlug = slugMatch[1].toLowerCase()
+      const found = catalog.filter((g) => g.slug.toLowerCase() === targetSlug)
+      return (found.length > 0 ? found : []) as unknown as T[]
+    }
 
-    return (matches.length > 0 ? matches : catalog) as unknown as T[]
+    const searchMatch = query.match(/search "([^"]+)"/)
+    const searchTerm = searchMatch ? searchMatch[1].toLowerCase().trim() : ''
+
+    if (searchTerm) {
+      const matches = catalog.filter(
+        (g) =>
+          g.slug.toLowerCase().includes(searchTerm) ||
+          g.name.toLowerCase().includes(searchTerm) ||
+          g.summary?.toLowerCase().includes(searchTerm) ||
+          g.genres?.some((genre) => genre.name.toLowerCase().includes(searchTerm))
+      )
+      return (matches.length > 0 ? matches : catalog) as unknown as T[]
+    }
+
+    return catalog as unknown as T[]
   }
 }
 

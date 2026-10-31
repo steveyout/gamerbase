@@ -9,9 +9,9 @@ export default function CracksPage() {
     <MainLayout>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Games & DRM Watch', url: 'https://gamerbase.gg/games' },
-          { name: 'Crack Status', url: 'https://gamerbase.gg/cracks' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Games & DRM Watch', url: 'https://gamerbase.co/games' },
+          { name: 'Crack Status', url: 'https://gamerbase.co/cracks' },
         ]}
       />
 

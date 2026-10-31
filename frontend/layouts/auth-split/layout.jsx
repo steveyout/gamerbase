@@ -1,12 +1,12 @@
 'use client';
 
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 
 import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { useBoolean } from 'src/hooks/use-boolean';
-
-import { CONFIG } from 'src/config-global';
 
 import { Section } from './section';
 import { Main, Content } from './main';
@@ -32,6 +32,7 @@ export function AuthSplitLayout({ sx, section, children }) {
           onOpenNav={mobileNavOpen.onTrue}
           slotsDisplay={{
             signIn: false,
+            signUp: false,
             account: false,
             purchase: false,
             contacts: false,
@@ -40,12 +41,31 @@ export function AuthSplitLayout({ sx, section, children }) {
             menuButton: false,
             localization: false,
             notifications: false,
+            helpLink: true,
           }}
           slots={{
             topArea: (
               <Alert severity="info" sx={{ display: 'none', borderRadius: 0 }}>
                 This is an info Alert.
               </Alert>
+            ),
+            rightAreaEnd: (
+              <Button
+                component={RouterLink}
+                href={paths.home}
+                variant="outlined"
+                color="inherit"
+                size="small"
+                sx={{
+                  ml: 1.5,
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  borderColor: 'divider',
+                }}
+              >
+                Back to Home
+              </Button>
             ),
           }}
           slotProps={{ container: { maxWidth: false } }}

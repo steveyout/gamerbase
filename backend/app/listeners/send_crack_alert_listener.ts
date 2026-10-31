@@ -16,7 +16,7 @@ export default class SendCrackAlertListener {
       // Fallback notification
       await queueService.queueCrackAlertMail(
         event.crack,
-        process.env.MAIL_FROM_ADDRESS || 'gamers@gamerbase.gg',
+        process.env.MAIL_FROM_ADDRESS || 'support@gamerbase.co',
         'GamerBase Community'
       )
       return

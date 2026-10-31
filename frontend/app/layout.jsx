@@ -1,5 +1,7 @@
 import 'src/global.css';
 
+import Script from 'next/script';
+
 import { CONFIG } from 'src/config-global';
 import { primary } from 'src/theme/core/palette';
 import { LocalizationProvider } from 'src/locales';
@@ -26,7 +28,7 @@ export const viewport = {
   themeColor: primary.main,
 };
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.gg';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.co';
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -118,6 +120,25 @@ export default async function RootLayout({ children }) {
     <html lang={lang ?? 'en'} suppressHydrationWarning>
       <head>
         <WebSiteJsonLd />
+        {/* Google Analytics (gtag.js) */}
+        <Script
+          strategy="afterInteractive"
+          src="https://www.googletagmanager.com/gtag/js?id=G-64KBQTEWEE"
+        />
+        <Script
+          id="google-analytics-gtag"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', 'G-64KBQTEWEE', {
+                page_path: window.location.pathname,
+              });
+            `,
+          }}
+        />
       </head>
       <body>
         {getInitColorSchemeScript}

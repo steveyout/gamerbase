@@ -4,9 +4,11 @@
  */
 
 import CrackUpdated from '#events/crack_updated'
+import MassCommunicationDispatched from '#events/mass_communication_dispatched'
 import UserRegistered from '#events/user_registered'
 
 export const events = {
   CrackUpdated: CrackUpdated,
+  MassCommunicationDispatched: MassCommunicationDispatched,
   UserRegistered: UserRegistered,
 }

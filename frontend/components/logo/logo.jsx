@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import NoSsr from '@mui/material/NoSsr';
 import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
-import { varAlpha } from 'src/theme/styles';
+import { varAlpha, stylesMode } from 'src/theme/styles';
 import { logoClasses } from './classes';
 
 // ----------------------------------------------------------------------
@@ -19,6 +19,8 @@ export const Logo = forwardRef(
           alignItems: 'center',
           gap: 1.25,
           userSelect: 'none',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
         }}
       >
         <Box
@@ -52,22 +54,23 @@ export const Logo = forwardRef(
               display: 'inline-flex',
               alignItems: 'center',
               userSelect: 'none',
-              background:
-                theme.palette.mode === 'light'
-                  ? 'linear-gradient(135deg, #091E42 20%, #006C9C 60%, #00B8D9 100%)'
-                  : 'linear-gradient(135deg, #FFFFFF 15%, #E2F8FF 55%, #00F0FF 100%)',
+              whiteSpace: 'nowrap',
+              background: 'linear-gradient(135deg, #091E42 20%, #006C9C 60%, #00B8D9 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              filter:
-                theme.palette.mode === 'light'
-                  ? 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12))'
-                  : `drop-shadow(0 0 12px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)})`,
+              filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12))',
               transition: 'filter 0.25s ease-in-out',
               '&:hover': {
-                filter:
-                  theme.palette.mode === 'light'
-                    ? 'drop-shadow(0 0 6px rgba(0, 184, 217, 0.5))'
-                    : `drop-shadow(0 0 18px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.75)})`,
+                filter: 'drop-shadow(0 0 6px rgba(0, 184, 217, 0.5))',
+              },
+              [stylesMode.dark]: {
+                background: 'linear-gradient(135deg, #FFFFFF 15%, #E2F8FF 55%, #00F0FF 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                filter: `drop-shadow(0 0 12px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)})`,
+                '&:hover': {
+                  filter: `drop-shadow(0 0 18px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.75)})`,
+                },
               },
             })}
           >
@@ -76,12 +79,14 @@ export const Logo = forwardRef(
               component="span"
               sx={(theme) => ({
                 ml: 0.35,
-                background:
-                  theme.palette.mode === 'light'
-                    ? `linear-gradient(135deg, ${theme.vars.palette.primary.main} 0%, ${theme.vars.palette.primary.dark} 100%)`
-                    : `linear-gradient(135deg, ${theme.vars.palette.primary.light} 0%, ${theme.vars.palette.primary.main} 50%, #38BDF8 100%)`,
+                background: `linear-gradient(135deg, ${theme.vars.palette.primary.main} 0%, ${theme.vars.palette.primary.dark} 100%)`,
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
+                [stylesMode.dark]: {
+                  background: `linear-gradient(135deg, ${theme.vars.palette.primary.light} 0%, ${theme.vars.palette.primary.main} 50%, #38BDF8 100%)`,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                },
               })}
             >
               Base

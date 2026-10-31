@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
+import Button from '@mui/material/Button';
 import { styled, useTheme } from '@mui/material/styles';
 
 import { paths } from 'src/routes/paths';
@@ -83,7 +84,7 @@ export function HeaderBase({
         ...slots,
         leftAreaStart: slots?.leftAreaStart,
         leftArea: (
-          <>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, mr: { xs: 1, md: 2, lg: 3 } }}>
             {slots?.leftAreaStart}
 
             {/* -- Menu button -- */}
@@ -100,7 +101,7 @@ export function HeaderBase({
             )}
 
             {/* -- Logo -- */}
-            <Logo data-slot="logo" />
+            <Logo data-slot="logo" sx={{ flexShrink: 0 }} />
 
             {/* -- Divider -- */}
             <StyledDivider data-slot="divider" />
@@ -109,10 +110,10 @@ export function HeaderBase({
             {workspaces && <WorkspacesPopover data-slot="workspaces" data={data?.workspaces} />}
 
             {slots?.leftAreaEnd}
-          </>
+          </Box>
         ),
         rightArea: (
-          <>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, ml: { xs: 1, md: 1.5, lg: 2.5 } }}>
             {slots?.rightAreaStart}
 
             <Box
@@ -120,7 +121,8 @@ export function HeaderBase({
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: { xs: 1, sm: 1.5 },
+                flexShrink: 0,
+                gap: { xs: 1, sm: 1.25, lg: 1.5 },
               }}
             >
               {/* -- Help link -- */}
@@ -130,7 +132,7 @@ export function HeaderBase({
                   href={paths.faqs}
                   component={RouterLink}
                   color="inherit"
-                  sx={{ typography: 'subtitle2' }}
+                  sx={{ typography: 'subtitle2', whiteSpace: 'nowrap' }}
                 >
                   Need help?
                 </Link>
@@ -153,28 +155,47 @@ export function HeaderBase({
               {/* -- Settings button -- */}
               {settings && <SettingsButton data-slot="settings" />}
 
-              {/* -- Account drawer -- */}
-              {account && <AccountDrawer data-slot="account" data={data?.account} />}
+              {/* -- Dashboard shortcut & Account drawer when authenticated -- */}
+              {account && (
+                <>
+                  <Button
+                    component={RouterLink}
+                    href={paths.dashboard.root}
+                    variant="outlined"
+                    color="primary"
+                    size="small"
+                    sx={{
+                      display: { xs: 'none', sm: 'inline-flex' },
+                      fontWeight: 800,
+                      whiteSpace: 'nowrap',
+                      textTransform: 'none',
+                      borderRadius: 1.25,
+                      px: 1.75,
+                      py: 0.6,
+                    }}
+                  >
+                    Rig HUD
+                  </Button>
+                  <AccountDrawer data-slot="account" data={data?.account} />
+                </>
+              )}
 
               {/* -- Sign in button -- */}
-              {signIn && !account && <SignInButton />}
+              {signIn && !account && <SignInButton data-slot="sign-in" />}
 
               {/* -- Sign up button -- */}
               {signUp && !account && (
                 <SignUpButton
                   data-slot="sign-up"
                   sx={{
-                    display: 'none',
-                    [theme.breakpoints.up(layoutQuery)]: {
-                      display: 'inline-flex',
-                    },
+                    display: { xs: 'none', sm: 'inline-flex' },
                   }}
                 />
               )}
             </Box>
 
             {slots?.rightAreaEnd}
-          </>
+          </Box>
         ),
       }}
       slotProps={slotProps}

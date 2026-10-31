@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import Box from '@mui/material/Box'
@@ -79,7 +79,10 @@ export function UnifiedGamesCatalog({
   const [statusFilter, setStatusFilter] = useState<CatalogStatusFilter>(urlStatus)
   const [viewMode, setViewMode] = useState<'grid' | 'table'>(urlView)
   const [genreFilter, setGenreFilter] = useState<string>('All')
-  const [searchQuery, setSearchQuery] = useState<string>('')
+  const initialGameParam = searchParams.get('game') || searchParams.get('q') || ''
+  const [searchQuery, setSearchQuery] = useState<string>(initialGameParam.replace(/-/g, ' '))
+  const [visibleCount, setVisibleCount] = useState<number>(12)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const [sortBy, setSortBy] = useState<string>('rating')
   const [liveNotice, setLiveNotice] = useState<string>('')
 
@@ -183,7 +186,7 @@ export function UnifiedGamesCatalog({
         // Search query
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase()
-          const titleMatch = game.title?.toLowerCase().includes(q)
+          const titleMatch = game.title?.toLowerCase().includes(q) || game.slug?.toLowerCase().includes(q.replace(/\s+/g, '-'))
           const drmMatch = game.crack?.drmProtection?.toLowerCase().includes(q)
           const devMatch = game.developer?.toLowerCase().includes(q)
           const groupMatch = game.crack?.sceneGroup?.toLowerCase().includes(q)
@@ -206,6 +209,27 @@ export function UnifiedGamesCatalog({
       })
   }, [games, statusFilter, genreFilter, searchQuery, sortBy])
 
+  const visibleGames = useMemo(() => filteredGames.slice(0, visibleCount), [filteredGames, visibleCount])
+
+  useEffect(() => {
+    setVisibleCount(12)
+  }, [statusFilter, genreFilter, searchQuery, sortBy])
+
+  useEffect(() => {
+    const node = loadMoreRef.current
+    if (!node || visibleCount >= filteredGames.length) return undefined
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(filteredGames.length, prev + 12))
+        }
+      },
+      { rootMargin: '240px' }
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [visibleCount, filteredGames.length])
+
   // Handle crack submission
   const handleSubmitCrack = async () => {
     if (!crackForm.gameTitle.trim()) {
@@ -216,7 +240,15 @@ export function UnifiedGamesCatalog({
     setSubmitting(true)
     setSubmitError('')
     try {
-      await api.post('/user/crack-submissions', crackForm)
+      await api.post('/user/crack-submissions', {
+        gameTitle: crackForm.gameTitle.trim(),
+        proposedStatus: crackForm.proposedStatus,
+        drmProtection: crackForm.drmProtection.trim() || undefined,
+        sceneGroup: crackForm.sceneGroup.trim() || undefined,
+        crackDate: crackForm.crackDate || undefined,
+        proofUrl: crackForm.proofUrl.trim() || undefined,
+        notes: crackForm.notes.trim() || undefined,
+      })
       setLiveNotice(`Thank you! Crack status update for "${crackForm.gameTitle}" submitted for community consensus.`)
       setSubmitModalOpen(false)
       setCrackForm({
@@ -230,7 +262,12 @@ export function UnifiedGamesCatalog({
       })
       setTimeout(() => setLiveNotice(''), 5000)
     } catch (err: any) {
-      setSubmitError(err.response?.data?.error || 'Failed to submit status update.')
+      setSubmitError(
+        err.response?.data?.errors?.[0]?.message ||
+          err.response?.data?.error ||
+          err.response?.data?.message ||
+          'Failed to submit status update.'
+      )
     } finally {
       setSubmitting(false)
     }
@@ -630,7 +667,7 @@ export function UnifiedGamesCatalog({
         ) : viewMode === 'grid' ? (
           /* Card Grid View */
           <Grid container spacing={3}>
-            {filteredGames.map((game) => {
+            {visibleGames.map((game) => {
               const numericRating = Number(game.userRating || 0)
               const crack = game.crack
               const intel = game.intel
@@ -822,7 +859,7 @@ export function UnifiedGamesCatalog({
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filteredGames.map((game) => {
+                  {visibleGames.map((game) => {
                     const crack = game.crack
                     const intel = game.intel
 
@@ -920,6 +957,26 @@ export function UnifiedGamesCatalog({
               </Table>
             </TableContainer>
           </Card>
+        )}
+
+        {/* Lazy Load Sentinel & Load More Button */}
+        {!loading && filteredGames.length > 0 && (
+          <Box ref={loadMoreRef} sx={{ pt: 4, textAlign: 'center' }}>
+            {visibleCount < filteredGames.length ? (
+              <Button
+                variant="outlined"
+                color="primary"
+                onClick={() => setVisibleCount((prev) => Math.min(filteredGames.length, prev + 12))}
+                sx={{ fontWeight: 800, textTransform: 'none', px: 4 }}
+              >
+                Load More Games ({visibleGames.length} of {filteredGames.length})
+              </Button>
+            ) : (
+              <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 700 }}>
+                Showing all {filteredGames.length} games
+              </Typography>
+            )}
+          </Box>
         )}
       </Container>
 

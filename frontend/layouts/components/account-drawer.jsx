@@ -54,6 +54,11 @@ const GAMER_NAV_OPTIONS = [
     href: paths.dashboard.notifications,
     icon: <Iconify icon="solar:bell-bing-bold-duotone" />,
   },
+  {
+    label: 'Account & Security Settings',
+    href: paths.dashboard.settings || '/dashboard/settings',
+    icon: <Iconify icon="solar:settings-bold-duotone" />,
+  },
 ];
 
 export function AccountDrawer({ sx, ...other }) {
@@ -78,7 +83,9 @@ export function AccountDrawer({ sx, ...other }) {
   const handleClickItem = useCallback(
     (path) => {
       handleCloseDrawer();
-      router.push(path);
+      if (path && typeof path === 'string') {
+        router.push(path);
+      }
     },
     [handleCloseDrawer, router]
   );

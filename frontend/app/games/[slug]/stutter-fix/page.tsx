@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Game Stutter Fix Not Found - GamerBase' };
   }
 
-  const canonicalUrl = `https://gamerbase.gg/games/${slug}/stutter-fix`;
+  const canonicalUrl = `https://gamerbase.co/games/${slug}/stutter-fix`;
 
   return {
     title: `${data.game.title} Micro-Stutter Fix, DirectStorage & Shader Lag Solutions`,
@@ -88,10 +88,10 @@ export default async function GameStutterFixPage({ params }: Props) {
   const { game, verifiedFixes, optimalGpus } = data;
 
   const breadcrumbs = [
-    { name: 'Home', url: 'https://gamerbase.gg' },
-    { name: 'Games', url: 'https://gamerbase.gg/games' },
-    { name: game.title, url: `https://gamerbase.gg/games/${slug}` },
-    { name: 'Stutter Fixes', url: `https://gamerbase.gg/games/${slug}/stutter-fix` },
+    { name: 'Home', url: 'https://gamerbase.co' },
+    { name: 'Games', url: 'https://gamerbase.co/games' },
+    { name: game.title, url: `https://gamerbase.co/games/${slug}` },
+    { name: 'Stutter Fixes', url: `https://gamerbase.co/games/${slug}/stutter-fix` },
   ];
 
   return (

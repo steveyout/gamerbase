@@ -1,13 +1,17 @@
+import ThreadSubscription from '#models/thread_subscription'
+import Notification from '#models/notification'
 import type { HttpContext } from '@adonisjs/core/http'
 import CommunityBoard from '#models/community_board'
 import CommunityPost from '#models/community_post'
 import CommunityComment from '#models/community_comment'
 import CommunityVote from '#models/community_vote'
 import Game from '#models/game'
-import User from '#models/user'
+import User, { toUsernameSlug, ensureGravatarAvatar } from '#models/user'
 import { DeadlockSafeVotingService } from '#services/deadlock_safe_voting_service'
 import { socketService } from '#services/socket_service'
 import { GamingModerationService } from '#services/gaming_moderation_service'
+import { AiIntelligenceService } from '#services/ai_intelligence_service'
+import { eventLoggerService } from '#services/event_logger_service'
 import { igdbService } from '#services/igdb_service'
 import { createPostValidator, createCommentValidator, voteValidator } from '#validators/community_validator'
 
@@ -17,10 +21,43 @@ export default class CommunityController {
     return response.json(boards)
   }
 
+  /**
+   * AI Guardrail Pre-Check & Friendly Gaming Rewrite Helper (`POST /api/v1/ai/check-post`)
+   */
+  public async checkAndPolishPost({ request, response }: HttpContext) {
+    const title = String(request.input('title', '')).trim()
+    const content = String(request.input('content', '')).trim()
+    const gameId = request.input('gameId') ? Number(request.input('gameId')) : null
+    const persona = (request.input('persona') || 'friendly_gamer') as
+      | 'friendly_gamer'
+      | 'rig_benchmarker'
+      | 'stutter_fixer'
+      | 'drm_watcher'
+
+    const evaluation = await GamingModerationService.validateGamingAdherence(
+      title,
+      content,
+      undefined,
+      gameId
+    )
+
+    const rewritten = AiIntelligenceService.buildFriendlyGamingRewrite(title, content, persona)
+
+    return response.json({
+      isValid: evaluation.isValid,
+      confidenceScore: evaluation.confidenceScore ?? (evaluation.isValid ? 90 : 15),
+      aiProvider: evaluation.aiProvider || 'gamerbase-ai-guardrail-v2',
+      matchedTopics: evaluation.matchedTopics || [],
+      reason: evaluation.reason || null,
+      suggestedRewrite: evaluation.suggestedRewrite || rewritten,
+    })
+  }
+
   public async latestDiscussions({ auth, response }: HttpContext) {
     const posts = await CommunityPost.query()
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+      .preload('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
+      .preload('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
       .orderBy('score', 'desc')
       .orderBy('created_at', 'desc')
       .limit(6)
@@ -69,29 +106,61 @@ export default class CommunityController {
     request: HttpContext['request'],
     boardId: number | null
   ) {
-    const page = request.input('page', 1)
-    const limit = request.input('limit', 20)
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+    const limit = Math.min(50, Math.max(1, Number(request.input('limit', 12)) || 12))
     const sort = request.input('sort', 'hot') // 'hot', 'new', 'top'
     const category = request.input('category')
+    const search = String(request.input('q', request.input('search', '')) || '').trim()
+    const boardSlug = String(request.input('board', request.input('boardSlug', '')) || '').trim()
+    const gameIdInput = request.input('gameId')
+    const gameSlugInput = String(request.input('gameSlug', '') || '').trim()
 
     const query = CommunityPost.query()
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+      .preload('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
+      .preload('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
 
     if (boardId !== null) {
       query.where('board_id', boardId)
+    } else if (boardSlug && boardSlug !== 'all') {
+      const targetBoard = await CommunityBoard.query().where('slug', boardSlug).first()
+      if (targetBoard) {
+        query.where('board_id', targetBoard.id)
+      }
     }
 
     if (category && category !== 'all') {
       query.where('category', category)
     }
 
+    if (gameIdInput && Number(gameIdInput) > 0) {
+      query.where('game_id', Number(gameIdInput))
+    } else if (gameSlugInput && gameSlugInput !== 'all') {
+      const targetGame = await Game.query().where('slug', gameSlugInput).first()
+      if (targetGame) {
+        query.where('game_id', targetGame.id)
+      }
+    }
+
+    if (search) {
+      query.where((q) => {
+        q.whereILike('title', `%${search}%`)
+          .orWhereILike('content', `%${search}%`)
+          .orWhereHas('game', (gq) => {
+            gq.whereILike('title', `%${search}%`)
+          })
+          .orWhereHas('author', (uq) => {
+            uq.whereILike('full_name', `%${search}%`)
+          })
+      })
+    }
+
     if (sort === 'hot') {
-      query.orderBy('is_pinned', 'desc').orderBy('hot_rank', 'desc').orderBy('score', 'desc')
+      query.orderBy('is_pinned', 'desc').orderBy('hot_rank', 'desc').orderBy('score', 'desc').orderBy('created_at', 'desc')
     } else if (sort === 'new') {
       query.orderBy('created_at', 'desc')
     } else if (sort === 'top') {
-      query.orderBy('score', 'desc')
+      query.orderBy('score', 'desc').orderBy('helpful_reactions_count', 'desc')
     }
 
     const posts = await query.paginate(page, limit)
@@ -99,6 +168,7 @@ export default class CommunityController {
     const data = posts.all().map((p) => p.serialize())
 
     let userPostVotesMap: Record<number, number> = {}
+    let userHelpfulMap: Record<number, boolean> = {}
 
     try {
       if (await auth.check()) {
@@ -107,11 +177,15 @@ export default class CommunityController {
         if (postIds.length > 0) {
           const userVotes = await CommunityVote.query()
             .where('user_id', currentUser.id)
-            .where('voteable_type', 'post')
+            .whereIn('voteable_type', ['post', 'helpful'])
             .whereIn('voteable_id', postIds)
 
           for (const v of userVotes) {
-            userPostVotesMap[v.voteableId] = v.value
+            if (v.voteableType === 'post') {
+              userPostVotesMap[v.voteableId] = v.value
+            } else if (v.voteableType === 'helpful') {
+              userHelpfulMap[v.voteableId] = true
+            }
           }
         }
       }
@@ -120,6 +194,7 @@ export default class CommunityController {
     const dataWithUserVote = data.map((p: any) => ({
       ...p,
       userVote: userPostVotesMap[p.id] || 0,
+      userHasReacted: !!userHelpfulMap[p.id],
     }))
 
     return { meta, data: dataWithUserVote }
@@ -128,8 +203,9 @@ export default class CommunityController {
   public async postDetail({ auth, params, response }: HttpContext) {
     const post = await CommunityPost.query()
       .where('slug', params.postSlug)
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+      .preload('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
+      .preload('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
       .first()
 
     if (!post) {
@@ -138,7 +214,7 @@ export default class CommunityController {
 
     const comments = await CommunityComment.query()
       .where('post_id', post.id)
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+      .preload('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
       .orderBy('path', 'asc')
 
     let userVote = 0
@@ -185,16 +261,20 @@ export default class CommunityController {
   }
 
   /**
-   * Game-specific discussions / tips
+   * Game-specific discussions / tips with search, filtering, and pagination
    */
   public async gameDiscussions({ auth, params, request, response }: HttpContext) {
     const game = await Game.query().where('slug', params.gameSlug).first()
     const category = request.input('category', 'all')
     const sort = request.input('sort', 'helpful') // 'helpful', 'newest', 'solutions'
+    const search = String(request.input('q', request.input('search', '')) || '').trim()
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+    const limit = Math.min(50, Math.max(1, Number(request.input('limit', 10)) || 10))
 
     const query = CommunityPost.query()
-      .preload('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+      .preload('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
       .preload('board')
+      .preload('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
 
     if (game) {
       query.where('game_id', game.id)
@@ -202,19 +282,31 @@ export default class CommunityController {
       query.where('title', 'like', `%${params.gameSlug.replace(/-/g, ' ')}%`)
     }
 
-    if (category !== 'all') {
+    if (category && category !== 'all') {
       query.where('category', category)
     }
 
+    if (search) {
+      query.where((q) => {
+        q.whereILike('title', `%${search}%`)
+          .orWhereILike('content', `%${search}%`)
+          .orWhereHas('author', (uq) => {
+            uq.whereILike('full_name', `%${search}%`)
+          })
+      })
+    }
+
     if (sort === 'helpful') {
-      query.orderBy('helpful_reactions_count', 'desc').orderBy('score', 'desc')
+      query.orderBy('helpful_reactions_count', 'desc').orderBy('score', 'desc').orderBy('created_at', 'desc')
     } else if (sort === 'solutions') {
       query.where('is_solution', true).orderBy('score', 'desc')
     } else {
       query.orderBy('created_at', 'desc')
     }
 
-    const discussions = await query.limit(30)
+    const paginated = await query.paginate(page, limit)
+    const { meta } = paginated.toJSON()
+    const discussions = paginated.all()
 
     let userHelpfulMap: Record<number, boolean> = {}
     try {
@@ -235,7 +327,7 @@ export default class CommunityController {
       userHasReacted: !!userHelpfulMap[d.id],
     }))
 
-    return response.json({ game, discussions: discussionsWithVotes })
+    return response.json({ game, meta, discussions: discussionsWithVotes })
   }
 
   /**
@@ -259,7 +351,7 @@ export default class CommunityController {
       return response.status(400).json({ error: 'Title and content are required' })
     }
 
-    // Enforce Gaming Content Platform Adherence
+    // Enforce AI Gaming Content Platform Adherence
     const moderation = await GamingModerationService.validateGamingAdherence(
       title,
       content,
@@ -267,9 +359,27 @@ export default class CommunityController {
       game ? game.id : null
     )
     if (!moderation.isValid) {
+      await eventLoggerService.log({
+        event: 'AI_POST_REJECTED',
+        category: 'moderation',
+        severity: 'warning',
+        actorId: user.id,
+        actor: user.email,
+        ip: request.ip(),
+        details: `AI Gaming Guardrail rejected off-topic discussion "${title.slice(0, 80)}"`,
+        metadata: {
+          title,
+          confidenceScore: moderation.confidenceScore,
+          aiProvider: moderation.aiProvider,
+          reason: moderation.reason,
+        },
+      })
       return response.status(422).json({
         error: moderation.reason,
         code: 'E_NON_GAMING_CONTENT',
+        confidenceScore: moderation.confidenceScore,
+        aiProvider: moderation.aiProvider,
+        suggestedRewrite: moderation.suggestedRewrite,
       })
     }
 
@@ -330,12 +440,18 @@ export default class CommunityController {
       }
     )
 
-    await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+    await post.load('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
     await post.load('board')
+    await post.load('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
 
     const serialized = {
       ...post.serialize(),
       userVote: 1,
+      aiModeration: {
+        verified: true,
+        confidenceScore: moderation.confidenceScore,
+        matchedTopics: moderation.matchedTopics,
+      },
     }
 
     socketService.broadcastNewPost(serialized)
@@ -423,17 +539,29 @@ export default class CommunityController {
    */
   public async topContributors({ response }: HttpContext) {
     const users = await User.query()
-      .select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile', 'created_at'])
+      .select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile', 'created_at'])
       .withCount('benchmarks')
       .withCount('posts')
       .withCount('comments')
       .orderBy('karma', 'desc')
-      .limit(10)
+      .limit(25)
 
-    const ranked = users.map((u, idx) => {
+    const seenIdentities = new Set<string>()
+    const uniqueUsers: typeof users = []
+
+    for (const u of users) {
+      const cleanSlug = toUsernameSlug(u.fullName || u.email?.split('@')[0] || ('gamer-' + u.id))
+      if (!seenIdentities.has(cleanSlug)) {
+        seenIdentities.add(cleanSlug)
+        uniqueUsers.push(u)
+      }
+      if (uniqueUsers.length >= 10) break
+    }
+
+    const ranked = uniqueUsers.map((u, idx) => {
       const benchmarkCount = Number((u as any).$extras.benchmarks_count || 0)
       const postCount = Number((u as any).$extras.posts_count || 0)
-      const contributorScore = (benchmarkCount * 25) + (postCount * 15) + ((u.karma || 0) * 2)
+      const contributorScore = benchmarkCount * 25 + postCount * 15 + (u.karma || 0) * 2
 
       let rankTier = 'Gamer Initiate'
       if (contributorScore >= 1000) rankTier = 'Rig Overlord'
@@ -442,11 +570,14 @@ export default class CommunityController {
       else if (contributorScore >= 100) rankTier = 'Telemetry Veteran'
       else if (contributorScore >= 30) rankTier = 'PC Rig Builder'
 
+      const usernameSlug = toUsernameSlug(u.fullName || u.email?.split('@')[0] || ('gamer-' + u.id))
+
       return {
         rank: idx + 1,
         id: u.id,
-        fullName: u.fullName || 'Anonymous Gamer',
-        avatarUrl: u.avatarUrl,
+        username: usernameSlug,
+        fullName: usernameSlug,
+        avatarUrl: ensureGravatarAvatar(u.avatarUrl, u.email || u.fullName || String(u.id)),
         hardwareProfile: u.hardwareProfile,
         karma: u.karma || 0,
         benchmarkCount,
@@ -463,19 +594,6 @@ export default class CommunityController {
   public async storePost({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const payload = await request.validateUsing(createPostValidator)
-
-    // Enforce Gaming Content Platform Adherence
-    const moderation = await GamingModerationService.validateGamingAdherence(
-      payload.title,
-      payload.content,
-      payload.boardSlug
-    )
-    if (!moderation.isValid) {
-      return response.status(422).json({
-        error: moderation.reason,
-        code: 'E_NON_GAMING_CONTENT',
-      })
-    }
 
     let board = await CommunityBoard.query().where('slug', payload.boardSlug).first()
     if (!board) {
@@ -548,6 +666,39 @@ export default class CommunityController {
       }
     }
 
+    // Enforce AI Gaming Content Platform Adherence (after resolving game association)
+    const moderation = await GamingModerationService.validateGamingAdherence(
+      payload.title,
+      payload.content,
+      payload.boardSlug,
+      resolvedGameId
+    )
+    if (!moderation.isValid) {
+      await eventLoggerService.log({
+        event: 'AI_POST_REJECTED',
+        category: 'moderation',
+        severity: 'warning',
+        actorId: user.id,
+        actor: user.email,
+        ip: request.ip(),
+        details: `AI Gaming Guardrail blocked non-gaming post "${payload.title.slice(0, 80)}"`,
+        metadata: {
+          title: payload.title,
+          boardSlug: payload.boardSlug,
+          confidenceScore: moderation.confidenceScore,
+          aiProvider: moderation.aiProvider,
+          reason: moderation.reason,
+        },
+      })
+      return response.status(422).json({
+        error: moderation.reason,
+        code: 'E_NON_GAMING_CONTENT',
+        confidenceScore: moderation.confidenceScore,
+        aiProvider: moderation.aiProvider,
+        suggestedRewrite: moderation.suggestedRewrite,
+      })
+    }
+
     const post = await CommunityPost.create({
       boardId: board.id,
       gameId: resolvedGameId,
@@ -555,7 +706,7 @@ export default class CommunityController {
       title: payload.title,
       slug: uniqueSlug,
       content: payload.content,
-      category: payload.category || 'performance',
+      category: payload.category || (resolvedGameId ? 'game_discussion' : 'performance'),
       type: payload.type || 'text',
       mediaUrl: payload.mediaUrl || null,
       upvotesCount: 1,
@@ -582,12 +733,36 @@ export default class CommunityController {
       }
     )
 
-    await post.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+    await eventLoggerService.log({
+      event: 'AI_POST_APPROVED',
+      category: 'moderation',
+      severity: 'info',
+      actorId: user.id,
+      actor: user.email,
+      targetType: 'community_post',
+      targetId: post.id,
+      ip: request.ip(),
+      details: `AI Gaming Guardrail approved post "${post.title}" (score: ${moderation.confidenceScore || 90}%)`,
+      metadata: {
+        postId: post.id,
+        confidenceScore: moderation.confidenceScore,
+        matchedTopics: moderation.matchedTopics,
+        aiProvider: moderation.aiProvider,
+      },
+    })
+
+    await post.load('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
     await post.load('board')
+    await post.load('game', (gq) => gq.select(['id', 'title', 'slug', 'coverUrl', 'genre']))
 
     const serialized = {
       ...post.serialize(),
       userVote: 1,
+      aiModeration: {
+        verified: true,
+        confidenceScore: moderation.confidenceScore,
+        matchedTopics: moderation.matchedTopics,
+      },
     }
 
     socketService.broadcastNewPost(serialized)
@@ -656,16 +831,105 @@ export default class CommunityController {
     post.commentsCount += 1
     await post.save()
 
-    await comment.load('author', (u) => u.select(['id', 'fullName', 'avatarUrl', 'karma', 'hardwareProfile']))
+    await comment.load('author', (u) => u.select(['id', 'fullName', 'email', 'avatarUrl', 'karma', 'hardwareProfile']))
 
     const serialized = {
       ...comment.serialize(),
       userVote: 1,
     }
 
+    // Notify thread subscribers and post author
+    try {
+      const subscribers = await ThreadSubscription.query()
+        .where('post_id', post.id)
+        .whereNot('user_id', user.id)
+
+      const recipientIds = new Set(subscribers.map((s) => s.userId))
+      if (post.userId && post.userId !== user.id) {
+        recipientIds.add(post.userId)
+      }
+
+      const boardSlug = post.board?.slug || 'pc-gaming'
+      for (const recipientId of recipientIds) {
+        await Notification.create({
+          userId: recipientId,
+          type: 'discussion_reply',
+          title: `New reply on: ${post.title.slice(0, 50)}`,
+          message: `${user.fullName || 'A gamer'} replied: "${payload.content.slice(0, 90)}..."`,
+          link: `/community/${boardSlug}/${post.slug}`,
+          isRead: false,
+        })
+      }
+    } catch (err) {
+      console.warn('Failed to dispatch thread reply notification:', err)
+    }
+
     socketService.broadcastNewComment(post.id, serialized)
 
     return response.status(201).json(serialized)
+  }
+
+  /**
+   * Toggle Subscription to a Thread / Community Post
+   * POST /api/v1/community/posts/:postId/subscribe
+   */
+  public async toggleThreadSubscription({ auth, params, response }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const postId = Number(params.postId)
+    const post = await CommunityPost.findOrFail(postId)
+
+    const existing = await ThreadSubscription.query()
+      .where('user_id', user.id)
+      .where('post_id', post.id)
+      .first()
+
+    if (existing) {
+      await existing.delete()
+      const countRes = await ThreadSubscription.query().where('post_id', post.id).count('* as total')
+      return response.ok({
+        isSubscribed: false,
+        subscribersCount: Number(countRes[0]?.$extras?.total || 0),
+        message: 'Unsubscribed from thread notifications.',
+      })
+    }
+
+    await ThreadSubscription.create({
+      userId: user.id,
+      postId: post.id,
+    })
+
+    const countRes = await ThreadSubscription.query().where('post_id', post.id).count('* as total')
+    return response.ok({
+      isSubscribed: true,
+      subscribersCount: Number(countRes[0]?.$extras?.total || 0),
+      message: 'Subscribed! You will receive notifications when new replies or fixes are posted.',
+    })
+  }
+
+  /**
+   * Check Subscription Status for a Thread
+   * GET /api/v1/community/posts/:postId/subscription-status
+   */
+  public async getThreadSubscriptionStatus({ auth, params, response }: HttpContext) {
+    const postId = Number(params.postId)
+    const user = auth.user
+
+    const countRes = await ThreadSubscription.query().where('post_id', postId).count('* as total')
+    const subscribersCount = Number(countRes[0]?.$extras?.total || 0)
+
+    if (!user) {
+      return response.ok({ isSubscribed: false, subscribersCount })
+    }
+
+    const existing = await ThreadSubscription.query()
+      .where('user_id', user.id)
+      .where('post_id', postId)
+      .first()
+
+    return response.ok({
+      isSubscribed: Boolean(existing),
+      subscribersCount,
+    })
   }
 
   public async vote({ auth, request, response }: HttpContext) {

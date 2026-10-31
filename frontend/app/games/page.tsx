@@ -31,7 +31,7 @@ export const metadata = {
     title: 'PC Game Catalog & DRM Protection Watch | GamerBase',
     description:
       'Search PC games with official developer specs, Metacritic scores, DRM protection status, and instant hardware clearance tests.',
-    url: 'https://gamerbase.gg/games',
+    url: 'https://gamerbase.co/games',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
 };
@@ -43,8 +43,8 @@ export default async function GamesCatalogPage() {
     <MainLayout>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Games & DRM Watch', url: 'https://gamerbase.gg/games' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Games & DRM Watch', url: 'https://gamerbase.co/games' },
         ]}
       />
 

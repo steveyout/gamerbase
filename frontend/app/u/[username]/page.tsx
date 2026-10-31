@@ -9,31 +9,23 @@ import Typography from '@mui/material/Typography'
 import Stack from '@mui/material/Stack'
 import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
 import Avatar from '@mui/material/Avatar'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import LinearProgress from '@mui/material/LinearProgress'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
-import Tooltip from '@mui/material/Tooltip'
-import Divider from '@mui/material/Divider'
 
 import SpeedIcon from '@mui/icons-material/Speed'
 import BoltIcon from '@mui/icons-material/Bolt'
-import BugReportIcon from '@mui/icons-material/BugReport'
 import MemoryIcon from '@mui/icons-material/Memory'
-import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard'
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import WhatshotIcon from '@mui/icons-material/Whatshot'
 import ForumIcon from '@mui/icons-material/Forum'
-import ShareIcon from '@mui/icons-material/Share'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import SecurityIcon from '@mui/icons-material/Security'
@@ -42,9 +34,11 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { MainLayout } from 'src/layouts/main'
 import { api } from 'src/utils/api'
 import { fRelativeOrDate } from 'src/utils/format-time'
+import { toUsernameSlug, getGravatarUrl } from 'src/utils/user-url'
 
 interface PublicUserProfile {
   id: number
+  username?: string
   fullName: string
   avatarUrl: string | null
   role: string
@@ -87,8 +81,10 @@ interface PublicUserProfile {
     id: number
     slug: string
     title: string
+    category?: string
     boardSlug: string
     boardName: string
+    game?: { id: number; title: string; slug: string; coverUrl?: string } | null
     score: number
     commentsCount: number
     isSolution: boolean
@@ -113,6 +109,7 @@ export default function UserPublicProfilePage() {
   const router = useRouter()
   const rawUsername = (params?.username as string) || ''
   const decodedUsername = decodeURIComponent(rawUsername)
+  const normalizedSlug = toUsernameSlug(decodedUsername)
 
   const [profile, setProfile] = useState<PublicUserProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -123,13 +120,22 @@ export default function UserPublicProfilePage() {
   useEffect(() => {
     if (!decodedUsername) return
 
+    // Normalize URL in address bar if it contained spaces or uppercase (e.g. /u/Pixel%20Hunter -> /u/pixel-hunter)
+    if (typeof window !== 'undefined' && rawUsername !== normalizedSlug) {
+      window.history.replaceState(null, '', `/u/${normalizedSlug}`)
+    }
+
     setLoading(true)
     setError(null)
 
     api
-      .get(`/users/${encodeURIComponent(decodedUsername)}/public-profile`)
+      .get(`/users/${encodeURIComponent(normalizedSlug)}/public-profile`)
       .then((res) => {
         setProfile(res.data)
+        const canonicalSlug = toUsernameSlug(res.data?.username || res.data?.fullName || normalizedSlug)
+        if (typeof window !== 'undefined' && canonicalSlug && window.location.pathname !== `/u/${canonicalSlug}`) {
+          window.history.replaceState(null, '', `/u/${canonicalSlug}`)
+        }
       })
       .catch((err) => {
         console.error('Failed to load user profile', err)
@@ -138,15 +144,19 @@ export default function UserPublicProfilePage() {
       .finally(() => {
         setLoading(false)
       })
-  }, [decodedUsername])
+  }, [decodedUsername, normalizedSlug, rawUsername])
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href)
+      const slug = toUsernameSlug(profile?.username || profile?.fullName || normalizedSlug)
+      const cleanUrl = `${window.location.origin}/u/${slug}`
+      navigator.clipboard.writeText(cleanUrl)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }
   }
+
+  const displayHandle = profile ? toUsernameSlug(profile.username || profile.fullName) : normalizedSlug
 
   return (
     <MainLayout>
@@ -169,7 +179,7 @@ export default function UserPublicProfilePage() {
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 12 }}>
               <CircularProgress sx={{ color: '#00F0FF', mb: 2 }} />
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                Querying GamerBase Telemetry for u/{decodedUsername}...
+                Querying GamerBase Telemetry for u/{normalizedSlug}...
               </Typography>
             </Box>
           )}
@@ -188,7 +198,7 @@ export default function UserPublicProfilePage() {
                 Gamer Not Found
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3 }}>
-                We could not locate any public gaming telemetry or rig profile for &quot;u/{decodedUsername}&quot;.
+                We could not locate any public gaming telemetry or rig profile for &quot;u/{normalizedSlug}&quot;.
               </Typography>
               <Button
                 variant="outlined"
@@ -225,8 +235,8 @@ export default function UserPublicProfilePage() {
                   <Grid item xs={12} sm="auto">
                     <Box sx={{ position: 'relative', display: 'inline-block' }}>
                       <Avatar
-                        src={profile.avatarUrl || undefined}
-                        alt={profile.fullName}
+                        src={getGravatarUrl(profile.avatarUrl, displayHandle)}
+                        alt={displayHandle}
                         sx={{
                           width: { xs: 88, md: 108 },
                           height: { xs: 88, md: 108 },
@@ -237,7 +247,7 @@ export default function UserPublicProfilePage() {
                           fontWeight: 800,
                         }}
                       >
-                        {profile.fullName.charAt(0).toUpperCase()}
+                        {displayHandle.charAt(0).toUpperCase()}
                       </Avatar>
                       <Box
                         sx={{
@@ -257,7 +267,7 @@ export default function UserPublicProfilePage() {
                   <Grid item xs={12} sm>
                     <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap" sx={{ mb: 1 }}>
                       <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
-                        u/{profile.fullName}
+                        u/{displayHandle}
                       </Typography>
                       {profile.role === 'admin' && (
                         <Chip
@@ -707,12 +717,30 @@ export default function UserPublicProfilePage() {
                             },
                           }}
                         >
-                          <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+                          <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" sx={{ mb: 1 }}>
                             <Chip
-                              label={`b/${p.boardName}`}
+                              label={`g/${p.boardSlug || p.boardName}`}
                               size="small"
-                              sx={{ bgcolor: 'rgba(255, 255, 255, 0.08)', color: '#94a3b8', fontSize: 12 }}
+                              sx={{ bgcolor: 'rgba(255, 255, 255, 0.08)', color: '#94a3b8', fontSize: 11, fontWeight: 700 }}
                             />
+                            {p.game && (
+                              <Chip
+                                component={Link}
+                                href={`/games/${p.game.slug}`}
+                                clickable
+                                icon={<SportsEsportsIcon style={{ fontSize: 14, color: '#00F0FF' }} />}
+                                label={p.game.title}
+                                size="small"
+                                sx={{
+                                  bgcolor: 'rgba(0, 240, 255, 0.12)',
+                                  color: '#00F0FF',
+                                  border: '1px solid rgba(0, 240, 255, 0.35)',
+                                  fontWeight: 800,
+                                  fontSize: 11,
+                                  textDecoration: 'none',
+                                }}
+                              />
+                            )}
                             {p.isSolution && (
                               <Chip
                                 icon={<CheckCircleIcon style={{ color: '#10B981', fontSize: 14 }} />}

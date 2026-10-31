@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: 'PC Game Crack Status & DRM Tracker | GamerBase',
     description:
       'Live preservation tracker for PC games: Denuvo status, day-0 crack timelines, scene group releases, and hardware performance impact.',
-    url: 'https://gamerbase.gg/cracks',
+    url: 'https://gamerbase.co/cracks',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
 };
@@ -22,8 +22,8 @@ export default function CracksLayout({ children }: { children: React.ReactNode }
     <>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Crack Tracker', url: 'https://gamerbase.gg/cracks' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Crack Tracker', url: 'https://gamerbase.co/cracks' },
         ]}
       />
       {children}

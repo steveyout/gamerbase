@@ -38,6 +38,9 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import MemoryIcon from '@mui/icons-material/Memory';
 
 import { paths } from 'src/routes/paths';
+import { getUserProfileUrl, getGravatarUrl, toUsernameSlug } from 'src/utils/user-url';
+import { stylesMode } from 'src/theme/styles';
+import { useAuthContext } from 'src/auth/hooks';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { api } from 'src/utils/api';
@@ -205,6 +208,7 @@ function mapCrackToTrackerRow(c) {
 }
 
 export default function HomePage() {
+  const { authenticated } = useAuthContext();
   const [crackFilter, setCrackFilter] = useState('all');
   const [radarTab, setRadarTab] = useState('shader');
 
@@ -291,8 +295,9 @@ export default function HomePage() {
         if (Array.isArray(list)) {
           setContributors(
             list.map((c) => ({
+              id: c.id,
               rank: c.rank,
-              name: c.fullName,
+              name: c.fullName || c.username || `Gamer #${c.id}`,
               rankTier: c.rankTier || 'Rig Builder',
               score: c.contributorScore || c.karma || 0,
               benchmarksCount: c.benchmarkCount || 0,
@@ -408,10 +413,10 @@ export default function HomePage() {
                 color="secondary"
                 size="large"
                 component={Link}
-                href={paths.auth.signUp}
+                href={authenticated ? paths.dashboard.root : paths.auth.signUp}
                 sx={{ fontWeight: 800, px: 3, py: 1.25, fontSize: 15, whiteSpace: 'nowrap' }}
               >
-                Sign up Free
+                {authenticated ? 'Open My Rig HUD' : 'Sign up Free'}
               </Button>
             </Stack>
           </Stack>
@@ -561,10 +566,14 @@ export default function HomePage() {
                     flexDirection: 'column',
                     borderRadius: 3,
                     overflow: 'hidden',
-                    bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(18, 26, 38, 0.85)' : 'background.paper'),
+                    bgcolor: 'background.paper',
                     backdropFilter: 'blur(16px)',
                     border: '1px solid',
-                    borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'divider'),
+                    borderColor: 'divider',
+                    [stylesMode.dark]: {
+                      bgcolor: 'rgba(18, 26, 38, 0.85)',
+                      borderColor: 'rgba(255, 255, 255, 0.09)',
+                    },
                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     '&:hover': {
@@ -810,9 +819,13 @@ export default function HomePage() {
                       sx={{
                         p: 1.5,
                         borderRadius: 2,
-                        bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.65)' : 'background.neutral'),
+                        bgcolor: 'background.neutral',
                         border: '1px solid',
-                        borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(0, 240, 255, 0.15)' : 'divider'),
+                        borderColor: 'divider',
+                        [stylesMode.dark]: {
+                          bgcolor: 'rgba(15, 23, 42, 0.65)',
+                          borderColor: 'rgba(0, 240, 255, 0.15)',
+                        },
                         mb: 2.25,
                         display: 'flex',
                         alignItems: 'center',
@@ -908,7 +921,10 @@ export default function HomePage() {
       {/* 2.5 PC GAMING TECHNICAL RADAR & OPTIMIZATION WATCH */}
       <Box
         sx={{
-          bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(8, 12, 20, 0.95)' : 'grey.100'),
+          bgcolor: 'background.neutral',
+          [stylesMode.dark]: {
+            bgcolor: 'rgba(8, 12, 20, 0.95)',
+          },
           py: 9,
           borderTop: '1px solid',
           borderBottom: '1px solid',
@@ -1245,10 +1261,14 @@ export default function HomePage() {
                     sx={{
                       p: 2.75,
                       borderRadius: 3,
-                      bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(18, 26, 38, 0.85)' : 'background.paper'),
-                      backdropFilter: 'blur(16px)',
-                      border: '1px solid',
-                      borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'divider'),
+                      bgcolor: 'background.paper',
+                    backdropFilter: 'blur(16px)',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    [stylesMode.dark]: {
+                      bgcolor: 'rgba(18, 26, 38, 0.85)',
+                      borderColor: 'rgba(255, 255, 255, 0.09)',
+                    },
                       boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
                       transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                       '&:hover': {
@@ -1398,7 +1418,7 @@ export default function HomePage() {
                       sx={{
                         pt: 1.75,
                         borderTop: '1px solid',
-                        borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'divider'),
+                        borderColor: 'divider',
                       }}
                     >
                       <Stack direction="row" spacing={1.25} alignItems="center">
@@ -1417,7 +1437,7 @@ export default function HomePage() {
                         <Typography
                           variant="caption"
                           component={Link}
-                          href={`/u/${encodeURIComponent(disc.author)}`}
+                          href={getUserProfileUrl(disc.author)}
                           sx={{
                             fontWeight: 800,
                             fontSize: 12.5,
@@ -1578,22 +1598,22 @@ export default function HomePage() {
                 </Typography>
 
                 <Stack spacing={2} sx={{ mb: 3 }}>
-                  {contributors.map((c) => (
+                  {contributors.map((c, idx) => (
                     <Box
-                      key={c.name}
+                      key={c.id ? `contrib-${c.id}` : `${c.name}-${c.rank || idx}`}
                       component={Link}
-                      href={`/u/${encodeURIComponent(c.name)}`}
+                      href={getUserProfileUrl(c.name)}
                       sx={{
                         display: 'block',
                         textDecoration: 'none',
                         p: 1.75,
                         borderRadius: 2.25,
-                        bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.65)' : 'background.neutral'),
+                        bgcolor: 'background.neutral',
                         border: '1px solid',
-                        borderColor:
-                          c.rank === 1
-                            ? 'rgba(245, 158, 11, 0.5)'
-                            : (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'divider'),
+                        borderColor: c.rank === 1 ? 'rgba(245, 158, 11, 0.5)' : 'divider',
+                        [stylesMode.dark]: {
+                          bgcolor: 'rgba(15, 23, 42, 0.65)',
+                        },
                         boxShadow: c.rank === 1 ? '0 0 16px rgba(245, 158, 11, 0.15)' : 'none',
                         transition: 'all 0.2s ease',
                         '&:hover': {
@@ -1663,10 +1683,10 @@ export default function HomePage() {
                   variant="contained"
                   color="primary"
                   component={Link}
-                  href={paths.auth.signUp}
+                  href={authenticated ? paths.dashboard.root : paths.auth.signUp}
                   sx={{ fontWeight: 800, textTransform: 'none', py: 1.25, whiteSpace: 'nowrap' }}
                 >
-                  Join & Climb Rig Ranks
+                  {authenticated ? 'View My Rig Rank' : 'Join & Climb Rig Ranks'}
                 </Button>
               </Card>
             </Grid>
@@ -1729,8 +1749,8 @@ export default function HomePage() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filteredCracks.map((row) => (
-                  <TableRow key={row.title} hover>
+                {filteredCracks.map((row, index) => (
+                  <TableRow key={row.id ? `crack-${row.id}` : `${row.title}-${index}`} hover>
                     <TableCell sx={{ fontWeight: 700 }}>{row.title}</TableCell>
                     <TableCell>
                       <Chip
@@ -2031,7 +2051,7 @@ export default function HomePage() {
                   color="primary"
                   size="large"
                   component={Link}
-                  href={paths.auth.signUp}
+                  href={authenticated ? paths.dashboard.root : paths.auth.signUp}
                   sx={{
                     fontWeight: 900,
                     fontSize: 16,
@@ -2041,13 +2061,13 @@ export default function HomePage() {
                     boxShadow: '0 0 20px rgba(0, 240, 255, 0.4)',
                   }}
                 >
-                  Sign up Free
+                  {authenticated ? 'Go to Rig Dashboard' : 'Sign up Free'}
                 </Button>
                 <Button
                   variant="outlined"
                   size="large"
                   component={Link}
-                  href={paths.auth.signIn}
+                  href={authenticated ? paths.community.root : paths.auth.signIn}
                   sx={{
                     fontWeight: 800,
                     fontSize: 15,
@@ -2059,7 +2079,7 @@ export default function HomePage() {
                     '&:hover': { borderColor: 'common.white' },
                   }}
                 >
-                  Sign in to Account
+                  {authenticated ? 'Explore Community Intel' : 'Sign in to Account'}
                 </Button>
               </Stack>
             </Grid>

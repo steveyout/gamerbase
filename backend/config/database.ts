@@ -13,6 +13,7 @@ const pgConfig = {
     database: process.env.DB_DATABASE || 'gamerbase',
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   },
+  searchPath: process.env.DB_SCHEMA ? [process.env.DB_SCHEMA] : ['public'],
   pool: {
     min: 2,
     max: 20,

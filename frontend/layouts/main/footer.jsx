@@ -49,7 +49,7 @@ const LINKS = [
     children: [
       { name: 'Platform Overview', href: paths.about },
       { name: 'Verification & Rules', href: paths.faqs },
-      { name: 'support@gamerbase.gg', href: 'mailto:support@gamerbase.gg' },
+      { name: 'support@gamerbase.co', href: 'mailto:support@gamerbase.co' },
     ],
   },
 ];
@@ -141,22 +141,27 @@ export function Footer({ layoutQuery, sx }) {
                     {list.headline}
                   </Typography>
 
-                  {list.children.map((link) => (
-                    <Link
-                      key={link.name}
-                      component={RouterLink}
-                      href={link.href}
-                      color="inherit"
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        transition: 'color 0.2s',
-                        '&:hover': { color: 'primary.main' },
-                      }}
-                    >
-                      {link.name}
-                    </Link>
-                  ))}
+                  {list.children.map((link) => {
+                    const isExternalOrMail =
+                      link.href.startsWith('mailto:') || link.href.startsWith('http');
+
+                    return (
+                      <Link
+                        key={link.name}
+                        component={isExternalOrMail ? 'a' : RouterLink}
+                        href={link.href}
+                        color="inherit"
+                        variant="body2"
+                        sx={{
+                          color: 'text.secondary',
+                          transition: 'color 0.2s',
+                          '&:hover': { color: 'primary.main' },
+                        }}
+                      >
+                        {link.name}
+                      </Link>
+                    );
+                  })}
                 </Stack>
               ))}
             </Stack>
@@ -164,7 +169,7 @@ export function Footer({ layoutQuery, sx }) {
         </Grid>
 
         <Typography variant="body2" sx={{ mt: 10, color: 'text.secondary' }}>
-          © 2026 GamerBase. All rights reserved.
+          © 2026 GamerBase (gamerbase.co). All rights reserved.
         </Typography>
       </Container>
     </Box>

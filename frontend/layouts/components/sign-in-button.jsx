@@ -13,6 +13,15 @@ export function SignInButton({ sx, ...other }) {
       color="inherit"
       sx={{
         fontWeight: 700,
+        whiteSpace: 'nowrap',
+        textTransform: 'none',
+        borderRadius: 1.25,
+        px: 2,
+        borderColor: 'divider',
+        '&:hover': {
+          borderColor: 'primary.main',
+          bgcolor: 'rgba(0, 240, 255, 0.08)',
+        },
         ...sx,
       }}
       {...other}

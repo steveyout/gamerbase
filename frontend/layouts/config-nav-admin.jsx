@@ -22,6 +22,21 @@ export const adminNavData = [
           </Label>
         ),
       },
+      {
+        title: 'AI Web Scraper & UGC',
+        path: paths.admin.aiScraper,
+        icon: <Iconify icon="solar:magic-stick-3-bold-duotone" />,
+        info: (
+          <Label color="info" variant="soft">
+            AI
+          </Label>
+        ),
+      },
+      {
+        title: 'Ads & Sponsorships',
+        path: paths.admin.ads,
+        icon: <Iconify icon="solar:tag-price-bold-duotone" />,
+      },
     ],
   },
 

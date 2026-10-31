@@ -17,6 +17,7 @@ const BenchmarksController = () => import('#controllers/benchmarks_controller')
 const CommunityController = () => import('#controllers/community_controller')
 const CalculatorsController = () => import('#controllers/calculators_controller')
 const AdminController = () => import('#controllers/admin_controller')
+const AdsAndAiScraperController = () => import('#controllers/ads_and_ai_scraper_controller')
 const UserPortalController = () => import('#controllers/user_portal_controller')
 const CrackSubmissionsController = () => import('#controllers/crack_submissions_controller')
 const TelemetrySeoController = () => import('#controllers/telemetry_seo_controller')
@@ -47,6 +48,13 @@ router
     router.get('users/:identifier/public-profile', [ProfileController, 'showPublic']).as('users.public_profile')
     router.get('platform-stats', [ProfileController, 'platformStats']).as('platform.stats')
 
+    // ---------------- PUBLIC ADS & SPONSORSHIPS ----------------
+    router.get('ads', [AdsAndAiScraperController, 'publicListAds']).as('public.ads.list')
+    router.post('ads/:id/click', [AdsAndAiScraperController, 'trackAdClick']).as('public.ads.click')
+
+    // ---------------- AI GAMING CONTENT GUARDRAIL & REWRITE HELPER ----------------
+    router.post('ai/check-post', [CommunityController, 'checkAndPolishPost']).as('public.ai.check_post')
+
     // ---------------- GAMES & SPECS ROUTES ----------------
     router
       .group(() => {
@@ -54,6 +62,7 @@ router
         router.get('featured', [GamesController, 'featured'])
         router.get('cracked', [GamesController, 'crackedGames'])
         router.get(':slug', [GamesController, 'show'])
+        router.post(':slug/contribute', [GamesController, 'contributeIntel'])
       })
       .prefix('games')
 
@@ -102,6 +111,7 @@ router
     router
       .group(() => {
         router.get('boards', [CommunityController, 'boards'])
+        router.post('ai-check', [CommunityController, 'checkAndPolishPost'])
         router.get('discussions/latest', [CommunityController, 'latestDiscussions'])
         router.get('leaderboard', [CommunityController, 'topContributors'])
         router.get('games/:gameSlug/discussions', [CommunityController, 'gameDiscussions'])
@@ -118,6 +128,10 @@ router
           .post('posts', [CommunityController, 'storePost'])
           .use(middleware.auth())
           .use(middleware.turnstile())
+        router
+          .post('posts/:postId/subscribe', [CommunityController, 'toggleThreadSubscription'])
+          .use(middleware.auth())
+        router.get('posts/:postId/subscription-status', [CommunityController, 'getThreadSubscriptionStatus'])
         router
           .post('posts/:postId/comments', [CommunityController, 'storeComment'])
           .use(middleware.auth())
@@ -148,6 +162,11 @@ router
         router.patch('notifications/:id/read', [UserPortalController, 'markNotificationRead'])
         router.patch('rig-profile', [UserPortalController, 'updateRigProfile'])
         router.patch('avatar', [UserPortalController, 'updateAvatar']).as('user.avatar.update')
+        router.patch('profile', [UserPortalController, 'updateProfile'])
+        router.post('change-password', [UserPortalController, 'changePassword'])
+        router.get('settings', [UserPortalController, 'getSettings'])
+        router.put('settings', [UserPortalController, 'updateSettings'])
+        router.get('subscribed-threads', [UserPortalController, 'getSubscribedThreads'])
 
         // Crack Submissions & Peer Validation for authenticated users
         router.get('crack-submissions', [CrackSubmissionsController, 'index']).as('user.crack_submissions.index')
@@ -164,31 +183,101 @@ router
     // ---------------- ADMIN PANEL & ACCESS CONTROL ----------------
     router
       .group(() => {
+        // 1. Telemetry & Analytics Graphs
         router.get('stats', [AdminController, 'getStats'])
+
+        // 2. Event Audit Logs
         router.get('audit-logs', [AdminController, 'listAuditLogs'])
-        router.get('users', [AdminController, 'listUsers']).use(middleware.role(['admin']))
+        router.post('audit-logs', [AdminController, 'createAuditLog']).use(middleware.role(['admin', 'moderator']))
+        router.delete('audit-logs/:id', [AdminController, 'deleteAuditLog']).use(middleware.role(['admin']))
+
+        // 3. Users, ACL Roles & Ban/Unban CRUD
+        router.get('users', [AdminController, 'listUsers']).use(middleware.role(['admin', 'moderator']))
+        router.post('users', [AdminController, 'createUser']).use(middleware.role(['admin']))
+        router.put('users/:id', [AdminController, 'updateUser']).use(middleware.role(['admin']))
         router.patch('users/:id/role', [AdminController, 'updateUserRole']).use(middleware.role(['admin']))
+        router.patch('users/:id/ban', [AdminController, 'toggleBanUser']).use(middleware.role(['admin', 'moderator']))
+        router.delete('users/:id', [AdminController, 'deleteUser']).use(middleware.role(['admin']))
+
+        // 4. Games Catalog & IGDB CRUD
         router.get('games', [AdminController, 'listGames'])
-        router.post('games/sync-igdb', [AdminController, 'syncIgdb'])
+        router.post('games', [AdminController, 'createGame']).use(middleware.role(['admin', 'moderator']))
+        router.put('games/:id', [AdminController, 'updateGame']).use(middleware.role(['admin', 'moderator']))
+        router.delete('games/:id', [AdminController, 'deleteGame']).use(middleware.role(['admin']))
+        router.post('games/sync-igdb', [AdminController, 'syncIgdb']).use(middleware.role(['admin', 'moderator']))
+
+        // 5. Benchmarks Auditing & CRUD
         router.get('benchmarks', [AdminController, 'listBenchmarks'])
         router.patch('benchmarks/:id/verify', [AdminController, 'verifyBenchmark']).use(middleware.role(['admin', 'moderator']))
+        router.put('benchmarks/:id', [AdminController, 'updateBenchmark']).use(middleware.role(['admin', 'moderator']))
+        router.delete('benchmarks/:id', [AdminController, 'deleteBenchmark']).use(middleware.role(['admin', 'moderator']))
+
+        // 6. DRM & Cracks CRUD + Moderation
         router.get('cracks', [AdminController, 'listCracks']).as('admin.cracks.list')
         router.post('cracks', [AdminController, 'upsertCrack']).use(middleware.role(['admin', 'moderator']))
+        router.put('cracks/:id', [AdminController, 'updateCrack']).use(middleware.role(['admin', 'moderator']))
+        router.delete('cracks/:id', [AdminController, 'deleteCrack']).use(middleware.role(['admin']))
+        router.get('crack-submissions', [CrackSubmissionsController, 'index']).as('admin.crack_submissions.list')
         router.patch('crack-submissions/:id/moderate', [CrackSubmissionsController, 'moderate']).as('admin.crack_submissions.moderate').use(middleware.role(['admin', 'moderator']))
-        router.get('notifications', [AdminController, 'listNotifications'])
-        router.post('notifications', [AdminController, 'createNotification']).use(middleware.role(['admin']))
-        router.delete('notifications/:id', [AdminController, 'deleteNotification']).use(middleware.role(['admin']))
 
-        // Dropdown & Platform Options Management
+        // 7. Mass Communications, Queued Emails, SMTP Config & Notifications
+        router.get('notifications', [AdminController, 'listNotifications'])
+        router.post('notifications', [AdminController, 'createNotification']).use(middleware.role(['admin', 'moderator']))
+        router.delete('notifications/:id', [AdminController, 'deleteNotification']).use(middleware.role(['admin']))
+        router.get('communications/campaigns', [AdminController, 'listEmailCampaigns'])
+        router.post('communications/campaigns', [AdminController, 'dispatchEmailCampaign']).use(middleware.role(['admin', 'moderator']))
+        router.delete('communications/campaigns/:id', [AdminController, 'deleteEmailCampaign']).use(middleware.role(['admin']))
+        router.get('communications/queue-stats', [AdminController, 'getQueueStats'])
+        router.get('communications/smtp-config', [AdsAndAiScraperController, 'getSmtpConfig'])
+        router.post('communications/smtp-config', [AdsAndAiScraperController, 'updateSmtpConfig']).use(middleware.role(['admin']))
+        router.post('communications/resend-welcome', [AdsAndAiScraperController, 'resendWelcomeEmail']).use(middleware.role(['admin', 'moderator']))
+
+        // 8. Dropdown & System Options CRUD
         router.get('dropdown-options', [AdminController, 'listDropdownOptions'])
         router.post('dropdown-options', [AdminController, 'createDropdownOption']).use(middleware.role(['admin', 'moderator']))
+        router.put('dropdown-options/:id', [AdminController, 'updateDropdownOption']).use(middleware.role(['admin', 'moderator']))
         router.delete('dropdown-options/:id', [AdminController, 'deleteDropdownOption']).use(middleware.role(['admin', 'moderator']))
 
-        // Gaming Community Threads & Boards Management
+        // 9. Gaming Community Threads (Boards) & Posts Moderation CRUD
         router.get('threads', [AdminController, 'listThreads'])
         router.post('threads', [AdminController, 'createThread']).use(middleware.role(['admin', 'moderator']))
         router.put('threads/:id', [AdminController, 'updateThread']).use(middleware.role(['admin', 'moderator']))
         router.delete('threads/:id', [AdminController, 'deleteThread']).use(middleware.role(['admin']))
+        router.get('posts', [AdminController, 'listCommunityPosts'])
+        router.patch('posts/:id', [AdminController, 'moderateCommunityPost']).use(middleware.role(['admin', 'moderator']))
+        router.delete('posts/:id', [AdminController, 'deleteCommunityPost']).use(middleware.role(['admin', 'moderator']))
+
+        // 10. Database Backups & Snapshots CRUD
+        router.get('backups', [AdminController, 'listBackups'])
+        router.post('backups', [AdminController, 'createBackup']).use(middleware.role(['admin']))
+        router.get('backups/:id/download', [AdminController, 'downloadBackup']).use(middleware.role(['admin']))
+        router.post('backups/:id/restore', [AdminController, 'restoreBackup']).use(middleware.role(['admin']))
+        router.delete('backups/:id', [AdminController, 'deleteBackup']).use(middleware.role(['admin']))
+
+        // 11. SEO & Indexing Trigger
+        router.post('seo/reindex', [AdminController, 'reindexSeo']).use(middleware.role(['admin', 'moderator']))
+
+        // 12. Ad Placements & Sponsorships Management CRUD
+        router.get('ads', [AdsAndAiScraperController, 'adminListAds'])
+        router.post('ads', [AdsAndAiScraperController, 'createAd']).use(middleware.role(['admin', 'moderator']))
+        router.put('ads/:id', [AdsAndAiScraperController, 'updateAd']).use(middleware.role(['admin', 'moderator']))
+        router.patch('ads/:id/toggle', [AdsAndAiScraperController, 'toggleAd']).use(middleware.role(['admin', 'moderator']))
+        router.delete('ads/:id', [AdsAndAiScraperController, 'deleteAd']).use(middleware.role(['admin']))
+
+        // 13. AI Web Scraper & Automated Cron Feeds
+        router.get('ai-scraper/jobs', [AdsAndAiScraperController, 'listScrapeJobs'])
+        router.post('ai-scraper/preview', [AdsAndAiScraperController, 'previewScrapeUrl']).use(middleware.role(['admin', 'moderator']))
+        router.post('ai-scraper/publish', [AdsAndAiScraperController, 'publishScrapedContent']).use(middleware.role(['admin', 'moderator']))
+        router.delete('ai-scraper/jobs/:id', [AdsAndAiScraperController, 'deleteScrapeJob']).use(middleware.role(['admin']))
+        router.get('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'listCronFeeds'])
+        router.post('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'createOrUpdateCronFeed']).use(middleware.role(['admin', 'moderator']))
+        router.post('ai-scraper/cron-feeds/:id/run', [AdsAndAiScraperController, 'runCronFeedNow']).use(middleware.role(['admin', 'moderator']))
+        router.patch('ai-scraper/cron-feeds/:id/toggle', [AdsAndAiScraperController, 'toggleCronFeed']).use(middleware.role(['admin', 'moderator']))
+        router.delete('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'deleteCronFeed']).use(middleware.role(['admin']))
+        router.post('ads/bulk-action', [AdsAndAiScraperController, 'bulkAdAction']).use(middleware.role(['admin', 'moderator']))
+        router.post('ai-scraper/jobs/bulk-delete', [AdsAndAiScraperController, 'bulkDeleteScrapeJobs']).use(middleware.role(['admin']))
+        router.post('users/bulk-action', [AdminController, 'bulkUserAction']).use(middleware.role(['admin']))
+        router.post('crack-submissions/bulk-action', [AdminController, 'bulkCrackSubmissionsAction']).use(middleware.role(['admin', 'moderator']))
       })
       .prefix('admin')
       .use(middleware.auth())

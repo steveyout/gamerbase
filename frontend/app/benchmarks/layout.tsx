@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: 'Crowdsourced PC Gaming Benchmarks & 1% Lows | GamerBase',
     description:
       'Verified GPU and CPU performance telemetry from real gamers. Filter by resolution, ray tracing, and DLSS/FSR presets.',
-    url: 'https://gamerbase.gg/benchmarks',
+    url: 'https://gamerbase.co/benchmarks',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
 };
@@ -22,8 +22,8 @@ export default function BenchmarksLayout({ children }: { children: React.ReactNo
     <>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Benchmarks', url: 'https://gamerbase.gg/benchmarks' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Benchmarks', url: 'https://gamerbase.co/benchmarks' },
         ]}
       />
       {children}

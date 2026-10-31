@@ -23,6 +23,10 @@ import WhatshotIcon from '@mui/icons-material/Whatshot'
 import AcUnitIcon from '@mui/icons-material/AcUnit'
 import ReplyIcon from '@mui/icons-material/Reply'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
+import { toast } from 'src/components/snackbar'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
@@ -32,6 +36,7 @@ import { useAuthContext } from 'src/auth/hooks'
 import { io, Socket } from 'socket.io-client'
 import { playNotificationSound } from 'src/utils/notification-sound'
 import { fRelativeOrDate } from 'src/utils/format-time'
+import { toUsernameSlug, getUserProfileUrl, getGravatarUrl } from 'src/utils/user-url'
 
 interface CommentItem {
   id: number
@@ -43,7 +48,7 @@ interface CommentItem {
   score: number
   userVote?: number
   createdAt: string
-  author?: { fullName: string; avatarUrl: string; karma: number }
+  author?: { username?: string; fullName: string; avatarUrl: string; karma: number }
 }
 
 interface PostDetail {
@@ -51,12 +56,15 @@ interface PostDetail {
   title: string
   slug: string
   content: string
+  category?: string
   score: number
   userVote?: number
   commentsCount: number
   createdAt: string
   board?: { name: string; slug: string }
+  game?: { id: number; title: string; slug: string; coverUrl?: string } | null
   author?: {
+    username?: string
     fullName: string
     avatarUrl: string
     karma: number
@@ -74,7 +82,44 @@ export default function PostDetailPage() {
   const [post, setPost] = useState<PostDetail | null>(null)
   const [comments, setComments] = useState<CommentItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [authNotice, setAuthNotice] = useState('')
+  const [isSubscribed, setIsSubscribed] = useState(false)
+  const [subscribersCount, setSubscribersCount] = useState(0)
+  const [subscribing, setSubscribing] = useState(false)
+
+  useEffect(() => {
+    if (!post?.id) return
+    api.get(`/community/posts/${post.id}/subscription-status`)
+      .then((res) => {
+        setIsSubscribed(Boolean(res.data?.isSubscribed))
+        setSubscribersCount(res.data?.subscribersCount || 0)
+      })
+      .catch(() => {})
+  }, [post?.id])
+
+  const handleToggleSubscribe = async () => {
+    if (!post?.id) return
+    if (!authenticated) {
+      toast.warning('Please sign in to subscribe to thread reply alerts.')
+      return
+    }
+
+    setSubscribing(true)
+    try {
+      const res = await api.post(`/community/posts/${post.id}/subscribe`)
+      const nextSub = Boolean(res.data?.isSubscribed)
+      setIsSubscribed(nextSub)
+      setSubscribersCount(res.data?.subscribersCount ?? subscribersCount)
+      if (nextSub) {
+        toast.success(res.data?.message || 'Subscribed to thread! You will receive notifications on new replies.')
+      } else {
+        toast.info(res.data?.message || 'Unsubscribed from thread alerts.')
+      }
+    } catch {
+      toast.error('Failed to update subscription status.')
+    } finally {
+      setSubscribing(false)
+    }
+  }
 
   // Reply form states
   const [replyText, setReplyText] = useState('')
@@ -134,8 +179,7 @@ export default function PostDetailPage() {
   const handleVotePost = async (requestedValue: 1 | -1) => {
     if (!post) return
     if (!authenticated) {
-      setAuthNotice('Please sign in to ignite (Fire) or freeze (Ice) community posts.')
-      setTimeout(() => setAuthNotice(''), 4000)
+      toast.warning('Please sign in to ignite (Fire) or freeze (Ice) community posts.')
       return
     }
 
@@ -172,8 +216,7 @@ export default function PostDetailPage() {
 
   const handleVoteComment = async (commentId: number, requestedValue: 1 | -1) => {
     if (!authenticated) {
-      setAuthNotice('Please sign in to ignite (Fire) or freeze (Ice) comments.')
-      setTimeout(() => setAuthNotice(''), 4000)
+      toast.warning('Please sign in to ignite (Fire) or freeze (Ice) comments.')
       return
     }
 
@@ -209,8 +252,7 @@ export default function PostDetailPage() {
 
   const handleSendComment = async (parentId?: number | null) => {
     if (!authenticated) {
-      setAuthNotice('Please sign in to post comments.')
-      setTimeout(() => setAuthNotice(''), 4000)
+      toast.warning('Please sign in to post comments.')
       return
     }
 
@@ -236,8 +278,7 @@ export default function PostDetailPage() {
       setReplyText('')
       setReplyingToId(null)
     } catch (e: any) {
-      setAuthNotice(e?.response?.data?.error || 'Could not publish comment. Please try again.')
-      setTimeout(() => setAuthNotice(''), 4000)
+      toast.error(e?.response?.data?.error || 'Could not publish comment. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -271,14 +312,14 @@ export default function PostDetailPage() {
     )
   }
 
+  const postAuthorSlug = toUsernameSlug(post.author)
+  const postAuthorUrl = getUserProfileUrl(post.author)
+  const postAuthorAvatar = getGravatarUrl(post.author?.avatarUrl, postAuthorSlug)
+
   return (
     <MainLayout>
       <Container maxWidth="md" sx={{ py: 4 }}>
-        {authNotice && (
-          <Alert severity="warning" sx={{ mb: 3, fontWeight: 700 }}>
-            {authNotice}
-          </Alert>
-        )}
+
 
         <Button
           startIcon={<ArrowBackIcon />}
@@ -381,14 +422,20 @@ export default function PostDetailPage() {
           </Box>
 
           <CardContent sx={{ flexGrow: 1, p: 3 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-              <Avatar component={Link} href={`/u/${encodeURIComponent(post.author?.fullName || '')}`} src={post.author?.avatarUrl} sx={{ width: 28, height: 28, cursor: 'pointer', textDecoration: 'none' }}>
-                {post.author?.fullName ? post.author.fullName.charAt(0).toUpperCase() : 'U'}
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
+              <Avatar
+                component={Link}
+                href={postAuthorUrl}
+                src={postAuthorAvatar}
+                alt={postAuthorSlug}
+                sx={{ width: 28, height: 28, cursor: 'pointer', textDecoration: 'none' }}
+              >
+                {postAuthorSlug.charAt(0).toUpperCase()}
               </Avatar>
-              <Tooltip title={`View u/${post.author?.fullName || 'Gamer'}'s profile`}>
+              <Tooltip title={`View u/${postAuthorSlug}'s profile`}>
                 <Typography
                   component={Link}
-                  href={`/u/${encodeURIComponent(post.author?.fullName || '')}`}
+                  href={postAuthorUrl}
                   variant="subtitle2"
                   sx={{
                     fontWeight: 800,
@@ -397,15 +444,34 @@ export default function PostDetailPage() {
                     '&:hover': { color: 'primary.main', textDecoration: 'underline' },
                   }}
                 >
-                  u/{post.author?.fullName || 'Gamer'}
+                  u/{postAuthorSlug}
                 </Typography>
               </Tooltip>
               <Chip
-                label={`#${post.board?.slug || boardSlug}`}
+                label={`g/${post.board?.slug || boardSlug}`}
                 size="small"
                 color="primary"
                 sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
               />
+              {post.game && (
+                <Chip
+                  component={Link}
+                  href={`/games/${post.game.slug}`}
+                  clickable
+                  icon={<SportsEsportsIcon sx={{ fontSize: '13px !important' }} />}
+                  label={`🎮 ${post.game.title}`}
+                  size="small"
+                  sx={{
+                    height: 20,
+                    fontSize: 10.5,
+                    fontWeight: 900,
+                    bgcolor: 'rgba(0, 240, 255, 0.14)',
+                    color: '#00F0FF',
+                    border: '1px solid rgba(0, 240, 255, 0.45)',
+                    textDecoration: 'none',
+                  }}
+                />
+              )}
               <Chip
                 label={`${post.author?.karma || 0} karma`}
                 size="small"
@@ -415,7 +481,46 @@ export default function PostDetailPage() {
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 • {fRelativeOrDate(post.createdAt)}
               </Typography>
+
+              {/* Thread Subscription Button */}
+              <Tooltip
+                title={
+                  isSubscribed
+                    ? 'Subscribed to replies & fixes (Click to unsubscribe)'
+                    : 'Subscribe to thread to receive notifications when gamers reply'
+                }
+                arrow
+              >
+                <Button
+                  size="small"
+                  variant={isSubscribed ? 'contained' : 'outlined'}
+                  color={isSubscribed ? 'primary' : 'inherit'}
+                  startIcon={
+                    subscribing ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : isSubscribed ? (
+                      <NotificationsActiveIcon sx={{ fontSize: 16 }} />
+                    ) : (
+                      <NotificationsNoneIcon sx={{ fontSize: 16 }} />
+                    )
+                  }
+                  onClick={handleToggleSubscribe}
+                  sx={{
+                    ml: { xs: 0, sm: 'auto' },
+                    fontWeight: 800,
+                    fontSize: 12,
+                    height: 28,
+                    borderRadius: 1.5,
+                    textTransform: 'none',
+                    borderColor: 'divider',
+                  }}
+                >
+                  {isSubscribed ? `Subscribed (${subscribersCount})` : `Subscribe (${subscribersCount})`}
+                </Button>
+              </Tooltip>
             </Stack>
+
+
 
             <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
               {post.title}
@@ -499,6 +604,9 @@ export default function PostDetailPage() {
         <Stack spacing={2}>
           {comments.map((comment) => {
             const indentLevel = Math.min(comment.depth || 0, 4)
+            const commAuthorSlug = toUsernameSlug(comment.author)
+            const commAuthorUrl = getUserProfileUrl(comment.author)
+            const commAuthorAvatar = getGravatarUrl(comment.author?.avatarUrl, commAuthorSlug)
 
             return (
               <Box
@@ -528,13 +636,19 @@ export default function PostDetailPage() {
                   }}
                 >
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <Avatar component={Link} href={`/u/${encodeURIComponent(comment.author?.fullName || '')}`} src={comment.author?.avatarUrl} sx={{ width: 22, height: 22, cursor: 'pointer', textDecoration: 'none' }}>
-                      {comment.author?.fullName ? comment.author.fullName.charAt(0).toUpperCase() : 'U'}
+                    <Avatar
+                      component={Link}
+                      href={commAuthorUrl}
+                      src={commAuthorAvatar}
+                      alt={commAuthorSlug}
+                      sx={{ width: 22, height: 22, cursor: 'pointer', textDecoration: 'none' }}
+                    >
+                      {commAuthorSlug.charAt(0).toUpperCase()}
                     </Avatar>
-                    <Tooltip title={`View u/${comment.author?.fullName || 'Gamer'}'s profile`}>
+                    <Tooltip title={`View u/${commAuthorSlug}'s profile`}>
                       <Typography
                         component={Link}
-                        href={`/u/${encodeURIComponent(comment.author?.fullName || '')}`}
+                        href={commAuthorUrl}
                         variant="subtitle2"
                         sx={{
                           fontWeight: 800,
@@ -544,7 +658,7 @@ export default function PostDetailPage() {
                           '&:hover': { color: 'primary.main', textDecoration: 'underline' },
                         }}
                       >
-                        u/{comment.author?.fullName || 'AnonymousGamer'}
+                        u/{commAuthorSlug}
                       </Typography>
                     </Tooltip>
                     <Typography variant="caption" sx={{ color: 'text.disabled' }}>
@@ -638,7 +752,7 @@ export default function PostDetailPage() {
                         rows={2}
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
-                        placeholder={`Replying to u/${comment.author?.fullName || 'Gamer'}...`}
+                        placeholder={`Replying to u/${commAuthorSlug}...`}
                         fullWidth
                         sx={{ mb: 1 }}
                       />

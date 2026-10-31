@@ -31,6 +31,7 @@ import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { InteractiveCompatibilityCard } from './components/interactive-compatibility-card';
 import { GameDiscussions } from './components/game-discussions';
+import { GameTrailersAndCast } from './components/game-trailers-cast';
 import { GameIntelHub } from 'src/components/games/game-intel-hub';
 
 export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
@@ -39,9 +40,9 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1
 
 async function getGame(slug: string) {
   try {
-    const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '')
+    const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '');
     const res = await fetch(`${API_URL}/games/${cleanSlug}`, {
-      next: { revalidate: 3600 },
+      cache: 'no-store',
     });
     if (!res.ok) return null;
     return await res.json();
@@ -60,14 +61,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${game.title} System Requirements & 'Can I Run It' FPS Benchmark Engine`,
-    description: `Check if your PC can run ${game.title}. Minimum and recommended PC specs, crowdsourced FPS benchmarks, and real-time hardware bottleneck tests.`,
+    description: `Check if your PC can run ${game.title}. Minimum and recommended PC specs, crowdsourced FPS benchmarks, trailers, voice cast, and real-time hardware bottleneck tests.`,
     alternates: {
-      canonical: `https://gamerbase.gg/games/${slug}`,
+      canonical: `https://gamerbase.co/games/${slug}`,
     },
     openGraph: {
       title: `${game.title} - Can I Run It? Hardware Specs & FPS Engine`,
-      description: `Test your CPU & GPU against ${game.title} system requirements. Crowdsourced benchmarks, telemetry, and stutter fixes.`,
-      url: `https://gamerbase.gg/games/${slug}`,
+      description: `Test your CPU & GPU against ${game.title} system requirements. Crowdsourced benchmarks, telemetry, trailers, voice cast, and stutter fixes.`,
+      url: `https://gamerbase.co/games/${slug}`,
       images: [
         {
           url: game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg',
@@ -96,6 +97,14 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
   const ultraReq = game.requirements?.find((r: any) => r.tier === 'ultra');
   const numericRating = Number(game.userRating || 0);
 
+  const crackStatusRaw = String(game.crack?.status || 'cracked').toLowerCase();
+  const crackStatusText =
+    crackStatusRaw === 'drm_free'
+      ? 'DRM-FREE'
+      : crackStatusRaw === 'cracked'
+        ? `CRACKED${game.crack?.sceneGroup ? ` (${game.crack.sceneGroup})` : ''}`
+        : 'UNCRACKED (DENUVO)';
+
   const topGpuClusters = [
     { name: 'RTX 4070 SUPER', slug: 'geforce-rtx-4070-super', tag: '1440p Sweetspot' },
     { name: 'Radeon RX 7800 XT', slug: 'radeon-rx-7800-xt', tag: '16GB VRAM Value' },
@@ -108,9 +117,9 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
       <GameJsonLd game={game} />
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Games', url: 'https://gamerbase.gg/games' },
-          { name: game.title, url: `https://gamerbase.gg/games/${game.slug}` },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Games', url: 'https://gamerbase.co/games' },
+          { name: game.title, url: `https://gamerbase.co/games/${game.slug}` },
         ]}
       />
 
@@ -150,7 +159,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
             {/* Game Meta */}
             <Grid item xs={12} sm={8} md={9}>
               <Stack spacing={1.5}>
-                <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
+                <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center" useFlexGap>
                   <Chip label={game.genre || 'Action'} color="primary" size="small" sx={{ fontWeight: 700 }} />
                   {game.releaseDate && (
                     <Chip label={`Released: ${new Date(game.releaseDate).getFullYear()}`} variant="outlined" size="small" sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', fontWeight: 700 }} />
@@ -163,6 +172,16 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       sx={{ fontWeight: 800 }}
                     />
                   )}
+                  <Link href={`/games/${game.slug}/crack-status`} style={{ textDecoration: 'none' }}>
+                    <Chip
+                      icon={<ShieldIcon sx={{ fontSize: '14px !important' }} />}
+                      label={`DRM: ${crackStatusText}`}
+                      color={crackStatusRaw === 'uncracked' ? 'error' : 'info'}
+                      size="small"
+                      clickable
+                      sx={{ fontWeight: 900 }}
+                    />
+                  </Link>
                 </Stack>
 
                 <Typography variant="h3" component="h1" sx={{ fontWeight: 900 }}>
@@ -211,6 +230,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
       <Container maxWidth="lg" sx={{ py: 4 }}>
         {/* Next-Gen Technical Telemetry & Port Intel Hub */}
         <GameIntelHub intel={game.intel} gameTitle={game.title} />
+
         {/* Modular Programmatic Sub-Intent Clusters Hub */}
         <Paper
           variant="outlined"
@@ -258,6 +278,9 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       fontWeight: 800,
                       color: 'primary.main',
                       borderColor: 'primary.main',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                       '&:hover': {
                         borderColor: 'primary.light',
                         bgcolor: 'rgba(var(--palette-primary-mainChannel, 0 240 255) / 0.1)',
@@ -300,6 +323,9 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       fontWeight: 800,
                       color: 'warning.main',
                       borderColor: 'warning.main',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                       '&:hover': {
                         borderColor: 'warning.light',
                         bgcolor: 'rgba(var(--palette-warning-mainChannel, 255 171 0) / 0.1)',
@@ -342,6 +368,9 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       fontWeight: 800,
                       color: 'success.main',
                       borderColor: 'success.main',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                       '&:hover': {
                         borderColor: 'success.light',
                         bgcolor: 'rgba(var(--palette-success-mainChannel, 34 197 94) / 0.1)',
@@ -365,14 +394,24 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                   '&:hover': { borderColor: 'info.main', boxShadow: 3 },
                 }}
               >
-                <ShieldIcon color="info" sx={{ mb: 1 }} />
-                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
-                  Crack Status
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                  <ShieldIcon color="info" />
+                  <Chip
+                    label={crackStatusRaw === 'drm_free' ? 'DRM-FREE' : crackStatusRaw === 'cracked' ? 'CRACKED' : 'UNCRACKED'}
+                    size="small"
+                    color={crackStatusRaw === 'uncracked' ? 'error' : 'info'}
+                    sx={{ height: 18, fontSize: 10, fontWeight: 900 }}
+                  />
+                </Stack>
+                <Typography variant="subtitle2" sx={{ fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  DRM & Crack Status
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                  Denuvo DRM bypass verification & scene history
+                  {game.crack?.drmProtection
+                    ? `DRM: ${game.crack.drmProtection}${game.crack.sceneGroup ? ` • ${game.crack.sceneGroup}` : ''}`
+                    : 'DRM bypass verification & scene release report'}
                 </Typography>
-                <Link href="/cracks" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                <Link href={`/games/${game.slug}/crack-status`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                   <Button
                     size="small"
                     variant="outlined"
@@ -384,19 +423,30 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       fontWeight: 800,
                       color: 'info.main',
                       borderColor: 'info.main',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                       '&:hover': {
                         borderColor: 'info.light',
                         bgcolor: 'rgba(var(--palette-info-mainChannel, 0 184 217) / 0.1)',
                       },
                     }}
                   >
-                    Check DRM
+                    View Crack Status
                   </Button>
                 </Link>
               </Card>
             </Grid>
           </Grid>
         </Paper>
+
+        {/* Official Trailers & Voice Cast Section */}
+        <GameTrailersAndCast
+          trailers={game.intel?.trailers}
+          voiceCast={game.intel?.voiceCast}
+          gameTitle={game.title}
+          gameSlug={game.slug}
+        />
 
         {/* Top Leaderboard Ad Slot */}
         <AdSlot placement="leaderboard_top" slotId="game_detail_top" refreshIntervalSeconds={30} />

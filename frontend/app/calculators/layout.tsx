@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     title: 'Precision PC Hardware Calculators | GamerBase',
     description:
       'Eliminate guesswork with rigorous microarchitecture bottleneck tests, ATX 3.0 power excursion calculators, and uncompressed display bandwidth charts.',
-    url: 'https://gamerbase.gg/calculators',
+    url: 'https://gamerbase.co/calculators',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
 };
@@ -23,12 +23,12 @@ export default function CalculatorsLayout({ children }: { children: React.ReactN
       <SoftwareAppJsonLd
         name="GamerBase Precision Multi-Tool Calculators"
         description="CPU & GPU Bottleneck Engine, PSU Transient Spike Safety, and Display Bandwidth Calculator."
-        url="https://gamerbase.gg/calculators"
+        url="https://gamerbase.co/calculators"
       />
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', url: 'https://gamerbase.gg' },
-          { name: 'Calculators', url: 'https://gamerbase.gg/calculators' },
+          { name: 'Home', url: 'https://gamerbase.co' },
+          { name: 'Calculators', url: 'https://gamerbase.co/calculators' },
         ]}
       />
       {children}

@@ -4,6 +4,7 @@
  */
 
 export const listeners = {
+  ProcessMassCommunicationListener: () => import('#listeners/process_mass_communication_listener'),
   SendCrackAlertListener: () => import('#listeners/send_crack_alert_listener'),
   SendWelcomeMailListener: () => import('#listeners/send_welcome_mail_listener'),
 }

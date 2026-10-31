@@ -9,6 +9,8 @@ const ROOTS = {
 // ----------------------------------------------------------------------
 
 export const paths = {
+  home: '/',
+
   // GamerBase Platform Routes
   games: {
     root: '/games',
@@ -38,6 +40,22 @@ export const paths = {
       signIn: `${ROOTS.AUTH}/sign-in`,
       signUp: `${ROOTS.AUTH}/sign-up`,
     },
+    amplify: {
+      signIn: `${ROOTS.AUTH}/sign-in`,
+      signUp: `${ROOTS.AUTH}/sign-up`,
+    },
+    auth0: {
+      signIn: `${ROOTS.AUTH}/sign-in`,
+    },
+    firebase: {
+      signIn: `${ROOTS.AUTH}/sign-in`,
+      signUp: `${ROOTS.AUTH}/sign-up`,
+    },
+    supabase: {
+      signIn: `${ROOTS.AUTH}/sign-in`,
+      signUp: `${ROOTS.AUTH}/sign-up`,
+      updatePassword: `${ROOTS.AUTH}/sign-in`,
+    },
   },
 
   // GAMERBASE ADMIN COMMAND CENTER (Separate Dedicated Panel)
@@ -48,6 +66,8 @@ export const paths = {
     cracks: `${ROOTS.ADMIN}/cracks`,
     users: `${ROOTS.ADMIN}/users`,
     threads: `${ROOTS.ADMIN}/threads`,
+    ads: `${ROOTS.ADMIN}/ads`,
+    aiScraper: `${ROOTS.ADMIN}/ai-scraper`,
     // Communication
     notifications: `${ROOTS.ADMIN}/notifications`,
     emails: `${ROOTS.ADMIN}/emails`,
@@ -65,6 +85,7 @@ export const paths = {
     discussions: `${ROOTS.DASHBOARD}/discussions`,
     rig: `${ROOTS.DASHBOARD}/rig`,
     notifications: `${ROOTS.DASHBOARD}/notifications`,
+    settings: `${ROOTS.DASHBOARD}/settings`,
     // Backward compatibility aliases
     userPortal: {
       root: ROOTS.DASHBOARD,
@@ -72,6 +93,7 @@ export const paths = {
       discussions: `${ROOTS.DASHBOARD}/discussions`,
       notifications: `${ROOTS.DASHBOARD}/notifications`,
       rig: `${ROOTS.DASHBOARD}/rig`,
+      settings: `${ROOTS.DASHBOARD}/settings`,
     },
     admin: {
       root: ROOTS.ADMIN,
@@ -79,6 +101,8 @@ export const paths = {
       benchmarks: `${ROOTS.ADMIN}/benchmarks`,
       cracks: `${ROOTS.ADMIN}/cracks`,
       users: `${ROOTS.ADMIN}/users`,
+      ads: `${ROOTS.ADMIN}/ads`,
+      aiScraper: `${ROOTS.ADMIN}/ai-scraper`,
       notifications: `${ROOTS.ADMIN}/notifications`,
       emails: `${ROOTS.ADMIN}/emails`,
       seo: `${ROOTS.ADMIN}/seo`,

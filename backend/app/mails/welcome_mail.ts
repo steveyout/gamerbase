@@ -7,7 +7,7 @@ export default class WelcomeMail extends BaseMail {
   }
 
   prepare() {
-    const appUrl = process.env.APP_URL || 'http://localhost:3032'
+    const appUrl = process.env.APP_URL || 'https://gamerbase.co'
 
     this.message
       .to(this.user.email)
@@ -15,7 +15,7 @@ export default class WelcomeMail extends BaseMail {
       .html(this.renderHtml(appUrl))
   }
 
-  private renderHtml(appUrl: string): string {
+  public renderHtml(appUrl: string = process.env.APP_URL || 'https://gamerbase.co'): string {
     const dashboardUrl = `${appUrl}/dashboard`
     const benchmarksUrl = `${appUrl}/benchmarks`
 
@@ -113,7 +113,7 @@ export default class WelcomeMail extends BaseMail {
           <tr>
             <td style="padding: 24px 40px; background-color: #090D16; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
               <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748B;">
-                &copy; 2026 GamerBase Platform. Powered by crowdsourced telemetry and silicon benchmarks.
+                &copy; 2026 GamerBase Platform (gamerbase.co). Support: support@gamerbase.co
               </p>
               <p style="margin: 0; font-size: 11px; color: #475569;">
                 You received this email because you created an account on GamerBase.

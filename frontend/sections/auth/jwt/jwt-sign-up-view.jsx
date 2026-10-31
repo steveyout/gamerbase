@@ -227,7 +227,7 @@ export function JwtSignUpView() {
       <Field.Text
         name="email"
         label="Email address"
-        placeholder="you@domain.com"
+        placeholder="you@gamerbase.co"
         InputLabelProps={{ shrink: true }}
       />
 
@@ -274,11 +274,11 @@ export function JwtSignUpView() {
       }}
     >
       {'By signing up, I agree to the GamerBase '}
-      <Link underline="always" color="text.primary">
+      <Link component={RouterLink} href={paths.about} underline="always" color="text.primary">
         Terms of Service
       </Link>
       {' and '}
-      <Link underline="always" color="text.primary">
+      <Link component={RouterLink} href={paths.faqs} underline="always" color="text.primary">
         Privacy Policy
       </Link>
       .

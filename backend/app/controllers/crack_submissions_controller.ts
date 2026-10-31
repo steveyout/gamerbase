@@ -9,6 +9,7 @@ import Game from '#models/game'
 import User from '#models/user'
 import Notification from '#models/notification'
 import { socketService } from '#services/socket_service'
+import { eventLoggerService } from '#services/event_logger_service'
 import {
   createCrackSubmissionValidator,
   voteCrackSubmissionValidator,
@@ -134,6 +135,18 @@ export default class CrackSubmissionsController {
       title: 'Crack Status Report In Peer Review',
       message: `Your report for ${submission.gameTitle} (${submission.proposedStatus.toUpperCase()}) is active in peer validation. Earn +50 Rep once verified!`,
       link: '/dashboard',
+    })
+
+    await eventLoggerService.log({
+      event: 'CRACK_SUBMISSION_CREATED',
+      category: 'cracks',
+      severity: 'info',
+      actorId: user.id,
+      actor: user.email,
+      targetType: 'crack_submission',
+      targetId: submission.id,
+      ip: request.ip(),
+      details: `Submitted crack report for "${submission.gameTitle}" (${submission.proposedStatus.toUpperCase()})`,
     })
 
     return response.status(201).json({
@@ -406,6 +419,18 @@ export default class CrackSubmissionsController {
         crack,
       })
 
+      await eventLoggerService.log({
+        event: 'CRACK_SUBMISSION_VERIFIED',
+        category: 'cracks',
+        severity: 'info',
+        actorId: admin.id,
+        actor: admin.email,
+        targetType: 'crack_submission',
+        targetId: submission.id,
+        ip: request.ip(),
+        details: `Verified community crack report #${submission.id} for "${submission.gameTitle}" (${submission.proposedStatus.toUpperCase()})`,
+      })
+
       return response.ok({ message: `Submission #${submission.id} certified as VERIFIED`, submission: submission.serialize() })
     } else {
       submission.verificationStatus = 'rejected'
@@ -416,6 +441,19 @@ export default class CrackSubmissionsController {
         score: submission.score,
         verificationStatus: 'rejected',
       })
+
+      await eventLoggerService.log({
+        event: 'CRACK_SUBMISSION_REJECTED',
+        category: 'cracks',
+        severity: 'warning',
+        actorId: admin.id,
+        actor: admin.email,
+        targetType: 'crack_submission',
+        targetId: submission.id,
+        ip: request.ip(),
+        details: `Rejected community crack report #${submission.id} for "${submission.gameTitle}"`,
+      })
+
       return response.ok({ message: `Submission #${submission.id} marked as REJECTED`, submission: submission.serialize() })
     }
   }

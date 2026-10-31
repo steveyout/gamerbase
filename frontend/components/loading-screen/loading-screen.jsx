@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Portal from '@mui/material/Portal';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import { varAlpha } from 'src/theme/styles';
+import { varAlpha, stylesMode } from 'src/theme/styles';
 import { Logo } from 'src/components/logo';
 
 // ----------------------------------------------------------------------
@@ -39,10 +39,10 @@ export function LoadingScreen({ portal, sx, ...other }) {
           size={80}
           thickness={2}
           sx={{
-            color: (theme) =>
-              theme.palette.mode === 'light'
-                ? 'rgba(0, 0, 0, 0.08)'
-                : 'rgba(255, 255, 255, 0.08)',
+            color: 'rgba(0, 0, 0, 0.08)',
+            [stylesMode.dark]: {
+              color: 'rgba(255, 255, 255, 0.08)',
+            },
           }}
         />
 
@@ -55,10 +55,10 @@ export function LoadingScreen({ portal, sx, ...other }) {
             position: 'absolute',
             color: 'primary.main',
             animationDuration: '1100ms',
-            filter: (theme) =>
-              theme.palette.mode === 'dark'
-                ? `drop-shadow(0 0 8px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.5)})`
-                : 'none',
+            filter: 'none',
+            [stylesMode.dark]: {
+              filter: (theme) => `drop-shadow(0 0 8px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.5)})`,
+            },
             '& .MuiCircularProgress-circle': {
               strokeLinecap: 'round',
             },

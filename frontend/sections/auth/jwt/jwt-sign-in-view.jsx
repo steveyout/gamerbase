@@ -118,14 +118,14 @@ export function JwtSignInView() {
       <Field.Text
         name="email"
         label="Email address"
-        placeholder="admin@gamerbase.gg or user email"
+        placeholder="admin@gamerbase.co or user email"
         InputLabelProps={{ shrink: true }}
       />
 
       <Stack spacing={1.5}>
         <Link
           component={RouterLink}
-          href="#"
+          href={paths.contact}
           variant="body2"
           color="inherit"
           sx={{ alignSelf: 'flex-end' }}

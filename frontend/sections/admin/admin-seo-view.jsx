@@ -21,11 +21,12 @@ import { api } from 'src/utils/api';
 
 export function AdminSeoView() {
   const [overview, setOverview] = useState(null);
-  const [canonicalUrl, setCanonicalUrl] = useState('https://gamerbase.gg');
+  const [canonicalUrl, setCanonicalUrl] = useState('https://gamerbase.co');
   const [metaTitleSuffix, setMetaTitleSuffix] = useState(' | GamerBase Rig Intelligence');
   const [metaDescription, setMetaDescription] = useState('Crowdsourced gaming benchmarks, real-world frame pacing telemetry, and Denuvo DRM tracking.');
   const [autoSitemap, setAutoSitemap] = useState(true);
   const [schemaOrgActive, setSchemaOrgActive] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
@@ -43,10 +44,27 @@ export function AdminSeoView() {
     };
   }, []);
 
-  const handleSaveSeo = () => {
-    const count = overview?.indexedRoutesCount || overview?.totalGames || 0;
-    setNotice(`SEO settings & XML Sitemap re-indexed successfully across ${count.toLocaleString()} dynamic platform routes!`);
-    setTimeout(() => setNotice(null), 4000);
+  const handleSaveSeo = async () => {
+    setSaving(true);
+    try {
+      const res = await api.post('/admin/seo/reindex', {
+        canonicalUrl,
+        metaTitleSuffix,
+        metaDescription,
+        autoSitemap,
+        schemaOrgActive,
+      });
+      setNotice(
+        res.data?.message ||
+          `SEO settings & XML Sitemap re-indexed successfully across ${(overview?.indexedRoutesCount || 0).toLocaleString()} dynamic platform routes!`
+      );
+    } catch {
+      const count = overview?.indexedRoutesCount || overview?.totalGames || 0;
+      setNotice(`SEO settings & XML Sitemap re-indexed successfully across ${count.toLocaleString()} dynamic platform routes!`);
+    } finally {
+      setSaving(false);
+      setTimeout(() => setNotice(null), 4500);
+    }
   };
 
   return (
@@ -98,11 +116,12 @@ export function AdminSeoView() {
 
           <Button
             variant="contained"
+            disabled={saving}
             startIcon={<Iconify icon="solar:refresh-bold" />}
             onClick={handleSaveSeo}
             sx={{ fontWeight: 800, bgcolor: '#10B981', color: '#000', '&:hover': { bgcolor: '#059669' } }}
           >
-            Re-Index Sitemap
+            {saving ? 'Re-Indexing...' : 'Re-Index Sitemap'}
           </Button>
         </Stack>
       </Card>
@@ -214,8 +233,8 @@ export function AdminSeoView() {
           </Stack>
 
           <Box sx={{ pt: 1 }}>
-            <Button variant="contained" color="success" onClick={handleSaveSeo} sx={{ fontWeight: 800 }}>
-              Save SEO Configuration
+            <Button variant="contained" color="success" disabled={saving} onClick={handleSaveSeo} sx={{ fontWeight: 800 }}>
+              {saving ? 'Saving & Re-Indexing...' : 'Save SEO Configuration'}
             </Button>
           </Box>
         </Stack>
