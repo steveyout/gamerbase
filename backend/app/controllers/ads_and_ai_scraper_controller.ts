@@ -1331,6 +1331,14 @@ export default class AdsAndAiScraperController {
   }
 
   /**
+   * Update an existing AI Scraper Cron Feed
+   * PUT /api/v1/admin/ai-scraper/cron-feeds/:id
+   */
+  public async updateCronFeed(ctx: HttpContext) {
+    return this.createOrUpdateCronFeed(ctx)
+  }
+
+  /**
    * Run an AI Scraper Cron Feed immediately on-demand
    * POST /api/v1/admin/ai-scraper/cron-feeds/:id/run
    */
