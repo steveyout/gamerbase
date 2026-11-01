@@ -29,7 +29,7 @@ import { GameDiscussions } from '../components/game-discussions';
 
 export const revalidate = 3600;
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
+const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:3333/api/v1';
 
 interface Props {
   params: Promise<{ slug: string }> | { slug: string };

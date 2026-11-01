@@ -43,7 +43,7 @@ import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 
 export const revalidate = 86400; // 24-hour Incremental Static Regeneration
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
+const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:3333/api/v1';
 
 interface Props {
   params: Promise<{ slug: string; gpuSlug: string }> | { slug: string; gpuSlug: string };
