@@ -18,7 +18,7 @@ const FALLBACK_POPULAR_GAMES = [
     id: 1877,
     title: 'Cyberpunk 2077: Phantom Liberty',
     slug: 'cyberpunk-2077-phantom-liberty',
-    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_small/co6qj3.jpg',
+    coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co6qj3.jpg',
     releaseYear: 2023,
     genres: ['Action RPG / Open World'],
     source: 'verified',

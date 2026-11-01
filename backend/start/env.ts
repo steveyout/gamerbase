@@ -25,6 +25,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
+  // IGDB & Twitch API
+  IGDB_CLIENT_ID: Env.schema.string.optional(),
+  IGDB_CLIENT_SECRET: Env.schema.string.optional(),
+  IGDB_ACCESS_TOKEN: Env.schema.string.optional(),
+
   /*
   |----------------------------------------------------------
   | Variables for configuring the mail package

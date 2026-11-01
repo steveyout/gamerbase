@@ -121,6 +121,33 @@ export function UnifiedGamesCatalog({
     }
   }, [initialGames.length])
 
+  // Live hybrid search against local PostgreSQL database & IGDB live API
+  useEffect(() => {
+    const trimmed = searchQuery.trim()
+    if (trimmed.length < 2) return
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/games?q=${encodeURIComponent(trimmed)}&limit=30`)
+        const data = res.data?.data || res.data || []
+        if (Array.isArray(data) && data.length > 0) {
+          setGames((prev) => {
+            const seen = new Set(prev.map((g) => (g.slug || '').toLowerCase()))
+            const newItems = data.filter((item) => !seen.has((item.slug || '').toLowerCase()))
+            if (newItems.length > 0) {
+              return [...newItems, ...prev]
+            }
+            return prev
+          })
+        }
+      } catch (err) {
+        console.warn('Live hybrid search query failed:', err)
+      }
+    }, 350)
+
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
   // Real-time WebSockets synchronization
   useEffect(() => {
     const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3333'
@@ -695,17 +722,32 @@ export function UnifiedGamesCatalog({
                   >
                     {/* Cover Media with DRM Status Overlay Badge */}
                     <Box sx={{ position: 'relative' }}>
-                      <CardMedia
-                        component="img"
-                        height="270"
-                        image={game.coverUrl || '/assets/placeholder-cover.jpg'}
-                        alt={game.title}
-                        loading="lazy"
-                        sx={{ objectFit: 'cover' }}
-                      />
-                      {/* Floating DRM Status Pill */}
-                      <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}>
+                      <Link href={`/games/${game.slug}`} style={{ display: 'block', textDecoration: 'none' }}>
+                        <CardMedia
+                          component="img"
+                          height="270"
+                          image={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                          alt={game.title}
+                          loading="lazy"
+                          sx={{ objectFit: 'cover', transition: 'transform 0.3s', '&:hover': { opacity: 0.95 } }}
+                        />
+                      </Link>
+                      {/* Floating DRM & IGDB Status Pills */}
+                      <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                         {getDrmBadge(crack)}
+                        {game.source === 'igdb' && (
+                          <Chip
+                            size="small"
+                            label="IGDB Live"
+                            sx={{
+                              fontWeight: 800,
+                              fontSize: 10,
+                              height: 22,
+                              bgcolor: 'rgba(145, 70, 255, 0.9)',
+                              color: '#fff',
+                            }}
+                          />
+                        )}
                       </Box>
                     </Box>
 
@@ -729,8 +771,18 @@ export function UnifiedGamesCatalog({
 
                       {/* Title */}
                       <Typography
+                        component={Link}
+                        href={`/games/${game.slug}`}
                         variant="subtitle1"
-                        sx={{ fontWeight: 800, mb: 0.5, lineHeight: 1.3 }}
+                        sx={{
+                          fontWeight: 800,
+                          mb: 0.5,
+                          lineHeight: 1.3,
+                          textDecoration: 'none',
+                          color: 'text.primary',
+                          display: 'block',
+                          '&:hover': { color: 'primary.main' },
+                        }}
                         noWrap
                         title={game.title}
                       >
@@ -874,19 +926,34 @@ export function UnifiedGamesCatalog({
                               sx={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 1 }}
                             />
                             <Box>
-                              <Typography
-                                component={Link}
-                                href={`/games/${game.slug}`}
-                                variant="subtitle2"
-                                sx={{
-                                  fontWeight: 800,
-                                  textDecoration: 'none',
-                                  color: 'text.primary',
-                                  '&:hover': { color: 'primary.main' },
-                                }}
-                              >
-                                {game.title}
-                              </Typography>
+                              <Stack direction="row" spacing={0.8} alignItems="center">
+                                <Typography
+                                  component={Link}
+                                  href={`/games/${game.slug}`}
+                                  variant="subtitle2"
+                                  sx={{
+                                    fontWeight: 800,
+                                    textDecoration: 'none',
+                                    color: 'text.primary',
+                                    '&:hover': { color: 'primary.main' },
+                                  }}
+                                >
+                                  {game.title}
+                                </Typography>
+                                {game.source === 'igdb' && (
+                                  <Chip
+                                    size="small"
+                                    label="IGDB"
+                                    sx={{
+                                      fontWeight: 800,
+                                      fontSize: 9,
+                                      height: 18,
+                                      bgcolor: 'rgba(145, 70, 255, 0.9)',
+                                      color: '#fff',
+                                    }}
+                                  />
+                                )}
+                              </Stack>
                               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                                 {game.genre || 'Action RPG'}
                               </Typography>

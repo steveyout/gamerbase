@@ -32,6 +32,22 @@ export default class GamesController {
       }
 
       if (query) {
+        const hybrid = await igdbService.searchHybrid(query, limit)
+        if (hybrid.length > 0) {
+          return {
+            meta: {
+              total: hybrid.length,
+              perPage: limit,
+              currentPage: Number(page),
+              lastPage: 1,
+              firstPage: 1,
+            },
+            data: hybrid.map((g) => ({
+              ...g,
+              intel: gameIntelService.getIntel(g.slug, g.genre),
+            })),
+          }
+        }
         gamesQuery.where((q) => {
           q.whereILike('title', `%${query}%`)
             .orWhereILike('developer', `%${query}%`)
@@ -77,57 +93,10 @@ export default class GamesController {
       }
     }
 
-    let game = await Game.query()
-      .where('slug', rawSlug)
-      .preload('requirements')
-      .preload('crack')
-      .first()
-
-    if (!game) {
-      // 1. Try prefix/fuzzy match (e.g., 'cyberpunk-2077' matches 'cyberpunk-2077-phantom-liberty')
-      game = await Game.query()
-        .where('slug', 'like', `${rawSlug}%`)
-        .preload('requirements')
-        .preload('crack')
-        .first()
-    }
-
-    if (!game) {
-      // 2. Try matching title
-      const normalizedTitle = rawSlug.replace(/-/g, ' ')
-      game = await Game.query()
-        .whereILike('title', `%${normalizedTitle}%`)
-        .preload('requirements')
-        .preload('crack')
-        .first()
-    }
-
-    if (!game) {
-      // 3. Try auto-syncing from IGDB live catalog
-      try {
-        const searchResults = await igdbService.searchGames(rawSlug.replace(/-/g, ' '), 1)
-        if (searchResults && searchResults.length > 0) {
-          game = await igdbService.syncGameToDatabase(searchResults[0].id)
-          if (game) {
-            await game.load('requirements')
-            await game.load('crack')
-          }
-        }
-      } catch (e) {
-        console.warn(`[GamesController] Could not auto-sync ${rawSlug} from IGDB:`, e)
-      }
-    }
+    const game = await igdbService.ensureGameAndCrackPersisted(rawSlug)
 
     if (!game) {
       return response.status(404).json({ error: 'Game not found', code: 'E_NOT_FOUND' })
-    }
-
-    // Attach crack if missing from relation but available by slug
-    if (!game.crack) {
-      const fallbackCrack = await GameCrack.query().where('slug', game.slug).first()
-      if (fallbackCrack) {
-        ;(game as any).crack = fallbackCrack
-      }
     }
 
     const payload = game.toJSON()
@@ -280,18 +249,23 @@ export default class GamesController {
   }
 
   public async search({ request, response }: HttpContext) {
-    const query = request.input('q')
+    const query = String(request.input('q', '')).trim()
+    const limit = Number(request.input('limit', 12))
     if (!query) {
       return response.json([])
     }
 
-    const games = await Game.query()
-      .whereILike('title', `%${query}%`)
-      .orWhereILike('developer', `%${query}%`)
-      .preload('crack')
-      .limit(8)
-
+    const games = await igdbService.searchHybrid(query, limit)
     return response.json(games)
+  }
+
+  public async repairCovers({ response }: HttpContext) {
+    const result = await igdbService.repairAllUnsplashCovers()
+    return response.ok({
+      message: `Successfully repaired ${result.fixed} game covers using official IGDB artwork!`,
+      fixed: result.fixed,
+      totalChecked: result.totalChecked,
+    })
   }
 
   /**
