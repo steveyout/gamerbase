@@ -1,3 +1,5 @@
+'use client';
+
 import Box from '@mui/material/Box';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
@@ -23,7 +25,7 @@ const StyledElevation = styled('span')(({ theme }) => ({
   borderRadius: '50%',
   position: 'absolute',
   width: `calc(100% - 48px)`,
-  boxShadow: theme.customShadows.z8,
+  boxShadow: theme.customShadows?.z8 || 'none',
 }));
 
 // ----------------------------------------------------------------------
@@ -45,20 +47,23 @@ export function HeaderSection({
     default: {
       minHeight: 'auto',
       height: 'var(--layout-header-mobile-height)',
-      transition: theme.transitions.create(['height', 'background-color'], {
+      transition: theme.transitions?.create?.(['height', 'background-color'], {
         easing: theme.transitions.easing.easeInOut,
         duration: theme.transitions.duration.shorter,
       }),
-      [theme.breakpoints.up('sm')]: {
+      [theme.breakpoints?.up?.('sm') || '@media (min-width:600px)']: {
         minHeight: 'auto',
       },
-      [theme.breakpoints.up(layoutQuery)]: {
+      [theme.breakpoints?.up?.(layoutQuery) || '@media (min-width:900px)']: {
         height: 'var(--layout-header-desktop-height)',
       },
     },
     offset: {
       ...bgBlur({
-        color: varAlpha(theme.vars.palette.background.defaultChannel, 0.8),
+        color: varAlpha(
+          theme.vars?.palette?.background?.defaultChannel || 'var(--palette-background-defaultChannel, 11 15 25)',
+          0.8
+        ),
       }),
     },
   };

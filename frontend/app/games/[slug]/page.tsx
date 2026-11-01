@@ -36,7 +36,7 @@ import { GameIntelHub } from 'src/components/games/game-intel-hub';
 
 export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
+const API_URL = process.env.INTERNAL_API_URL || (process.env.NEXT_PUBLIC_API_URL && !process.env.NEXT_PUBLIC_API_URL.includes('localhost') ? process.env.NEXT_PUBLIC_API_URL : 'http://127.0.0.1:3333/api/v1');
 
 async function getGame(slug: string) {
   try {

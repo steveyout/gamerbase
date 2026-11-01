@@ -1,3 +1,5 @@
+'use client';
+
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Button from '@mui/material/Button';
@@ -33,7 +35,7 @@ const StyledDivider = styled('span')(({ theme }) => ({
   marginLeft: theme.spacing(2.5),
   marginRight: theme.spacing(2.5),
   backgroundColor: 'currentColor',
-  color: theme.vars.palette.divider,
+  color: theme.vars?.palette?.divider || theme.palette?.divider || 'rgba(255, 255, 255, 0.12)',
   '&::before, &::after': {
     top: -5,
     width: 3,
