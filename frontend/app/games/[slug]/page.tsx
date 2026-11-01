@@ -41,13 +41,20 @@ const API_URL = process.env.INTERNAL_API_URL || (process.env.NEXT_PUBLIC_API_URL
 async function getGame(slug: string) {
   try {
     const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '');
-    const res = await fetch(`${API_URL}/games/${cleanSlug}`, {
+    const targetUrl = `${API_URL}/games/${cleanSlug}`;
+    console.log('[getGame] Target URL:', targetUrl);
+    const res = await fetch(targetUrl, {
       cache: 'no-store',
     });
-    if (!res.ok) return null;
+    console.log('[getGame] Status for ' + cleanSlug + ':', res.status);
+    if (!res.ok) {
+      const errText = await res.text();
+      console.log('[getGame] Error body for ' + cleanSlug + ':', errText);
+      return null;
+    }
     return await res.json();
   } catch (error) {
-    console.error(`Failed to fetch game for slug ${slug}:`, error);
+    console.error('[getGame] Exception fetching game for slug ' + slug + ':', error);
     return null;
   }
 }
