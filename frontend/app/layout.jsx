@@ -16,7 +16,7 @@ import { MotionLazy } from 'src/components/animate/motion-lazy';
 import { detectSettings } from 'src/components/settings/server';
 import { SettingsDrawer, defaultSettings, SettingsProvider } from 'src/components/settings';
 
-import { WebSiteJsonLd } from 'src/components/seo/schema-markup';
+import { WebSiteJsonLd, OrganizationJsonLd } from 'src/components/seo/schema-markup';
 
 import { AuthProvider } from 'src/auth/context/jwt';
 
@@ -72,10 +72,16 @@ export const metadata = {
       'Can I Run It compatibility engine, crowdsourced telemetry benchmarks, gamer discussions, and multi-tool calculators.',
     images: [
       {
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
+        alt: 'GamerBase - Gaming Intelligence Platform',
+      },
+      {
         url: '/assets/gamerbase-app-icon.jpg',
         width: 1200,
         height: 630,
-        alt: 'GamerBase - Gaming Intelligence Platform',
+        alt: 'GamerBase - Gaming Intelligence Platform Banner',
       },
     ],
   },
@@ -84,7 +90,7 @@ export const metadata = {
     title: 'GamerBase - Gaming Intelligence & Hardware Compatibility Platform',
     description:
       'Everything Your Rig Needs: System requirements, real-world benchmarks, and gamer discussions.',
-    images: ['/assets/gamerbase-app-icon.jpg'],
+    images: ['/icon-512.png'],
     creator: '@GamerBaseGG',
     site: '@GamerBaseGG',
   },
@@ -101,14 +107,18 @@ export const metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
-      { url: '/assets/gamerbase-favicon.jpg?v=2' },
-      { url: '/favicon.ico?v=2' },
+      { url: '/favicon.ico', sizes: '48x48 32x32 16x16', type: 'image/x-icon' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
+    shortcut: ['/favicon.ico'],
     apple: [
-      { url: '/assets/gamerbase-app-icon.jpg?v=2' },
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
+  manifest: '/site.webmanifest',
 };
 
 export default async function RootLayout({ children }) {
@@ -120,6 +130,14 @@ export default async function RootLayout({ children }) {
     <html lang={lang ?? 'en'} suppressHydrationWarning>
       <head>
         <WebSiteJsonLd />
+        <OrganizationJsonLd />
+        {/* Canonical Favicon and Web App Manifest links */}
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <meta name="apple-mobile-web-app-title" content="GamerBase" />
+        <meta name="application-name" content="GamerBase" />
         {/* Google Analytics (gtag.js) */}
         <Script
           strategy="afterInteractive"

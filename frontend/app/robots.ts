@@ -33,6 +33,15 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
       {
+        userAgent: 'Googlebot-Image',
+        allow: '/',
+        disallow: [
+          '/dashboard/',
+          '/api/',
+          '/auth/',
+        ],
+      },
+      {
         userAgent: 'Bingbot',
         allow: '/',
         disallow: [
@@ -42,6 +51,29 @@ export default function robots(): MetadataRoute.Robots {
           '/*?*sort=*',
           '/*?*filter=*',
           '/*?*page=*',
+        ],
+      },
+      // Explicit AI & Generative Engine Optimization (GEO) Bot Allow Rules:
+      // Enables ChatGPT Search, Perplexity, Claude, Google Gemini / AI Overviews & Apple Intelligence
+      // to index GamerBase brand entity, official logo, system requirements, and hardware telemetry.
+      {
+        userAgent: [
+          'GPTBot',
+          'ChatGPT-User',
+          'PerplexityBot',
+          'ClaudeBot',
+          'anthropic-ai',
+          'Google-Extended',
+          'Applebot',
+          'Applebot-Extended',
+          'CCBot',
+          'Bytespider',
+        ],
+        allow: '/',
+        disallow: [
+          '/dashboard/',
+          '/api/',
+          '/auth/',
         ],
       },
     ],
