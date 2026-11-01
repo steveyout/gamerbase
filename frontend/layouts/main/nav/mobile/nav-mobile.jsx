@@ -43,8 +43,9 @@ export function NavMobile({ data, open, onClose, slots, sx }) {
       }}
     >
       {slots?.topArea ?? (
-        <Box display="flex" sx={{ pt: 3, pb: 2, pl: 2.5 }}>
-          <Logo />
+        <Box display="flex" sx={{ pt: 3, pb: 2, pl: 2.5, alignItems: 'center' }}>
+          {/* Brand icon + Title proudly displayed in the sidebar */}
+          <Logo forceTitle />
         </Box>
       )}
 

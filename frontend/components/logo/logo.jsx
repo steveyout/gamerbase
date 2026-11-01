@@ -13,13 +13,26 @@ import { logoClasses } from './classes';
 // ----------------------------------------------------------------------
 
 export const Logo = forwardRef(
-  ({ width = 36, height = 36, isSingle = false, disableLink = false, className, href = '/', sx, ...other }, ref) => {
+  (
+    {
+      width = 36,
+      height = 36,
+      isSingle = false,
+      forceTitle = false,
+      disableLink = false,
+      className,
+      href = '/',
+      sx,
+      ...other
+    },
+    ref
+  ) => {
     const brandElement = (
       <Box
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: { xs: 0.75, sm: 1.25 },
+          gap: { xs: 1, sm: 1.25 },
           userSelect: 'none',
           whiteSpace: 'nowrap',
           flexShrink: 0,
@@ -27,9 +40,9 @@ export const Logo = forwardRef(
       >
         <Box
           sx={{
-            width: { xs: 30, sm: width },
-            height: { xs: 30, sm: height },
-            borderRadius: { xs: 1.2, sm: 1.5 },
+            width: { xs: 32, sm: width },
+            height: { xs: 32, sm: height },
+            borderRadius: { xs: 1.25, sm: 1.5 },
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -46,7 +59,7 @@ export const Logo = forwardRef(
             },
           }}
         >
-          <GamerBaseIconSolid sx={{ width: { xs: 20, sm: width * 0.72 }, height: { xs: 20, sm: height * 0.72 }, color: 'primary.main' }} />
+          <GamerBaseIconSolid sx={{ width: { xs: 22, sm: width * 0.72 }, height: { xs: 22, sm: height * 0.72 }, color: 'primary.main' }} />
         </Box>
 
         {!isSingle && (
@@ -54,10 +67,10 @@ export const Logo = forwardRef(
             component="span"
             sx={(theme) => ({
               fontWeight: 900,
-              fontSize: { xs: 16, sm: 20 },
+              fontSize: { xs: 18, sm: 20 },
               letterSpacing: -0.5,
               lineHeight: 1,
-              display: { xs: 'none', sm: 'inline-flex' }, // Icon-only on mobile navbar to prevent vertical overflow
+              display: forceTitle ? 'inline-flex' : { xs: 'none', md: 'inline-flex' },
               alignItems: 'center',
               userSelect: 'none',
               whiteSpace: 'nowrap',

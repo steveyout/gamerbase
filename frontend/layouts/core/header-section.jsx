@@ -69,7 +69,6 @@ export function HeaderSection({
       className={layoutClasses.header}
       sx={{
         zIndex: 'var(--layout-header-zIndex)',
-        overflow: 'hidden',
         ...sx,
       }}
       {...other}
@@ -82,20 +81,18 @@ export function HeaderSection({
         sx={{
           ...toolbarStyles.default,
           ...(!disableOffset && offsetTop && toolbarStyles.offset),
-          overflow: 'hidden',
           ...slotProps?.toolbar?.sx,
         }}
       >
         <Container
+          maxWidth={false}
           {...slotProps?.container}
           sx={{
             height: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'nowrap',
-            px: { xs: 1.5, sm: 2, md: 3 },
-            overflow: 'hidden',
+            px: { xs: 1.5, sm: 2, md: 3, lg: 4 },
             ...slotProps?.container?.sx,
           }}
         >

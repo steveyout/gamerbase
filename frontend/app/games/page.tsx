@@ -6,17 +6,20 @@ export const revalidate = 60; // ISR: 1 minute
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
 
-async function getGames() {
+async function getInitialGames() {
   try {
-    const res = await fetch(`${API_URL}/games?limit=250`, {
+    const res = await fetch(`${API_URL}/games?page=1&limit=24`, {
       next: { revalidate: 60 },
     });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.data || data;
+    if (!res.ok) return { data: [], meta: null };
+    const json = await res.json();
+    return {
+      data: json.data || (Array.isArray(json) ? json : []),
+      meta: json.meta || null,
+    };
   } catch (error) {
-    console.error('Failed to load games catalog:', error);
-    return [];
+    console.error('Failed to load initial games catalog:', error);
+    return { data: [], meta: null };
   }
 }
 
@@ -37,7 +40,7 @@ export const metadata = {
 };
 
 export default async function GamesCatalogPage() {
-  const games = await getGames();
+  const { data: games, meta } = await getInitialGames();
 
   return (
     <MainLayout>
@@ -48,7 +51,7 @@ export default async function GamesCatalogPage() {
         ]}
       />
 
-      <UnifiedGamesCatalog initialGames={games} />
+      <UnifiedGamesCatalog initialGames={games} initialMeta={meta} />
     </MainLayout>
   );
 }

@@ -174,21 +174,36 @@ export default class ProfileController {
    * GET /api/v1/platform-stats
    */
   public async platformStats({ response }: HttpContext) {
-    const stats = await redisService.remember('platform:stats:v2', 120, async () => {
-      const [gamesCount, benchmarksCount, discussionsCount, cracksCount, usersCount] = await Promise.all([
+    const stats = await redisService.remember('platform:stats:v3', 60, async () => {
+      const [
+        gamesCount,
+        benchmarksCount,
+        discussionsCount,
+        cracksCount,
+        crackedCount,
+        uncrackedCount,
+        drmFreeCount,
+        usersCount,
+      ] = await Promise.all([
         Game.query().count('* as total'),
         BenchmarkSubmission.query().count('* as total'),
         CommunityPost.query().count('* as total'),
         GameCrack.query().count('* as total'),
+        GameCrack.query().where('status', 'cracked').count('* as total'),
+        GameCrack.query().where('status', 'uncracked').count('* as total'),
+        GameCrack.query().where('status', 'drm_free').count('* as total'),
         User.query().count('* as total'),
       ])
 
       return {
-        totalGames: Number(gamesCount[0]?.$extras?.total || 24),
-        totalBenchmarks: Number(benchmarksCount[0]?.$extras?.total || 142),
-        totalDiscussions: Number(discussionsCount[0]?.$extras?.total || 68),
-        totalCracks: Number(cracksCount[0]?.$extras?.total || 18),
-        totalRigBuilders: Number(usersCount[0]?.$extras?.total || 120),
+        totalGames: Number(gamesCount[0]?.$extras?.total || 0),
+        totalBenchmarks: Number(benchmarksCount[0]?.$extras?.total || 0),
+        totalDiscussions: Number(discussionsCount[0]?.$extras?.total || 0),
+        totalCracks: Number(cracksCount[0]?.$extras?.total || 0),
+        crackedCount: Number(crackedCount[0]?.$extras?.total || 0),
+        uncrackedCount: Number(uncrackedCount[0]?.$extras?.total || 0),
+        drmFreeCount: Number(drmFreeCount[0]?.$extras?.total || 0),
+        totalRigBuilders: Number(usersCount[0]?.$extras?.total || 0),
       }
     })
 

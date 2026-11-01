@@ -89,13 +89,12 @@ export function HeaderBase({
               display: 'flex',
               alignItems: 'center',
               flexShrink: 0,
-              flexWrap: 'nowrap',
-              mr: { xs: 0.5, sm: 1.5, md: 2, lg: 3 },
+              mr: { xs: 1, md: 2, lg: 3 },
             }}
           >
             {slots?.leftAreaStart}
 
-            {/* -- Menu button -- */}
+            {/* -- Menu button (Mobile) -- */}
             {menuButton && (
               <MenuButton
                 data-slot="menu-button"
@@ -108,8 +107,14 @@ export function HeaderBase({
               />
             )}
 
-            {/* -- Logo (Shows compact icon-only on mobile; icon + title on tablet/desktop) -- */}
-            <Logo data-slot="logo" sx={{ flexShrink: 0 }} />
+            {/* -- Logo: on mobile (xs/sm), removed from top bar and placed inside sidebar drawer; on desktop (md+) displayed prominently -- */}
+            <Logo
+              data-slot="logo"
+              sx={{
+                flexShrink: 0,
+                display: { xs: 'none', [layoutQuery]: 'inline-flex' },
+              }}
+            />
 
             {/* -- Divider -- */}
             <StyledDivider data-slot="divider" />
@@ -126,8 +131,7 @@ export function HeaderBase({
               display: 'flex',
               alignItems: 'center',
               flexShrink: 0,
-              flexWrap: 'nowrap',
-              ml: { xs: 0.5, sm: 1, md: 1.5, lg: 2.5 },
+              ml: { xs: 1, md: 1.5, lg: 2.5 },
             }}
           >
             {slots?.rightAreaStart}
@@ -138,8 +142,7 @@ export function HeaderBase({
                 display: 'flex',
                 alignItems: 'center',
                 flexShrink: 0,
-                flexWrap: 'nowrap',
-                gap: { xs: 0.5, sm: 1, lg: 1.5 },
+                gap: { xs: 0.75, sm: 1.25, lg: 1.5 },
               }}
             >
               {/* -- Help link -- */}
@@ -152,7 +155,7 @@ export function HeaderBase({
                   sx={{
                     typography: 'subtitle2',
                     whiteSpace: 'nowrap',
-                    display: { xs: 'none', md: 'inline-flex' },
+                    display: { xs: 'none', lg: 'inline-flex' },
                   }}
                 >
                   Need help?
@@ -162,11 +165,9 @@ export function HeaderBase({
               {/* -- Searchbar -- */}
               {searchbar && <Searchbar data-slot="searchbar" data={data?.nav} />}
 
-              {/* -- Language popover (Hidden on xs to prevent vertical header wrapping; fully accessible in nav drawer) -- */}
+              {/* -- Language popover (Reverted to show on mobile & desktop) -- */}
               {localization && (
-                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}>
-                  <LanguagePopover data-slot="localization" data={data?.langs} />
-                </Box>
+                <LanguagePopover data-slot="localization" data={data?.langs} />
               )}
 
               {/* -- Notifications popover -- */}
@@ -176,16 +177,14 @@ export function HeaderBase({
 
               {/* -- Contacts popover -- */}
               {contacts && (
-                <Box sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0 }}>
+                <Box sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
                   <ContactsPopover data-slot="contacts" data={data?.contacts} />
                 </Box>
               )}
 
-              {/* -- Settings button (Hidden on xs to prevent navbar crowding; accessible in nav drawer) -- */}
+              {/* -- Settings button (Reverted to show on mobile & desktop) -- */}
               {settings && (
-                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}>
-                  <SettingsButton data-slot="settings" />
-                </Box>
+                <SettingsButton data-slot="settings" />
               )}
 
               {/* -- Dashboard shortcut & Account drawer when authenticated -- */}
@@ -218,10 +217,10 @@ export function HeaderBase({
                 <SignInButton
                   data-slot="sign-in"
                   sx={{
+                    whiteSpace: 'nowrap',
                     px: { xs: 1.25, sm: 1.75 },
                     py: { xs: 0.5, sm: 0.75 },
-                    fontSize: { xs: 12, sm: 13.5 },
-                    fontWeight: 800,
+                    fontSize: { xs: 12.5, sm: 13.5 },
                   }}
                 />
               )}
@@ -232,6 +231,7 @@ export function HeaderBase({
                   data-slot="sign-up"
                   sx={{
                     display: { xs: 'none', sm: 'inline-flex' },
+                    whiteSpace: 'nowrap',
                   }}
                 />
               )}
