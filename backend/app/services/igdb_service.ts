@@ -197,6 +197,26 @@ class IgdbService {
   /**
    * Synchronize an IGDB game record into GamerBase's local database (MySQL)
    */
+  /**
+   * Batch synchronize popular or recent games from IGDB into GamerBase's database
+   */
+  public async syncBatchGamesFromIgdb(limit = 20): Promise<{ count: number; games: Array<{ id: number; title: string; slug: string }> }> {
+    const popular = await this.getPopularGames(limit)
+    const synced: Array<{ id: number; title: string; slug: string }> = []
+
+    for (const g of popular) {
+      try {
+        const game = await this.syncGameToDatabase(g.id)
+        synced.push({ id: game.id, title: game.title, slug: game.slug })
+      } catch (err: any) {
+        console.warn(`[IGDB Batch] Failed to sync game #${g.id} (${g.name}): ${err.message}`)
+      }
+    }
+
+    await redisService.delPattern('games:*')
+    return { count: synced.length, games: synced }
+  }
+
   public async syncGameToDatabase(igdbId: number): Promise<Game> {
     const igdbGame = await this.getGameById(igdbId)
     if (!igdbGame) {

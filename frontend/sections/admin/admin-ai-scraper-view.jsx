@@ -39,7 +39,7 @@ import axiosInstance from 'src/utils/axios';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
-import { Iconify } from 'src/components/iconify';
+import { Iconify, GamerBaseIconSolid } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
@@ -180,6 +180,7 @@ export function AdminAiScraperView({ embedded = false }) {
   const [cronFeeds, setCronFeeds] = useState([]);
   const [loadingFeeds, setLoadingFeeds] = useState(true);
   const [runningFeedId, setRunningFeedId] = useState(null);
+  const [runningCorePipeline, setRunningCorePipeline] = useState(null);
   const [cronDialogOpen, setCronDialogOpen] = useState(false);
   const [editingFeedId, setEditingFeedId] = useState(null);
   const [editingJob, setEditingJob] = useState(null);
@@ -337,6 +338,29 @@ export function AdminAiScraperView({ embedded = false }) {
   };
 
   // Cron Feeds Handlers
+
+  const handleRunCorePipeline = async (pipeline) => {
+    setRunningCorePipeline(pipeline);
+    try {
+      const res = await axiosInstance.post('/api/v1/admin/ai-scraper/run-core-pipeline', { pipeline });
+      setToast({
+        open: true,
+        message: res.data?.message || `Successfully executed ${pipeline.toUpperCase()} pipeline!`,
+        severity: 'success',
+      });
+      fetchCronFeeds();
+      fetchHistory();
+    } catch (err) {
+      setToast({
+        open: true,
+        message: err?.response?.data?.error || err?.message || `Failed to run ${pipeline} pipeline`,
+        severity: 'error',
+      });
+    } finally {
+      setRunningCorePipeline(null);
+    }
+  };
+
   const handleToggleFeed = async (feedId) => {
     try {
       const res = await axiosInstance.patch(`/api/v1/admin/ai-scraper/cron-feeds/${feedId}/toggle`);
@@ -537,6 +561,206 @@ export function AdminAiScraperView({ embedded = false }) {
           New Scheduled Feed
         </Button>
       </Stack>
+
+      
+      {/* Core Autonomous Pipelines: IGDB & IsItCracked */}
+      <Card
+        sx={{
+          p: 3,
+          background: (t) =>
+            t.palette.mode === 'dark'
+              ? 'linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.95) 100%)'
+              : 'linear-gradient(135deg, rgba(240, 249, 255, 0.9) 0%, rgba(224, 242, 254, 0.95) 100%)',
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.25)}`,
+          boxShadow: (t) => `0 8px 32px 0 ${alpha(t.palette.primary.main, 0.12)}`,
+        }}
+      >
+        <Stack spacing={2.5}>
+          <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={1.5}>
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 1.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: alpha(theme.palette.primary.main, 0.15),
+                  color: 'primary.main',
+                }}
+              >
+                <GamerBaseIconSolid sx={{ fontSize: 28 }} />
+              </Box>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                  Core Autonomous Ingestion Pipelines
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Two foundational platform jobs: official IGDB PC games catalog sync & live IsItCracked.com DRM anti-tamper tracking.
+                </Typography>
+              </Box>
+            </Stack>
+            <Chip
+              icon={<Iconify icon="solar:bolt-circle-bold" />}
+              label="AUTONOMOUS HEARTBEAT ACTIVE"
+              color="success"
+              size="small"
+              sx={{ fontWeight: 800 }}
+            />
+          </Stack>
+
+          <Grid container spacing={2}>
+            {/* Pipeline 1: IGDB PC Games Catalog Ingestion */}
+            <Grid item xs={12} md={6}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2.5,
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  bgcolor: alpha(theme.palette.background.paper, 0.7),
+                  borderColor: alpha(theme.palette.primary.main, 0.3),
+                }}
+              >
+                <Box>
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          bgcolor: alpha(theme.palette.primary.main, 0.12),
+                          color: 'primary.main',
+                        }}
+                      >
+                        <GamerBaseIconSolid sx={{ fontSize: 24 }} />
+                      </Box>
+                      <Box>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                          IGDB PC Games Catalog Ingestion
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          Official IGDB v4 API via Twitch OAuth
+                        </Typography>
+                      </Box>
+                    </Stack>
+                    <Chip size="small" color="primary" label="GAME CATALOG" sx={{ fontWeight: 800, fontSize: '0.68rem' }} />
+                  </Stack>
+
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.84rem', mb: 2 }}>
+                    Fetches popular and upcoming PC titles with official covers, developers, publishers, genres, release dates, and automatically synthesizes minimum, recommended & ultra PC specs tiers into the database.
+                  </Typography>
+
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+                    <Chip size="small" variant="outlined" label="Target: games & specs" sx={{ fontSize: '0.72rem' }} />
+                    <Chip size="small" variant="outlined" color="success" label="Upsert: Safe Non-destructive" sx={{ fontSize: '0.72rem' }} />
+                    <Chip size="small" variant="outlined" label="Schedule: Daily / On-Demand" sx={{ fontSize: '0.72rem' }} />
+                  </Stack>
+                </Box>
+
+                <Button
+                  fullWidth
+                  variant="contained"
+                  color="primary"
+                  onClick={() => handleRunCorePipeline('igdb')}
+                  disabled={Boolean(runningCorePipeline)}
+                  startIcon={
+                    runningCorePipeline === 'igdb' ? (
+                      <CircularProgress size={18} color="inherit" />
+                    ) : (
+                      <Iconify icon="solar:play-circle-bold" />
+                    )
+                  }
+                  sx={{ fontWeight: 800, py: 1 }}
+                >
+                  {runningCorePipeline === 'igdb' ? 'Ingesting IGDB Catalog...' : 'Run IGDB Games Ingestion Now'}
+                </Button>
+              </Card>
+            </Grid>
+
+            {/* Pipeline 2: IsItCracked.com Live Telemetry */}
+            <Grid item xs={12} md={6}>
+              <Card
+                variant="outlined"
+                sx={{
+                  p: 2.5,
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  bgcolor: alpha(theme.palette.background.paper, 0.7),
+                  borderColor: alpha(theme.palette.error.main, 0.3),
+                }}
+              >
+                <Box>
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          bgcolor: alpha(theme.palette.error.main, 0.12),
+                          color: 'error.main',
+                        }}
+                      >
+                        <Iconify icon="solar:shield-keyhole-bold" width={24} />
+                      </Box>
+                      <Box>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                          IsItCracked Live DRM & Crack Tracker
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          Direct Live Telemetry (isitcracked.com)
+                        </Typography>
+                      </Box>
+                    </Stack>
+                    <Chip size="small" color="error" label="CRACK STATUS" sx={{ fontWeight: 800, fontSize: '0.68rem' }} />
+                  </Stack>
+
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.84rem', mb: 2 }}>
+                    Pulls 50+ real-time releases directly from IsItCracked telemetry. Updates status (cracked, uncracked, drm_free), anti-tamper (Denuvo, Steam, EA App), scene groups (FLT, RUNE), and automatically matches or persists game records.
+                  </Typography>
+
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+                    <Chip size="small" variant="outlined" label="Target: game_cracks & games" sx={{ fontSize: '0.72rem' }} />
+                    <Chip size="small" variant="outlined" color="success" label="Upsert: Safe Non-destructive" sx={{ fontSize: '0.72rem' }} />
+                    <Chip size="small" variant="outlined" label="Schedule: 6 Hours / On-Demand" sx={{ fontSize: '0.72rem' }} />
+                  </Stack>
+                </Box>
+
+                <Button
+                  fullWidth
+                  variant="contained"
+                  color="error"
+                  onClick={() => handleRunCorePipeline('isitcracked')}
+                  disabled={Boolean(runningCorePipeline)}
+                  startIcon={
+                    runningCorePipeline === 'isitcracked' ? (
+                      <CircularProgress size={18} color="inherit" />
+                    ) : (
+                      <Iconify icon="solar:play-circle-bold" />
+                    )
+                  }
+                  sx={{ fontWeight: 800, py: 1 }}
+                >
+                  {runningCorePipeline === 'isitcracked' ? 'Syncing Crack Statuses...' : 'Run Crack Watcher Ingestion Now'}
+                </Button>
+              </Card>
+            </Grid>
+          </Grid>
+        </Stack>
+      </Card>
 
       {/* Quick Presets Bar */}
       <Card sx={{ p: 2, bgcolor: alpha(theme.palette.info.main, 0.06), border: `1px solid ${alpha(theme.palette.info.main, 0.25)}` }}>

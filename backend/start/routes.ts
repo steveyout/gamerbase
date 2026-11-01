@@ -288,6 +288,7 @@ router
         router.get('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'listCronFeeds']).as('admin.ai_scraper.cron_feeds.list')
         router.post('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'createOrUpdateCronFeed']).as('admin.ai_scraper.cron_feeds.create').use(middleware.role(['admin', 'moderator']))
         router.put('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'updateCronFeed']).as('admin.ai_scraper.cron_feeds.update').use(middleware.role(['admin', 'moderator']))
+        router.post('ai-scraper/run-core-pipeline', [AdsAndAiScraperController, 'runCorePipeline']).as('admin.ai_scraper.run_core_pipeline').use(middleware.role(['admin', 'moderator']))
         router.post('ai-scraper/cron-feeds/:id/run', [AdsAndAiScraperController, 'runCronFeedNow']).as('admin.ai_scraper.cron_feeds.run').use(middleware.role(['admin', 'moderator']))
         router.patch('ai-scraper/cron-feeds/:id/toggle', [AdsAndAiScraperController, 'toggleCronFeed']).as('admin.ai_scraper.cron_feeds.toggle').use(middleware.role(['admin', 'moderator']))
         router.delete('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'deleteCronFeed']).as('admin.ai_scraper.cron_feeds.delete').use(middleware.role(['admin']))

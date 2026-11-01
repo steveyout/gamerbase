@@ -4,8 +4,10 @@ import { forwardRef } from 'react';
 import Box from '@mui/material/Box';
 import NoSsr from '@mui/material/NoSsr';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 import { RouterLink } from 'src/routes/components';
 import { varAlpha, stylesMode } from 'src/theme/styles';
+import GamerBaseIconSolid from '../iconify/gamerbase-icon-solid';
 import { logoClasses } from './classes';
 
 // ----------------------------------------------------------------------
@@ -24,14 +26,16 @@ export const Logo = forwardRef(
         }}
       >
         <Box
-          component="img"
-          src="/assets/gamerbase-app-icon.jpg"
-          alt="GamerBase Logo"
           sx={{
             width,
             height,
             borderRadius: 1.5,
-            objectFit: 'cover',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: (theme) =>
+              `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.22)} 0%, ${alpha(theme.palette.primary.dark, 0.4)} 100%)`,
+            color: 'primary.main',
             flexShrink: 0,
             border: (theme) => `1.5px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.4)}`,
             boxShadow: (theme) => `0 0 14px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)}`,
@@ -41,7 +45,9 @@ export const Logo = forwardRef(
               boxShadow: (theme) => `0 0 20px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.6)}`,
             },
           }}
-        />
+        >
+          <GamerBaseIconSolid sx={{ width: width * 0.72, height: height * 0.72, color: 'primary.main' }} />
+        </Box>
 
         {!isSingle && (
           <Typography
