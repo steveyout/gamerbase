@@ -84,7 +84,15 @@ export function HeaderBase({
         ...slots,
         leftAreaStart: slots?.leftAreaStart,
         leftArea: (
-          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, mr: { xs: 1, md: 2, lg: 3 } }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              flexShrink: 0,
+              flexWrap: 'nowrap',
+              mr: { xs: 0.5, sm: 1.5, md: 2, lg: 3 },
+            }}
+          >
             {slots?.leftAreaStart}
 
             {/* -- Menu button -- */}
@@ -93,14 +101,14 @@ export function HeaderBase({
                 data-slot="menu-button"
                 onClick={onOpenNav}
                 sx={{
-                  mr: 1,
-                  ml: -1,
+                  mr: { xs: 0.5, sm: 1 },
+                  ml: { xs: -0.5, sm: -1 },
                   [theme.breakpoints.up(layoutQuery)]: { display: 'none' },
                 }}
               />
             )}
 
-            {/* -- Logo -- */}
+            {/* -- Logo (Shows compact icon-only on mobile; icon + title on tablet/desktop) -- */}
             <Logo data-slot="logo" sx={{ flexShrink: 0 }} />
 
             {/* -- Divider -- */}
@@ -113,7 +121,15 @@ export function HeaderBase({
           </Box>
         ),
         rightArea: (
-          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, ml: { xs: 1, md: 1.5, lg: 2.5 } }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              flexShrink: 0,
+              flexWrap: 'nowrap',
+              ml: { xs: 0.5, sm: 1, md: 1.5, lg: 2.5 },
+            }}
+          >
             {slots?.rightAreaStart}
 
             <Box
@@ -122,7 +138,8 @@ export function HeaderBase({
                 display: 'flex',
                 alignItems: 'center',
                 flexShrink: 0,
-                gap: { xs: 1, sm: 1.25, lg: 1.5 },
+                flexWrap: 'nowrap',
+                gap: { xs: 0.5, sm: 1, lg: 1.5 },
               }}
             >
               {/* -- Help link -- */}
@@ -132,7 +149,11 @@ export function HeaderBase({
                   href={paths.faqs}
                   component={RouterLink}
                   color="inherit"
-                  sx={{ typography: 'subtitle2', whiteSpace: 'nowrap' }}
+                  sx={{
+                    typography: 'subtitle2',
+                    whiteSpace: 'nowrap',
+                    display: { xs: 'none', md: 'inline-flex' },
+                  }}
                 >
                   Need help?
                 </Link>
@@ -141,8 +162,12 @@ export function HeaderBase({
               {/* -- Searchbar -- */}
               {searchbar && <Searchbar data-slot="searchbar" data={data?.nav} />}
 
-              {/* -- Language popover -- */}
-              {localization && <LanguagePopover data-slot="localization" data={data?.langs} />}
+              {/* -- Language popover (Hidden on xs to prevent vertical header wrapping; fully accessible in nav drawer) -- */}
+              {localization && (
+                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}>
+                  <LanguagePopover data-slot="localization" data={data?.langs} />
+                </Box>
+              )}
 
               {/* -- Notifications popover -- */}
               {notifications && (
@@ -150,10 +175,18 @@ export function HeaderBase({
               )}
 
               {/* -- Contacts popover -- */}
-              {contacts && <ContactsPopover data-slot="contacts" data={data?.contacts} />}
+              {contacts && (
+                <Box sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0 }}>
+                  <ContactsPopover data-slot="contacts" data={data?.contacts} />
+                </Box>
+              )}
 
-              {/* -- Settings button -- */}
-              {settings && <SettingsButton data-slot="settings" />}
+              {/* -- Settings button (Hidden on xs to prevent navbar crowding; accessible in nav drawer) -- */}
+              {settings && (
+                <Box sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}>
+                  <SettingsButton data-slot="settings" />
+                </Box>
+              )}
 
               {/* -- Dashboard shortcut & Account drawer when authenticated -- */}
               {account && (
@@ -181,7 +214,17 @@ export function HeaderBase({
               )}
 
               {/* -- Sign in button -- */}
-              {signIn && !account && <SignInButton data-slot="sign-in" />}
+              {signIn && !account && (
+                <SignInButton
+                  data-slot="sign-in"
+                  sx={{
+                    px: { xs: 1.25, sm: 1.75 },
+                    py: { xs: 0.5, sm: 0.75 },
+                    fontSize: { xs: 12, sm: 13.5 },
+                    fontWeight: 800,
+                  }}
+                />
+              )}
 
               {/* -- Sign up button -- */}
               {signUp && !account && (

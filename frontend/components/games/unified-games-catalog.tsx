@@ -75,6 +75,7 @@ export function UnifiedGamesCatalog({
   const urlView = (searchParams.get('view') as any) || initialView
 
   const [games, setGames] = useState<any[]>(initialGames)
+  const [totalCatalogCount, setTotalCatalogCount] = useState<number>(initialGames.length)
   const [loading, setLoading] = useState(initialGames.length === 0)
   const [statusFilter, setStatusFilter] = useState<CatalogStatusFilter>(urlStatus)
   const [viewMode, setViewMode] = useState<'grid' | 'table'>(urlView)
@@ -105,9 +106,20 @@ export function UnifiedGamesCatalog({
   const fetchGames = async () => {
     try {
       setLoading(true)
-      const res = await api.get('/games?limit=50')
-      const data = res.data.data || res.data || []
-      setGames(data)
+      const [res, statsRes] = await Promise.allSettled([
+        api.get('/games?limit=250'),
+        api.get('/platform-stats'),
+      ])
+      if (res.status === 'fulfilled') {
+        const data = res.value.data?.data || res.value.data || []
+        setGames(data)
+        if (res.value.data?.meta?.total) {
+          setTotalCatalogCount(res.value.data.meta.total)
+        }
+      }
+      if (statsRes.status === 'fulfilled' && statsRes.value.data?.totalGames) {
+        setTotalCatalogCount((prev) => Math.max(prev, statsRes.value.data.totalGames))
+      }
     } catch (err) {
       console.error('Failed to load games catalog:', err)
     } finally {
@@ -118,6 +130,16 @@ export function UnifiedGamesCatalog({
   useEffect(() => {
     if (initialGames.length === 0) {
       fetchGames()
+    } else {
+      // Synchronize exact total games count from live platform stats
+      api
+        .get('/platform-stats')
+        .then((res) => {
+          if (res.data?.totalGames) {
+            setTotalCatalogCount((prev) => Math.max(prev, res.data.totalGames))
+          }
+        })
+        .catch(() => {})
     }
   }, [initialGames.length])
 
@@ -180,7 +202,7 @@ export function UnifiedGamesCatalog({
 
   // Metrics calculations
   const metrics = useMemo(() => {
-    const total = games.length
+    const total = Math.max(games.length, totalCatalogCount)
     const cracked = games.filter((g) => g.crack?.status === 'cracked').length
     const uncracked = games.filter((g) => g.crack?.status === 'uncracked').length
     const drmFree = games.filter((g) => g.crack?.status === 'drm_free').length
@@ -188,7 +210,7 @@ export function UnifiedGamesCatalog({
     const stutterFree = games.filter((g) => g.intel?.shaderRadar?.status === 'Pre-cached (Smooth)').length
     const vramSafe = games.filter((g) => g.intel?.vramIndex?.safety8gb === 'Safe').length
     return { total, cracked, uncracked, drmFree, deckVerified, stutterFree, vramSafe }
-  }, [games])
+  }, [games, totalCatalogCount])
 
   // Filtered & sorted games
   const filteredGames = useMemo(() => {
@@ -224,48 +246,58 @@ export function UnifiedGamesCatalog({
       })
       .sort((a, b) => {
         if (sortBy === 'rating') {
-          return Number(b.userRating || b.metacriticScore || 0) - Number(a.userRating || a.metacriticScore || 0)
-        }
-        if (sortBy === 'title') {
-          return a.title.localeCompare(b.title)
+          return (Number(b.userRating) || 0) - (Number(a.userRating) || 0)
         }
         if (sortBy === 'releaseDate') {
-          return new Date(b.releaseDate || 0).getTime() - new Date(a.releaseDate || 0).getTime()
+          const dateA = a.releaseDate ? new Date(a.releaseDate).getTime() : 0
+          const dateB = b.releaseDate ? new Date(b.releaseDate).getTime() : 0
+          return dateB - dateA
+        }
+        if (sortBy === 'title') {
+          return (a.title || '').localeCompare(b.title || '')
         }
         return 0
       })
   }, [games, statusFilter, genreFilter, searchQuery, sortBy])
 
-  const visibleGames = useMemo(() => filteredGames.slice(0, visibleCount), [filteredGames, visibleCount])
+  // Infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && visibleCount < filteredGames.length) {
+          setVisibleCount((prev) => Math.min(prev + 12, filteredGames.length))
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    )
 
+    const currentRef = loadMoreRef.current
+    if (currentRef) {
+      observer.observe(currentRef)
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef)
+      }
+    }
+  }, [visibleCount, filteredGames.length])
+
+  // Reset pagination when filters change
   useEffect(() => {
     setVisibleCount(12)
   }, [statusFilter, genreFilter, searchQuery, sortBy])
 
-  useEffect(() => {
-    const node = loadMoreRef.current
-    if (!node || visibleCount >= filteredGames.length) return undefined
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => Math.min(filteredGames.length, prev + 12))
-        }
-      },
-      { rootMargin: '240px' }
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [visibleCount, filteredGames.length])
-
-  // Handle crack submission
+  // Submit crack report handler
   const handleSubmitCrack = async () => {
     if (!crackForm.gameTitle.trim()) {
-      setSubmitError('Please select or enter a game title')
+      setSubmitError('Game title is required')
       return
     }
 
     setSubmitting(true)
     setSubmitError('')
+
     try {
       await api.post('/user/crack-submissions', {
         gameTitle: crackForm.gameTitle.trim(),
@@ -276,7 +308,7 @@ export function UnifiedGamesCatalog({
         proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       })
-      setLiveNotice(`Thank you! Crack status update for "${crackForm.gameTitle}" submitted for community consensus.`)
+
       setSubmitModalOpen(false)
       setCrackForm({
         gameTitle: '',
@@ -287,131 +319,113 @@ export function UnifiedGamesCatalog({
         proofUrl: '',
         notes: '',
       })
-      setTimeout(() => setLiveNotice(''), 5000)
+      setLiveNotice('🎉 Crack status submission received! Community peer-review pending.')
+      setTimeout(() => setLiveNotice(''), 6000)
     } catch (err: any) {
       setSubmitError(
         err.response?.data?.errors?.[0]?.message ||
-          err.response?.data?.error ||
           err.response?.data?.message ||
-          'Failed to submit status update.'
+          err.message ||
+          'Failed to submit crack report'
       )
     } finally {
       setSubmitting(false)
     }
   }
 
-  const getDrmBadge = (crack: any) => {
-    if (!crack) {
-      return (
-        <Chip
-          label="DRM Pending"
-          size="small"
-          sx={{
-            fontWeight: 800,
-            fontSize: 10.5,
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            color: 'text.secondary',
-          }}
-        />
-      )
-    }
-
-    if (crack.status === 'cracked') {
-      return (
-        <Chip
-          icon={<LockOpenIcon sx={{ fontSize: '13px !important' }} />}
-          label={`Cracked ${crack.sceneGroup ? `• ${crack.sceneGroup}` : ''}`}
-          size="small"
-          color="success"
-          sx={{
-            fontWeight: 850,
-            fontSize: 10.5,
-            boxShadow: '0 0 10px rgba(16, 185, 129, 0.35)',
-            border: '1px solid rgba(16, 185, 129, 0.6)',
-          }}
-        />
-      )
-    }
-
-    if (crack.status === 'drm_free') {
-      return (
-        <Chip
-          icon={<CheckCircleIcon sx={{ fontSize: '13px !important' }} />}
-          label="DRM-Free Build"
-          size="small"
-          color="info"
-          sx={{
-            fontWeight: 850,
-            fontSize: 10.5,
-            boxShadow: '0 0 10px rgba(59, 130, 246, 0.35)',
-            border: '1px solid rgba(59, 130, 246, 0.6)',
-          }}
-        />
-      )
-    }
-
-    return (
-      <Chip
-        icon={<LockIcon sx={{ fontSize: '13px !important' }} />}
-        label="Denuvo Protected"
-        size="small"
-        color="error"
-        sx={{
-          fontWeight: 850,
-          fontSize: 10.5,
-          boxShadow: '0 0 10px rgba(239, 68, 68, 0.35)',
-          border: '1px solid rgba(239, 68, 68, 0.6)',
-        }}
-      />
-    )
-  }
+  const genres = useMemo(() => {
+    const set = new Set<string>()
+    games.forEach((g) => {
+      if (g.genre) {
+        g.genre.split(/[\/,]/).forEach((part: string) => {
+          const trimmed = part.trim()
+          if (trimmed.length > 0) set.add(trimmed)
+        })
+      }
+    })
+    return ['All', ...Array.from(set).sort()]
+  }, [games])
 
   return (
-    <>
-      {/* Header Hero Section */}
-      <Box sx={{ bgcolor: 'background.neutral', py: { xs: 4, md: 5.5 } }}>
-        <Container maxWidth="lg">
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', md: 'center' }}
-            spacing={2.5}
-            sx={{ mb: 3 }}
-          >
-            <Box>
-              <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 1, letterSpacing: -0.5 }}>
-                PC Game Catalog & DRM Watch
+    <Box sx={{ width: '100%', pb: 8 }}>
+      {/* 1. Header Banner & Instant Hardware Probe */}
+      <Box
+        sx={{
+          bgcolor: 'background.neutral',
+          pt: { xs: 4, md: 6 },
+          pb: { xs: 4, md: 5 },
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          background: 'radial-gradient(ellipse at top, rgba(0, 240, 255, 0.12) 0%, rgba(59, 130, 246, 0.05) 50%, rgba(0,0,0,0) 80%)',
+        }}
+      >
+        <Container maxWidth="xl">
+          <Stack spacing={2} sx={{ mb: 4, textAlign: 'center' }}>
+            <Stack direction="row" spacing={1} justifyContent="center" alignItems="center">
+              <SportsEsportsIcon color="primary" />
+              <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: 'primary.main' }}>
+                Game Database & DRM Protection Radar
               </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 720 }}>
-                Official developer specs, real-time hardware compatibility clearance, shader stutter indexes, VRAM 8GB safety margins, and crowdsourced anti-tamper crack tracking.
-              </Typography>
-            </Box>
+            </Stack>
 
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<AddIcon />}
-              onClick={() => {
-                if (!authenticated) {
-                  setLiveNotice('Please sign in to report DRM crack status updates.')
-                  setTimeout(() => setLiveNotice(''), 4500)
-                  return
-                }
-                setSubmitModalOpen(true)
-              }}
-              sx={{ fontWeight: 800, px: 2.5, py: 1.25, whiteSpace: 'nowrap' }}
-            >
-              Submit Crack Status
-            </Button>
+            <Typography variant="h3" component="h1" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
+              PC Game Catalog & Anti-Tamper Tracker
+            </Typography>
+
+            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 780, mx: 'auto' }}>
+              Check system requirements, verify Denuvo crack status, monitor PSO shader compilation stutters, and check Steam Deck & 8GB VRAM safety.
+            </Typography>
+
+            {/* Quick action buttons */}
+            <Stack direction="row" spacing={2} justifyContent="center" sx={{ pt: 1 }} flexWrap="wrap">
+              <Button
+                variant="contained"
+                startIcon={<SpeedIcon />}
+                component={Link}
+                href="/can-i-run-it"
+                sx={{ fontWeight: 800 }}
+              >
+                Scan Hardware Clearance
+              </Button>
+
+              <Button
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => {
+                  if (!authenticated) {
+                    window.location.href = '/auth/sign-in'
+                    return
+                  }
+                  setSubmitModalOpen(true)
+                }}
+                sx={{ fontWeight: 800 }}
+              >
+                Submit Crack Status (+50 Rep)
+              </Button>
+            </Stack>
           </Stack>
 
-          {/* Active Hardware Probe Bar */}
+          {/* Instant Hardware Probe Bar */}
           <HardwareProbeBar />
 
-          {/* Live Telemetry Metric Badges */}
-          <Grid container spacing={2} sx={{ mt: 1 }}>
+          {/* Live Notification Alert */}
+          {liveNotice && (
+            <Alert
+              severity="info"
+              sx={{
+                mt: 3,
+                bgcolor: 'rgba(0, 240, 255, 0.15)',
+                border: '1px solid #00F0FF',
+                color: 'text.primary',
+                fontWeight: 700,
+              }}
+            >
+              {liveNotice}
+            </Alert>
+          )}
+
+          {/* 2. Platform Telemetry Metrics Cards */}
+          <Grid container spacing={2} sx={{ mt: 3 }}>
             <Grid item xs={6} sm={3}>
               <Paper
                 variant="outlined"
@@ -500,394 +514,343 @@ export function UnifiedGamesCatalog({
           <Stack
             direction="row"
             spacing={1.5}
+            justifyContent="center"
             flexWrap="wrap"
-            alignItems="center"
-            sx={{
-              mt: 2,
-              p: 1.5,
-              borderRadius: 2,
-              bgcolor: 'background.paper',
-              border: '1px solid',
-              borderColor: 'divider',
-              gap: 1,
-            }}
+            sx={{ mt: 2.5 }}
           >
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              ⚡ Intelligence Signals:
-            </Typography>
             <Chip
-              icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
+              icon={<MemoryIcon />}
               label={`Steam Deck Verified: ${metrics.deckVerified}`}
-              size="small"
               variant="outlined"
-              color={statusFilter === 'deck_verified' ? 'primary' : 'default'}
-              clickable
+              size="small"
               onClick={() => setStatusFilter(statusFilter === 'deck_verified' ? 'all' : 'deck_verified')}
-              sx={{ fontWeight: 800, fontSize: 11.5 }}
+              color={statusFilter === 'deck_verified' ? 'primary' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
             />
             <Chip
-              icon={<BoltIcon sx={{ fontSize: '14px !important' }} />}
+              icon={<BoltIcon />}
               label={`Shader Pre-Cached: ${metrics.stutterFree}`}
-              size="small"
               variant="outlined"
-              color={statusFilter === 'stutter_free' ? 'primary' : 'default'}
-              clickable
+              size="small"
               onClick={() => setStatusFilter(statusFilter === 'stutter_free' ? 'all' : 'stutter_free')}
-              sx={{ fontWeight: 800, fontSize: 11.5 }}
+              color={statusFilter === 'stutter_free' ? 'primary' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
             />
             <Chip
-              icon={<MemoryIcon sx={{ fontSize: '14px !important' }} />}
+              icon={<CheckCircleIcon />}
               label={`8GB VRAM Safe: ${metrics.vramSafe}`}
-              size="small"
               variant="outlined"
-              color={statusFilter === 'vram_safe' ? 'primary' : 'default'}
-              clickable
+              size="small"
               onClick={() => setStatusFilter(statusFilter === 'vram_safe' ? 'all' : 'vram_safe')}
-              sx={{ fontWeight: 800, fontSize: 11.5 }}
+              color={statusFilter === 'vram_safe' ? 'primary' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
             />
           </Stack>
         </Container>
       </Box>
 
-      {/* Main Catalog & Ledger Section */}
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        {liveNotice && (
-          <Alert severity="info" sx={{ mb: 3, fontWeight: 700 }}>
-            {liveNotice}
-          </Alert>
-        )}
-
-        {/* Filter Controls Row */}
+      {/* 3. Controls & Filter Bar */}
+      <Container maxWidth="xl" sx={{ mt: 4 }}>
         <Paper
           variant="outlined"
           sx={{
-            p: 2,
-            mb: 3.5,
-            borderRadius: 2,
+            p: 2.5,
+            borderRadius: 2.5,
             bgcolor: 'background.paper',
             borderColor: 'divider',
           }}
         >
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-            justifyContent="space-between"
-            alignItems={{ xs: 'stretch', md: 'center' }}
-          >
-            {/* DRM & Intelligence Status Filter Pills */}
-            <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ gap: 0.5 }}>
-              {[
-                { id: 'all', label: 'All Titles' },
-                { id: 'cracked', label: '🟢 Cracked' },
-                { id: 'uncracked', label: '🔴 Denuvo Active' },
-                { id: 'drm_free', label: '🔵 DRM-Free' },
-                { id: 'deck_verified', label: '🎮 Steam Deck Verified' },
-                { id: 'stutter_free', label: '⚡ Shader Pre-Cached' },
-                { id: 'vram_safe', label: '🛡️ 8GB VRAM Safe' },
-              ].map((pill) => (
-                <Chip
-                  key={pill.id}
-                  label={pill.label}
-                  clickable
-                  color={statusFilter === pill.id ? 'primary' : 'default'}
-                  variant={statusFilter === pill.id ? 'filled' : 'outlined'}
-                  onClick={() => setStatusFilter(pill.id as any)}
-                  sx={{
-                    fontWeight: 800,
-                    fontSize: 12,
-                    px: 0.5,
-                  }}
-                />
-              ))}
-            </Stack>
-
-            {/* View Mode & Secondary Filters */}
-            <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
-              {/* Search Field */}
+          <Grid container spacing={2} alignItems="center">
+            {/* Search Input */}
+            <Grid item xs={12} md={4}>
               <TextField
+                fullWidth
                 size="small"
-                placeholder="Search games, DRM, engine, group..."
+                placeholder="Search games, DRM protection, or release groups..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                sx={{ minWidth: { xs: '100%', sm: 220 } }}
               />
+            </Grid>
 
-              {/* Sort By Select */}
+            {/* Status Filter */}
+            <Grid item xs={12} sm={6} md={3}>
               <TextField
                 select
+                fullWidth
                 size="small"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                sx={{ minWidth: 140 }}
+                label="Status & Anti-Cheat"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as CatalogStatusFilter)}
               >
-                <MenuItem value="rating">Highest Rated</MenuItem>
-                <MenuItem value="releaseDate">Newest Releases</MenuItem>
-                <MenuItem value="title">Alphabetical (A-Z)</MenuItem>
+                <MenuItem value="all">All Releases & Catalogs</MenuItem>
+                <MenuItem value="cracked">🟢 Cracked Only</MenuItem>
+                <MenuItem value="uncracked">🔴 Denuvo / Uncracked Only</MenuItem>
+                <MenuItem value="drm_free">🔵 DRM-Free Releases</MenuItem>
+                <MenuItem value="deck_verified">🎮 Steam Deck Verified</MenuItem>
+                <MenuItem value="stutter_free">⚡ Pre-Cached Shaders Only</MenuItem>
+                <MenuItem value="vram_safe">🛡️ 8GB VRAM Safe</MenuItem>
               </TextField>
+            </Grid>
 
-              {/* Genre Filter */}
+            {/* Genre Filter */}
+            <Grid item xs={6} sm={3} md={2}>
               <TextField
                 select
+                fullWidth
                 size="small"
+                label="Genre"
                 value={genreFilter}
                 onChange={(e) => setGenreFilter(e.target.value)}
-                sx={{ minWidth: 130 }}
               >
-                {['All', 'Action', 'RPG', 'Shooter', 'Open World', 'Adventure', 'Strategy', 'Horror', 'Cyberpunk'].map(
-                  (genre) => (
-                    <MenuItem key={genre} value={genre}>
-                      {genre}
-                    </MenuItem>
-                  )
-                )}
+                {genres.map((g) => (
+                  <MenuItem key={g} value={g}>
+                    {g}
+                  </MenuItem>
+                ))}
               </TextField>
+            </Grid>
 
-              {/* View Mode Switcher */}
-              <ButtonGroup size="small" variant="outlined" sx={{ bgcolor: 'background.paper' }}>
+            {/* Sort Order */}
+            <Grid item xs={6} sm={3} md={2}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Sort By"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <MenuItem value="rating">Top Rated</MenuItem>
+                <MenuItem value="releaseDate">Release Date</MenuItem>
+                <MenuItem value="title">Title (A-Z)</MenuItem>
+              </TextField>
+            </Grid>
+
+            {/* View Mode Toggle */}
+            <Grid item xs={12} sm={12} md={1} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <ButtonGroup size="small" variant="outlined">
                 <Button
                   variant={viewMode === 'grid' ? 'contained' : 'outlined'}
                   onClick={() => setViewMode('grid')}
-                  aria-label="Grid view"
                 >
                   <ViewModuleIcon fontSize="small" />
                 </Button>
                 <Button
                   variant={viewMode === 'table' ? 'contained' : 'outlined'}
                   onClick={() => setViewMode('table')}
-                  aria-label="Table view"
                 >
                   <ViewListIcon fontSize="small" />
                 </Button>
               </ButtonGroup>
-            </Stack>
-          </Stack>
+            </Grid>
+          </Grid>
         </Paper>
 
-        {/* Catalog Body */}
+        {/* Results Count */}
+        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
+          Showing <strong>{filteredGames.slice(0, visibleCount).length}</strong> of{' '}
+          <strong>{filteredGames.length}</strong> filtered games (Platform Total: <strong>{metrics.total}</strong>)
+        </Typography>
+
+        {/* 4. Games Display: Grid vs Table */}
         {loading ? (
-          <Box sx={{ py: 12, textAlign: 'center' }}>
-            <CircularProgress color="primary" />
-            <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', fontWeight: 600 }}>
-              Querying game database and real-time DRM protection consensus...
-            </Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+            <CircularProgress />
           </Box>
         ) : filteredGames.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 2 }}>
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 6,
+              textAlign: 'center',
+              borderRadius: 3,
+              borderColor: 'divider',
+            }}
+          >
             <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
-              No Games Match Your Filters
+              No games found matching your filters
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-              Try adjusting your DRM status filter, genre selection, or search query.
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+              Try searching for a different game, clearing your DRM filter, or search via IGDB live sync.
             </Typography>
             <Button
               variant="outlined"
-              size="small"
               onClick={() => {
                 setStatusFilter('all')
                 setGenreFilter('All')
                 setSearchQuery('')
               }}
             >
-              Reset Filters
+              Reset All Filters
             </Button>
           </Paper>
         ) : viewMode === 'grid' ? (
-          /* Card Grid View */
+          /* Grid View */
           <Grid container spacing={3}>
-            {visibleGames.map((game) => {
-              const numericRating = Number(game.userRating || 0)
+            {filteredGames.slice(0, visibleCount).map((game) => {
               const crack = game.crack
-              const intel = game.intel
+              const intel = game.intel || {}
+              const isCracked = crack?.status === 'cracked'
+              const isUncracked = crack?.status === 'uncracked'
+              const isDrmFree = crack?.status === 'drm_free'
 
               return (
-                <Grid item xs={12} sm={6} md={4} lg={3} key={game.id || game.slug}>
+                <Grid item xs={12} sm={6} md={4} lg={3} key={game.slug}>
                   <Card
                     variant="outlined"
                     sx={{
                       height: '100%',
                       display: 'flex',
                       flexDirection: 'column',
-                      borderRadius: 2,
-                      bgcolor: 'background.paper',
+                      borderRadius: 2.5,
                       borderColor: 'divider',
-                      position: 'relative',
-                      overflow: 'hidden',
-                      transition: 'transform 0.25s, box-shadow 0.25s, border-color 0.25s',
+                      transition: 'all 0.25s',
+                      bgcolor: 'background.paper',
                       '&:hover': {
                         transform: 'translateY(-4px)',
-                        boxShadow: (theme) => `0 12px 28px rgba(0, 0, 0, 0.4), 0 0 20px ${theme.palette.primary.main}1a`,
+                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
                         borderColor: 'primary.main',
                       },
                     }}
                   >
-                    {/* Cover Media with DRM Status Overlay Badge */}
                     <Box sx={{ position: 'relative' }}>
                       <Link href={`/games/${game.slug}`} style={{ display: 'block', textDecoration: 'none' }}>
                         <CardMedia
                           component="img"
-                          height="270"
-                          image={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                          height="220"
+                          image={game.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg'}
                           alt={game.title}
-                          loading="lazy"
-                          sx={{ objectFit: 'cover', transition: 'transform 0.3s', '&:hover': { opacity: 0.95 } }}
+                          sx={{
+                            objectFit: 'cover',
+                            cursor: 'pointer',
+                            transition: 'opacity 0.2s',
+                            '&:hover': { opacity: 0.9 },
+                          }}
                         />
                       </Link>
-                      {/* Floating DRM & IGDB Status Pills */}
-                      <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                        {getDrmBadge(crack)}
-                        {game.source === 'igdb' && (
-                          <Chip
-                            size="small"
-                            label="IGDB Live"
-                            sx={{
-                              fontWeight: 800,
-                              fontSize: 10,
-                              height: 22,
-                              bgcolor: 'rgba(145, 70, 255, 0.9)',
-                              color: '#fff',
-                            }}
-                          />
-                        )}
-                      </Box>
+
+                      {/* Crack Status Chip overlay */}
+                      <Chip
+                        size="small"
+                        icon={isCracked ? <LockOpenIcon /> : isUncracked ? <LockIcon /> : <CheckCircleIcon />}
+                        label={
+                          isCracked
+                            ? `Cracked${crack?.sceneGroup ? ` (${crack.sceneGroup})` : ''}`
+                            : isUncracked
+                              ? 'Uncracked (Denuvo)'
+                              : 'DRM-Free'
+                        }
+                        color={isCracked ? 'success' : isUncracked ? 'error' : 'info'}
+                        sx={{
+                          position: 'absolute',
+                          top: 10,
+                          left: 10,
+                          fontWeight: 800,
+                          fontSize: 11,
+                          backdropFilter: 'blur(8px)',
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
+                        }}
+                      />
+
+                      {/* IGDB Live Sync Tag */}
+                      {game.isIgdbLive && (
+                        <Chip
+                          size="small"
+                          label="IGDB Live"
+                          sx={{
+                            position: 'absolute',
+                            top: 10,
+                            right: 10,
+                            fontWeight: 800,
+                            fontSize: 10,
+                            bgcolor: 'rgba(0, 240, 255, 0.2)',
+                            color: '#00F0FF',
+                            border: '1px solid #00F0FF',
+                            backdropFilter: 'blur(8px)',
+                          }}
+                        />
+                      )}
                     </Box>
 
-                    <CardContent sx={{ flexGrow: 1, p: 2, display: 'flex', flexDirection: 'column' }}>
-                      {/* Genre & Metacritic */}
-                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Chip
-                          label={game.genre || 'Action RPG'}
-                          size="small"
-                          sx={{ fontSize: 10, height: 20, fontWeight: 700 }}
-                        />
-                        {game.metacriticScore && (
-                          <Chip
-                            label={`Meta ${Math.round(Number(game.metacriticScore) * 10)}`}
-                            size="small"
-                            color={Number(game.metacriticScore) >= 8 ? 'success' : 'warning'}
-                            sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
-                          />
-                        )}
-                      </Stack>
-
-                      {/* Title */}
+                    <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
                       <Typography
-                        component={Link}
-                        href={`/games/${game.slug}`}
-                        variant="subtitle1"
-                        sx={{
-                          fontWeight: 800,
-                          mb: 0.5,
-                          lineHeight: 1.3,
-                          textDecoration: 'none',
-                          color: 'text.primary',
-                          display: 'block',
-                          '&:hover': { color: 'primary.main' },
-                        }}
-                        noWrap
-                        title={game.title}
+                        variant="caption"
+                        sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11 }}
                       >
-                        {game.title}
+                        {game.genre || 'PC Action / RPG'}
                       </Typography>
 
-                      {/* User Rating */}
+                      <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                        <Typography
+                          variant="subtitle1"
+                          sx={{
+                            fontWeight: 800,
+                            lineHeight: 1.3,
+                            my: 0.5,
+                            cursor: 'pointer',
+                            '&:hover': { color: 'primary.main' },
+                          }}
+                        >
+                          {game.title}
+                        </Typography>
+                      </Link>
+
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
                         <Rating
-                          value={numericRating > 5 ? numericRating / 2 : numericRating}
-                          precision={0.1}
+                          value={(Number(game.userRating) || 8) / 2}
+                          precision={0.5}
                           size="small"
                           readOnly
-                          sx={{ color: '#FBBF24' }}
                         />
-                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                          {numericRating > 5 ? (numericRating / 2).toFixed(1) : numericRating.toFixed(1)}
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                          {Number(game.userRating || 8).toFixed(1)}
                         </Typography>
                       </Stack>
 
-                      {/* DRM & Protection Subtext */}
-                      {crack && (
-                        <Box sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: 'background.neutral' }}>
-                          <Typography variant="caption" sx={{ display: 'block', fontWeight: 800, color: 'text.primary', fontSize: 11 }}>
-                            🛡️ {crack.drmProtection}
-                          </Typography>
-                          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: 10.5 }}>
-                            {crack.performanceImpact || 'Zero anti-tamper overhead'}
-                          </Typography>
-                        </Box>
-                      )}
+                      {/* Technical Intelligence Chips */}
+                      <Stack spacing={0.75} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                          <span>Protection:</span>
+                          <strong style={{ color: isUncracked ? '#EF4444' : '#10B981' }}>
+                            {crack?.drmProtection || 'Steam DRM'}
+                          </strong>
+                        </Typography>
 
-                      {/* Technical Radar Badges (Steam Deck, Shader Stutter, 8GB VRAM) */}
-                      {intel && (
-                        <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ mb: 2, gap: 0.5 }}>
-                          {intel.handheldIndex?.steamDeckStatus === 'Verified' && (
-                            <Tooltip title={`Steam Deck Verified: ${intel.handheldIndex.deckPreset || '40-60 FPS Smooth'}`}>
-                              <Chip
-                                icon={<SportsEsportsIcon sx={{ fontSize: '13px !important' }} />}
-                                label="Deck Verified"
-                                size="small"
-                                color="info"
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
-                              />
-                            </Tooltip>
-                          )}
-                          {intel.shaderRadar && (
-                            <Tooltip title={`${intel.shaderRadar.engine} • ${intel.shaderRadar.details}`}>
-                              <Chip
-                                label={intel.shaderRadar.status === 'Pre-cached (Smooth)' ? '⚡ No Stutter' : '⚠️ JIT Shader'}
-                                size="small"
-                                color={intel.shaderRadar.status === 'Pre-cached (Smooth)' ? 'success' : 'warning'}
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
-                              />
-                            </Tooltip>
-                          )}
-                          {intel.vramIndex && (
-                            <Tooltip title={`1080p: ${(intel.vramIndex.vram1080pMb / 1024).toFixed(1)}GB • 1440p: ${(intel.vramIndex.vram1440pMb / 1024).toFixed(1)}GB • 4K: ${(intel.vramIndex.vram4kMb / 1024).toFixed(1)}GB`}>
-                              <Chip
-                                label={intel.vramIndex.safety8gb === 'Safe' ? '🛡️ 8GB Safe' : '⚠️ 8GB Spill'}
-                                size="small"
-                                color={intel.vramIndex.safety8gb === 'Safe' ? 'default' : 'error'}
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
-                              />
-                            </Tooltip>
-                          )}
-                        </Stack>
-                      )}
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                          <span>Deck Status:</span>
+                          <strong>{intel.handheldIndex?.steamDeckStatus || 'Verified'}</strong>
+                        </Typography>
 
-                      {/* Action Buttons: Can I Run It & Intel */}
-                      <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                          <span>Shader Status:</span>
+                          <span style={{ color: intel.shaderRadar?.status === 'PSO Stutter Heavy' ? '#EF4444' : '#10B981', fontWeight: 700 }}>
+                            {intel.shaderRadar?.status || 'Pre-cached'}
+                          </span>
+                        </Typography>
+                      </Stack>
+
+                      {/* Buttons */}
+                      <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                         <Button
+                          fullWidth
+                          size="small"
                           variant="contained"
-                          color="primary"
-                          size="small"
-                          startIcon={<SpeedIcon sx={{ fontSize: 16 }} />}
-                          component={Link}
-                          href={`/games/${game.slug}/can-i-run-it`}
-                          sx={{
-                            fontWeight: 800,
-                            fontSize: 12,
-                            textTransform: 'none',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Can I Run It?
-                        </Button>
-                        <Button
-                          variant="outlined"
-                          size="small"
                           component={Link}
                           href={`/games/${game.slug}`}
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: 12,
-                            textTransform: 'none',
-                            whiteSpace: 'nowrap',
-                          }}
+                          sx={{ fontWeight: 800 }}
                         >
-                          Specs & Intel
+                          View Specs
                         </Button>
-                      </Box>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          component={Link}
+                          href={`/can-i-run-it?game=${game.slug}`}
+                          sx={{ minWidth: 44, px: 1 }}
+                        >
+                          <SpeedIcon fontSize="small" />
+                        </Button>
+                      </Stack>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -895,167 +858,158 @@ export function UnifiedGamesCatalog({
             })}
           </Grid>
         ) : (
-          /* Table / Scene Ledger View */
-          <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-            <TableContainer>
-              <Table sx={{ minWidth: 780 }}>
-                <TableHead sx={{ bgcolor: 'background.neutral' }}>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Protection Engine</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Handheld & Shader Intel</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Time to Crack</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>Compatibility</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {visibleGames.map((game) => {
-                    const crack = game.crack
-                    const intel = game.intel
+          /* Table View */
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{ borderRadius: 2.5, borderColor: 'divider', overflowX: 'auto' }}
+          >
+            <Table size="small">
+              <TableHead>
+                <TableRow sx={{ bgcolor: 'background.neutral' }}>
+                  <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Crack Date</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Shader Radar</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 800 }}>Action</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredGames.slice(0, visibleCount).map((game) => {
+                  const crack = game.crack
+                  const intel = game.intel || {}
+                  const isCracked = crack?.status === 'cracked'
+                  const isUncracked = crack?.status === 'uncracked'
 
-                    return (
-                      <TableRow key={game.id || game.slug} hover>
-                        <TableCell>
-                          <Stack direction="row" spacing={1.5} alignItems="center">
+                  return (
+                    <TableRow key={game.slug} hover>
+                      <TableCell>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none' }}>
                             <Box
                               component="img"
-                              src={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                              src={game.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg'}
                               alt={game.title}
-                              sx={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 1 }}
+                              sx={{ width: 36, height: 48, objectFit: 'cover', borderRadius: 1 }}
                             />
-                            <Box>
-                              <Stack direction="row" spacing={0.8} alignItems="center">
-                                <Typography
-                                  component={Link}
-                                  href={`/games/${game.slug}`}
-                                  variant="subtitle2"
-                                  sx={{
-                                    fontWeight: 800,
-                                    textDecoration: 'none',
-                                    color: 'text.primary',
-                                    '&:hover': { color: 'primary.main' },
-                                  }}
-                                >
-                                  {game.title}
-                                </Typography>
-                                {game.source === 'igdb' && (
-                                  <Chip
-                                    size="small"
-                                    label="IGDB"
-                                    sx={{
-                                      fontWeight: 800,
-                                      fontSize: 9,
-                                      height: 18,
-                                      bgcolor: 'rgba(145, 70, 255, 0.9)',
-                                      color: '#fff',
-                                    }}
-                                  />
-                                )}
-                              </Stack>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                                {game.genre || 'Action RPG'}
+                          </Link>
+                          <Box>
+                            <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 800, '&:hover': { color: 'primary.main' } }}>
+                                {game.title}
                               </Typography>
-                            </Box>
-                          </Stack>
-                        </TableCell>
-
-                        <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>
-                          {crack?.drmProtection || 'Standard Platform DRM'}
-                        </TableCell>
-
-                        <TableCell>
-                          {getDrmBadge(crack)}
-                        </TableCell>
-
-                        <TableCell>
-                          <Stack spacing={0.5}>
-                            <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap">
-                              <Chip
-                                size="small"
-                                label={intel?.handheldIndex?.steamDeckStatus === 'Verified' ? '🎮 Deck Verified' : intel?.handheldIndex?.steamDeckStatus || 'Deck Playable'}
-                                color={intel?.handheldIndex?.steamDeckStatus === 'Verified' ? 'info' : 'default'}
-                                sx={{ fontSize: 10, height: 19, fontWeight: 800 }}
-                              />
-                              <Chip
-                                size="small"
-                                label={intel?.shaderRadar?.status === 'Pre-cached (Smooth)' ? '⚡ No Stutter' : '⚠️ JIT Shaders'}
-                                color={intel?.shaderRadar?.status === 'Pre-cached (Smooth)' ? 'success' : 'warning'}
-                                sx={{ fontSize: 10, height: 19, fontWeight: 800 }}
-                              />
-                            </Stack>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10.5 }}>
-                              VRAM: {intel?.vramIndex ? `${(intel.vramIndex.vram1080pMb / 1024).toFixed(1)}GB @ 1080p` : '8GB Target'}
+                            </Link>
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                              {game.genre}
                             </Typography>
-                          </Stack>
-                        </TableCell>
+                          </Box>
+                        </Stack>
+                      </TableCell>
 
-                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700 }}>
+                      <TableCell>
+                        <Chip
+                          size="small"
+                          label={isCracked ? 'Cracked' : isUncracked ? 'Uncracked' : 'DRM-Free'}
+                          color={isCracked ? 'success' : isUncracked ? 'error' : 'info'}
+                          sx={{ fontWeight: 800, fontSize: 11 }}
+                        />
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: isUncracked ? 800 : 500, color: isUncracked ? '#EF4444' : 'text.primary' }}>
+                          {crack?.drmProtection || 'Steam DRM'}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                           {crack?.sceneGroup || 'None'}
-                        </TableCell>
+                        </Typography>
+                      </TableCell>
 
-                        <TableCell sx={{ fontWeight: 600 }}>
-                          {crack?.daysUntilCrack || (crack?.status === 'uncracked' ? 'Uncracked (Active)' : 'Day 0')}
-                        </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                          {crack?.crackDate || 'Pending'}
+                        </Typography>
+                      </TableCell>
 
-                        <TableCell align="right">
+                      <TableCell>
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          label={intel.handheldIndex?.steamDeckStatus || 'Verified'}
+                          color="primary"
+                          sx={{ fontWeight: 700 }}
+                        />
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontWeight: 700,
+                            color: intel.shaderRadar?.status === 'PSO Stutter Heavy' ? '#EF4444' : '#10B981',
+                          }}
+                        >
+                          {intel.shaderRadar?.status || 'Pre-cached'}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell align="right">
+                        <Stack direction="row" spacing={1} justifyContent="flex-end">
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            component={Link}
+                            href={`/games/${game.slug}`}
+                            sx={{ fontWeight: 700 }}
+                          >
+                            Details
+                          </Button>
                           <Button
                             size="small"
                             variant="contained"
-                            color="primary"
-                            startIcon={<SpeedIcon sx={{ fontSize: 14 }} />}
                             component={Link}
-                            href={`/games/${game.slug}/can-i-run-it`}
-                            sx={{
-                              textTransform: 'none',
-                              fontWeight: 800,
-                              fontSize: 12,
-                              whiteSpace: 'nowrap',
-                            }}
+                            href={`/can-i-run-it?game=${game.slug}`}
+                            sx={{ fontWeight: 800 }}
                           >
-                            Can I Run It?
+                            Run Test
                           </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Card>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
 
-        {/* Lazy Load Sentinel & Load More Button */}
-        {!loading && filteredGames.length > 0 && (
-          <Box ref={loadMoreRef} sx={{ pt: 4, textAlign: 'center' }}>
-            {visibleCount < filteredGames.length ? (
-              <Button
-                variant="outlined"
-                color="primary"
-                onClick={() => setVisibleCount((prev) => Math.min(filteredGames.length, prev + 12))}
-                sx={{ fontWeight: 800, textTransform: 'none', px: 4 }}
-              >
-                Load More Games ({visibleGames.length} of {filteredGames.length})
-              </Button>
-            ) : (
-              <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 700 }}>
-                Showing all {filteredGames.length} games
-              </Typography>
-            )}
-          </Box>
-        )}
+        {/* Load More sentinel */}
+        <Box ref={loadMoreRef} sx={{ height: 40, mt: 4 }} />
       </Container>
 
-      {/* Submit Crack Status Dialog with Game Lookup Autocomplete */}
-      <Dialog open={submitModalOpen} onClose={() => setSubmitModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Report DRM Crack Status</DialogTitle>
+      {/* 5. Submit Crack Modal */}
+      <Dialog
+        open={submitModalOpen}
+        onClose={() => setSubmitModalOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 900 }}>Submit Crack Status</DialogTitle>
         <DialogContent dividers>
-          <Stack spacing={2}>
-            {submitError && <Alert severity="error" sx={{ fontWeight: 700 }}>{submitError}</Alert>}
+          <Stack spacing={2.5}>
+            {submitError && (
+              <Alert severity="error" sx={{ fontWeight: 700 }}>
+                {submitError}
+              </Alert>
+            )}
 
             <GameLookupAutocomplete
-              label="Game Title (Instant Auto-Lookup)"
+              label="Select Game Title"
               value={crackForm.gameTitle}
               onChange={(selected) => {
                 if (!selected) {
@@ -1063,7 +1017,10 @@ export function UnifiedGamesCatalog({
                 } else if (typeof selected === 'string') {
                   setCrackForm((prev) => ({ ...prev, gameTitle: selected }))
                 } else {
-                  setCrackForm((prev) => ({ ...prev, gameTitle: selected.title }))
+                  setCrackForm((prev) => ({
+                    ...prev,
+                    gameTitle: selected.title,
+                  }))
                 }
               }}
               required
@@ -1073,24 +1030,24 @@ export function UnifiedGamesCatalog({
               <Grid item xs={12} sm={6}>
                 <TextField
                   select
+                  fullWidth
                   label="Status"
                   value={crackForm.proposedStatus}
                   onChange={(e) => setCrackForm({ ...crackForm, proposedStatus: e.target.value })}
-                  fullWidth
                 >
-                  <MenuItem value="cracked">🟢 Cracked (Working scene release)</MenuItem>
-                  <MenuItem value="uncracked">🔴 Uncracked (Active Denuvo)</MenuItem>
-                  <MenuItem value="drm_free">🔵 DRM-Free (Native build)</MenuItem>
+                  <MenuItem value="cracked">🟢 Cracked (Verified Scene Release)</MenuItem>
+                  <MenuItem value="uncracked">🔴 Uncracked (Active Denuvo Protection)</MenuItem>
+                  <MenuItem value="drm_free">🔵 DRM-Free (GOG / Native Build)</MenuItem>
                 </TextField>
               </Grid>
 
               <Grid item xs={12} sm={6}>
                 <TextField
-                  label="Protection Engine"
+                  fullWidth
+                  label="DRM Protection"
                   value={crackForm.drmProtection}
                   onChange={(e) => setCrackForm({ ...crackForm, drmProtection: e.target.value })}
                   placeholder="e.g. Denuvo v18, VMProtect"
-                  fullWidth
                 />
               </Grid>
             </Grid>
@@ -1098,42 +1055,42 @@ export function UnifiedGamesCatalog({
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
                 <TextField
+                  fullWidth
                   label="Scene Group"
                   value={crackForm.sceneGroup}
                   onChange={(e) => setCrackForm({ ...crackForm, sceneGroup: e.target.value })}
-                  placeholder="e.g. RUNE, EMPRESS, FLT"
-                  fullWidth
+                  placeholder="e.g. RUNE, FLT, EMPRESS"
                 />
               </Grid>
 
               <Grid item xs={12} sm={6}>
                 <TextField
-                  label="Release Date"
+                  fullWidth
                   type="date"
+                  label="Crack Date"
                   value={crackForm.crackDate}
                   onChange={(e) => setCrackForm({ ...crackForm, crackDate: e.target.value })}
                   InputLabelProps={{ shrink: true }}
-                  fullWidth
                 />
               </Grid>
             </Grid>
 
             <TextField
-              label="Proof URL / Source"
+              fullWidth
+              label="Proof URL / Source Link"
               value={crackForm.proofUrl}
               onChange={(e) => setCrackForm({ ...crackForm, proofUrl: e.target.value })}
-              placeholder="e.g. https://x.com/... or scene release NFO link"
-              fullWidth
+              placeholder="https://store.steampowered.com/news/... or patch release URL"
             />
 
             <TextField
-              label="Technical Notes / Bypass Details"
+              fullWidth
+              multiline
+              rows={2}
+              label="Technical Notes & Performance Impact"
               value={crackForm.notes}
               onChange={(e) => setCrackForm({ ...crackForm, notes: e.target.value })}
-              placeholder="e.g. Denuvo removed in patch 1.12, offline EAC bypass included"
-              multiline
-              rows={3}
-              fullWidth
+              placeholder="Details on frametime improvements, Denuvo removal patch notes, or bypass observations..."
             />
           </Stack>
         </DialogContent>
@@ -1146,10 +1103,10 @@ export function UnifiedGamesCatalog({
             disabled={submitting}
             sx={{ fontWeight: 800 }}
           >
-            {submitting ? <CircularProgress size={20} /> : 'Submit for Peer Verification'}
+            {submitting ? <CircularProgress size={20} /> : 'Submit Report'}
           </Button>
         </DialogActions>
       </Dialog>
-    </>
+    </Box>
   )
 }

@@ -8,7 +8,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1
 
 async function getGames() {
   try {
-    const res = await fetch(`${API_URL}/games?limit=50`, {
+    const res = await fetch(`${API_URL}/games?limit=250`, {
       next: { revalidate: 60 },
     });
     if (!res.ok) return [];

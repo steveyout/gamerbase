@@ -19,7 +19,7 @@ export const Logo = forwardRef(
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: 1.25,
+          gap: { xs: 0.75, sm: 1.25 },
           userSelect: 'none',
           whiteSpace: 'nowrap',
           flexShrink: 0,
@@ -27,9 +27,9 @@ export const Logo = forwardRef(
       >
         <Box
           sx={{
-            width,
-            height,
-            borderRadius: 1.5,
+            width: { xs: 30, sm: width },
+            height: { xs: 30, sm: height },
+            borderRadius: { xs: 1.2, sm: 1.5 },
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -46,7 +46,7 @@ export const Logo = forwardRef(
             },
           }}
         >
-          <GamerBaseIconSolid sx={{ width: width * 0.72, height: height * 0.72, color: 'primary.main' }} />
+          <GamerBaseIconSolid sx={{ width: { xs: 20, sm: width * 0.72 }, height: { xs: 20, sm: height * 0.72 }, color: 'primary.main' }} />
         </Box>
 
         {!isSingle && (
@@ -54,10 +54,10 @@ export const Logo = forwardRef(
             component="span"
             sx={(theme) => ({
               fontWeight: 900,
-              fontSize: { xs: 18, sm: 20 },
+              fontSize: { xs: 16, sm: 20 },
               letterSpacing: -0.5,
               lineHeight: 1,
-              display: 'inline-flex',
+              display: { xs: 'none', sm: 'inline-flex' }, // Icon-only on mobile navbar to prevent vertical overflow
               alignItems: 'center',
               userSelect: 'none',
               whiteSpace: 'nowrap',
