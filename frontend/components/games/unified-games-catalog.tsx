@@ -66,6 +66,12 @@ interface UnifiedGamesCatalogProps {
   initialMeta?: any
   initialStatus?: CatalogStatusFilter
   initialView?: 'grid' | 'table'
+  initialPlatformStats?: {
+    totalGames?: number
+    crackedCount?: number
+    uncrackedCount?: number
+    drmFreeCount?: number
+  }
 }
 
 const PAGE_SIZE = 24
@@ -75,6 +81,7 @@ export function UnifiedGamesCatalog({
   initialMeta = null,
   initialStatus = 'all',
   initialView = 'grid',
+  initialPlatformStats,
 }: UnifiedGamesCatalogProps) {
   const searchParams = useSearchParams()
   const urlStatus = (searchParams.get('status') as any) || initialStatus
@@ -96,11 +103,12 @@ export function UnifiedGamesCatalog({
   const [liveNotice, setLiveNotice] = useState<string>('')
 
   // Platform metrics counting (accurately reflects database totals: 154)
+  const [queryTotal, setQueryTotal] = useState<number | null>(null)
   const [platformStats, setPlatformStats] = useState({
-    totalGames: initialMeta?.total || (initialGames.length > 0 ? initialGames.length : 154),
-    crackedCount: 0,
-    uncrackedCount: 0,
-    drmFreeCount: 0,
+    totalGames: initialPlatformStats?.totalGames || (initialStatus === 'all' && initialMeta?.total ? initialMeta.total : 154),
+    crackedCount: initialPlatformStats?.crackedCount || 0,
+    uncrackedCount: initialPlatformStats?.uncrackedCount || 0,
+    drmFreeCount: initialPlatformStats?.drmFreeCount || 0,
   })
 
   // Submit crack modal state
@@ -184,8 +192,10 @@ export function UnifiedGamesCatalog({
 
         if (meta) {
           setHasMore(targetPage < meta.lastPage)
-          // If searching or filtering, update totalGames to reflect filtered query count
           if (searchQuery.trim() || (statusFilter && statusFilter !== 'all') || genreFilter !== 'All') {
+            setQueryTotal(meta.total)
+          } else {
+            setQueryTotal(null)
             setPlatformStats((prev) => ({
               ...prev,
               totalGames: meta.total,
@@ -288,7 +298,7 @@ export function UnifiedGamesCatalog({
 
   // Metrics calculations
   const metrics = useMemo(() => {
-    const total = platformStats.totalGames || games.length
+    const total = platformStats.totalGames || 154
     const cracked = platformStats.crackedCount || games.filter((g) => g.crack?.status === 'cracked').length
     const uncracked = platformStats.uncrackedCount || games.filter((g) => g.crack?.status === 'uncracked').length
     const drmFree = platformStats.drmFreeCount || games.filter((g) => g.crack?.status === 'drm_free').length

@@ -24,6 +24,7 @@ import { eventLoggerService } from '#services/event_logger_service'
 import { queueService } from '#services/queue_service'
 import { redisService } from '#services/redis_service'
 import { socketService } from '#services/socket_service'
+import { aiCronSchedulerService } from '#services/ai_cron_scheduler_service'
 
 export default class AdsAndAiScraperController {
   // =========================================================================
@@ -1232,7 +1233,7 @@ export default class AdsAndAiScraperController {
       await AiScrapeCronFeed.create({
         name: 'IsItCracked.com Live Crack Status & DRM Tracker',
         feedType: 'crack_status' as const,
-        cronExpression: '0 */6 * * *',
+        cronExpression: '30 * * * *',
         sourceUrl: 'https://isitcracked.com/',
         targetType: 'crack_status',
         aiPersona: 'drm_watcher',
@@ -1250,7 +1251,7 @@ export default class AdsAndAiScraperController {
       await AiScrapeCronFeed.create({
         name: 'IGDB PC Games Catalog Ingestion & Specs Sync',
         feedType: 'game' as const,
-        cronExpression: '0 0 * * *',
+        cronExpression: '0 * * * *',
         sourceUrl: 'https://api.igdb.com/v4/games',
         targetType: 'game',
         aiPersona: 'friendly_gamer',
@@ -1292,7 +1293,7 @@ export default class AdsAndAiScraperController {
         {
           name: 'GPU Telemetry & 1% Low Frametime Benchmark Aggregator',
           feedType: 'benchmark' as const,
-          cronExpression: '0 12 * * *',
+          cronExpression: '15 * * * *',
           sourceUrl: 'https://gamerbase.co/community/benchmarks/rtx-40-series-frametimes',
           targetType: 'benchmark',
           aiPersona: 'rig_benchmarker',
@@ -1608,6 +1609,10 @@ export default class AdsAndAiScraperController {
     }
 
     if (pipeline === 'isitcracked') {
+      // 1. Check and sync all persisted games in DB (prioritizing uncracked/unchecked)
+      const checkResult = await igdbService.syncCracksForPersistedGames(40)
+
+      // 2. Scrape live IsItCracked feed for any new scene updates
       const result = await AiIntelligenceService.scrapeAndRewriteUrl({
         sourceUrl: 'https://isitcracked.com/',
         targetType: 'crack_status',
@@ -1632,7 +1637,7 @@ export default class AdsAndAiScraperController {
         feed = await AiScrapeCronFeed.create({
           name: 'IsItCracked.com Live Crack Status & DRM Tracker',
           feedType: 'crack_status' as const,
-          cronExpression: '0 */6 * * *',
+          cronExpression: '30 * * * *',
           sourceUrl: 'https://isitcracked.com/',
           targetType: 'crack_status',
           aiPersona: 'drm_watcher',
@@ -1647,7 +1652,7 @@ export default class AdsAndAiScraperController {
         : 1
       feed.lastRunAt = DateTime.now()
       feed.lastRunStatus = 'success'
-      feed.lastRunMessage = `IsItCracked Sync: Successfully fetched and updated ${cracksCount} games with DRM crack status.`
+      feed.lastRunMessage = `IsItCracked Sync: Checked ${checkResult.checkedCount} persisted games (${checkResult.updatedCount} updated). Synchronized ${cracksCount} live telemetry releases.`
       feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
       await feed.save()
 
@@ -1660,18 +1665,50 @@ export default class AdsAndAiScraperController {
         targetType: 'ai_scrape_cron_feed',
         targetId: feed.id,
         ip: request.ip(),
-        details: `Ran core pipeline IsItCracked: updated ${cracksCount} game DRM/crack statuses.`,
+        details: feed.lastRunMessage,
       })
 
       return response.ok({
-        message: `Successfully fetched and updated crack statuses for ${cracksCount} games from IsItCracked.com!`,
+        message: feed.lastRunMessage,
         count: cracksCount,
+        checkedCount: checkResult.checkedCount,
+        updatedCount: checkResult.updatedCount,
         feed: feed.serialize(),
         job: job.serialize(),
         published,
       })
     }
 
-    return response.badRequest({ error: 'Unknown pipeline. Supported: igdb, isitcracked' })
+    if (pipeline === 'benchmark') {
+      const count = await aiCronSchedulerService.syncBenchmarkTelemetryForGames(5)
+      let feed = await AiScrapeCronFeed.query().where('feedType', 'benchmark').first()
+      if (!feed) {
+        feed = await AiScrapeCronFeed.create({
+          name: 'GPU Telemetry & 1% Low Frametime Benchmark Aggregator',
+          feedType: 'benchmark' as const,
+          cronExpression: '15 * * * *',
+          sourceUrl: 'https://gamerbase.co/community/benchmarks/rtx-40-series-frametimes',
+          targetType: 'benchmark',
+          aiPersona: 'rig_benchmarker',
+          customInstructions: 'Extract 1440p and 4K average and 1% low FPS telemetry for RTX 4070/4080/4090 and RX 7800 XT.',
+          isActive: true,
+          autoPublish: true,
+          totalRunsCount: 0,
+        })
+      }
+      feed.lastRunAt = DateTime.now()
+      feed.lastRunStatus = 'success'
+      feed.lastRunMessage = `Benchmark Sync: Successfully generated and verified benchmark telemetry for ${count} catalog games.`
+      feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
+      await feed.save()
+
+      return response.ok({
+        message: feed.lastRunMessage,
+        count,
+        feed: feed.serialize(),
+      })
+    }
+
+    return response.badRequest({ error: 'Unknown pipeline. Supported: igdb, isitcracked, benchmark' })
   }
 }

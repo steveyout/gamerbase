@@ -37,6 +37,9 @@ export default class GameCrack extends BaseModel {
   @column()
   declare notes: string | null
 
+  @column.dateTime()
+  declare checkedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

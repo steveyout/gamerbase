@@ -196,6 +196,15 @@ export class AiIntelligenceService {
     endpoint?: string
     model?: string
   } {
+    const geminiKey = env.get('GEMINI_API_KEY') || process.env.GEMINI_API_KEY
+    if (geminiKey && geminiKey.trim().length > 10) {
+      return {
+        provider: 'gemini',
+        apiKey: geminiKey.trim(),
+        model: env.get('GEMINI_MODEL') || process.env.GEMINI_MODEL || 'gemini-flash-lite-latest',
+      }
+    }
+
     const openAiKey = env.get('OPENAI_API_KEY') || process.env.OPENAI_API_KEY
     if (openAiKey && openAiKey.trim().length > 10) {
       return {
@@ -226,16 +235,35 @@ export class AiIntelligenceService {
       }
     }
 
-    const geminiKey = env.get('GEMINI_API_KEY') || process.env.GEMINI_API_KEY
-    if (geminiKey && geminiKey.trim().length > 10) {
-      return {
-        provider: 'gemini',
-        apiKey: geminiKey.trim(),
-        model: 'gemini-2.0-flash',
-      }
-    }
-
     return { provider: 'gamerbase-neural-engine' }
+  }
+
+  /**
+   * Dedicated Gemini query to accurately verify a PC game's scene crack status,
+   * DRM protection system, and release scene group.
+   */
+  public static async queryGeminiForCrackStatus(gameTitle: string): Promise<{
+    status: 'cracked' | 'uncracked' | 'drm_free'
+    drmProtection: string
+    sceneGroup?: string
+    crackDate?: string
+    notes?: string
+  } | null> {
+    const res = await this.callExternalLlmJson<{
+      status: 'cracked' | 'uncracked' | 'drm_free'
+      drmProtection: string
+      sceneGroup?: string
+      crackDate?: string
+      notes?: string
+    }>(
+      'You are the definitive PC Gaming DRM and Scene Crack Status expert for GamerBase.co. ' +
+      'Given a video game title, determine its true PC crack status. ' +
+      'Return status: "cracked" if cracked by scene groups (RELOADED, CODEX, EMPRESS, FLT, RUNE, Razor1911, HOODLUM, etc.), ' +
+      '"drm_free" if sold DRM-Free on GOG or without DRM, or "uncracked" if it remains uncracked or protected by intact Denuvo/online-only. ' +
+      'Return strict JSON with keys: status ("cracked"|"uncracked"|"drm_free"), drmProtection (string), sceneGroup (string or null), crackDate (YYYY-MM-DD or null), notes (string).',
+      `Game Title: ${gameTitle}`
+    )
+    return res?.data || null
   }
 
   /**

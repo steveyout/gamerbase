@@ -30,6 +30,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   IGDB_CLIENT_SECRET: Env.schema.string.optional(),
   IGDB_ACCESS_TOKEN: Env.schema.string.optional(),
 
+  // AI Intelligence & Google Gemini
+  GEMINI_API_KEY: Env.schema.string.optional(),
+  GEMINI_MODEL: Env.schema.string.optional(),
+
   /*
   |----------------------------------------------------------
   | Variables for configuring the mail package
