@@ -8,24 +8,25 @@ on:
       - '.github/workflows/build-mobile.yml'
   workflow_dispatch:
     inputs:
-      build_type:
-        description: 'Build variant'
+      build_variant:
+        description: 'Build Variant'
         required: true
-        default: 'apk'
+        default: 'debug'
         type: choice
         options:
-          - 'apk'
-          - 'all'
+          - 'debug'
+          - 'both'
 
 env:
   EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://api.gamerbase.co/api/v1' }}
   EXPO_PUBLIC_SOCKET_URL: ${{ vars.EXPO_PUBLIC_SOCKET_URL || 'https://api.gamerbase.co' }}
+  CI: 'true'
 
 jobs:
   build-android:
     name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -37,9 +38,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -50,34 +48,28 @@ jobs:
         with:
           version: 10
 
-      - name: Cache pnpm store
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | sdkmanager --licenses || true
 
       - name: Install Dependencies
         run: |
-          pnpm install
+          pnpm install --frozen-lockfile=false
 
       - name: Expo Prebuild (Generate Android Project)
         working-directory: mobile
         run: |
           npx expo prebuild --platform android --clean
 
-      - name: Build Android APK (Debug & Release)
+      - name: Build Android APK (Installable APK)
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --no-daemon
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK Artifacts
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gamerbase-mobile-android-apks
-          path: |
-            mobile/android/app/build/outputs/apk/release/*.apk
-            mobile/android/app/build/outputs/apk/debug/*.apk
+          name: gamerbase-mobile-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
