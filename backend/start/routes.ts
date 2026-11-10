@@ -22,6 +22,7 @@ const UserPortalController = () => import('#controllers/user_portal_controller')
 const CrackSubmissionsController = () => import('#controllers/crack_submissions_controller')
 const TelemetrySeoController = () => import('#controllers/telemetry_seo_controller')
 const ProfileController = () => import('#controllers/profile_controller')
+const SquadRoomsController = () => import('#controllers/squad_rooms_controller')
 
 router.get('/', () => {
   return {
@@ -126,17 +127,14 @@ router
         router.get('games/:gameSlug/discussions', [CommunityController, 'gameDiscussions'])
         router
           .post('games/:gameSlug/discussions', [CommunityController, 'storeGameDiscussion'])
-          .use(middleware.auth())
           .use(middleware.rateLimit({ maxRequests: 20, windowSeconds: 60 }))
         router
           .post('posts/:postId/useful', [CommunityController, 'reactHelpful'])
-          .use(middleware.auth())
         router.get('boards/:boardSlug/posts', [CommunityController, 'boardPosts'])
         router.get('posts', [CommunityController, 'feed'])
         router.get('posts/:postSlug', [CommunityController, 'postDetail'])
         router
           .post('posts', [CommunityController, 'storePost'])
-          .use(middleware.auth())
           .use(middleware.rateLimit({ maxRequests: 20, windowSeconds: 60 }))
           .use(middleware.turnstile())
         router
@@ -145,12 +143,10 @@ router
         router.get('posts/:postId/subscription-status', [CommunityController, 'getThreadSubscriptionStatus'])
         router
           .post('posts/:postId/comments', [CommunityController, 'storeComment'])
-          .use(middleware.auth())
           .use(middleware.rateLimit({ maxRequests: 30, windowSeconds: 60 }))
           .use(middleware.turnstile())
         router
           .post('vote', [CommunityController, 'vote'])
-          .use(middleware.auth())
           .use(middleware.rateLimit({ maxRequests: 60, windowSeconds: 60 }))
       })
       .prefix('community')
@@ -193,6 +189,31 @@ router
     // Public / semi-public view of crack submissions for non-logged-in callers
     router.get('crack-submissions/public', [CrackSubmissionsController, 'index']).as('public.crack_submissions.index')
     router.get('avatars', [UserPortalController, 'listAvatars']).as('public.avatars.list')
+    router.get('notifications/public', [UserPortalController, 'getPublicNotifications']).as('public.notifications.list')
+
+    // ---------------- SQUAD ROOMS & PLAYMATES (REAL-TIME LOBBIES) ----------------
+    router
+      .group(() => {
+        router.get('rooms', [SquadRoomsController, 'listRooms']).as('squads.rooms.list')
+        router.get('rooms/:id', [SquadRoomsController, 'getRoom']).as('squads.rooms.show')
+        router.get('playmates', [SquadRoomsController, 'listPlaymates']).as('squads.playmates.list')
+
+        // Creating, joining, leaving, chatting & status updates (supports both authenticated gamers and guests)
+        router.post('rooms', [SquadRoomsController, 'createRoom']).as('squads.rooms.create')
+        router.patch('rooms/:id/status', [SquadRoomsController, 'updateRoomStatus']).as('squads.rooms.status')
+        router.post('rooms/:id/join', [SquadRoomsController, 'joinSlot']).as('squads.rooms.join')
+        router.post('rooms/:id/leave', [SquadRoomsController, 'leaveSlot']).as('squads.rooms.leave')
+        router.post('rooms/:id/messages', [SquadRoomsController, 'sendMessage']).as('squads.rooms.messages')
+
+        // Authenticated persistent playmate profiles
+        router
+          .group(() => {
+            router.get('profile', [SquadRoomsController, 'getMyPlaymateProfile']).as('squads.profile.get')
+            router.post('profile', [SquadRoomsController, 'savePlaymateProfile']).as('squads.profile.save')
+          })
+          .use(middleware.auth())
+      })
+      .prefix('squads')
 
     // ---------------- ADMIN PANEL & ACCESS CONTROL ----------------
     router
@@ -212,6 +233,7 @@ router
         router.patch('users/:id/role', [AdminController, 'updateUserRole']).use(middleware.role(['admin']))
         router.patch('users/:id/ban', [AdminController, 'toggleBanUser']).use(middleware.role(['admin', 'moderator']))
         router.delete('users/:id', [AdminController, 'deleteUser']).use(middleware.role(['admin']))
+        router.post('users/bulk-action', [AdminController, 'bulkUserAction']).use(middleware.role(['admin']))
 
         // 4. Games Catalog & IGDB CRUD
         router.get('games', [AdminController, 'listGames'])
@@ -232,8 +254,11 @@ router
         router.post('cracks', [AdminController, 'upsertCrack']).use(middleware.role(['admin', 'moderator']))
         router.put('cracks/:id', [AdminController, 'updateCrack']).use(middleware.role(['admin', 'moderator']))
         router.delete('cracks/:id', [AdminController, 'deleteCrack']).use(middleware.role(['admin']))
-        router.get('crack-submissions', [CrackSubmissionsController, 'index']).as('admin.crack_submissions.list')
+        router.get('crack-submissions', [CrackSubmissionsController, 'adminList']).as('admin.crack_submissions.list')
         router.patch('crack-submissions/:id/moderate', [CrackSubmissionsController, 'moderate']).as('admin.crack_submissions.moderate').use(middleware.role(['admin', 'moderator']))
+        router.patch('crack-submissions/:id/status', [CrackSubmissionsController, 'adminReview']).use(middleware.role(['admin', 'moderator']))
+        router.delete('crack-submissions/:id', [CrackSubmissionsController, 'destroy']).use(middleware.role(['admin', 'moderator']))
+        router.post('crack-submissions/bulk-action', [AdminController, 'bulkCrackSubmissionsAction']).use(middleware.role(['admin', 'moderator']))
 
         // 7. Mass Communications, Queued Emails, SMTP Config & Notifications
         router.get('notifications', [AdminController, 'listNotifications'])
@@ -278,6 +303,7 @@ router
         router.put('ads/:id', [AdsAndAiScraperController, 'updateAd']).use(middleware.role(['admin', 'moderator']))
         router.patch('ads/:id/toggle', [AdsAndAiScraperController, 'toggleAd']).use(middleware.role(['admin', 'moderator']))
         router.delete('ads/:id', [AdsAndAiScraperController, 'deleteAd']).use(middleware.role(['admin']))
+        router.post('ads/bulk-action', [AdsAndAiScraperController, 'bulkAdAction']).use(middleware.role(['admin', 'moderator']))
 
         // 13. AI Web Scraper & Automated Cron Feeds
         router.get('ai-scraper/jobs', [AdsAndAiScraperController, 'listScrapeJobs']).as('admin.ai_scraper.jobs.list')
@@ -286,6 +312,7 @@ router
         router.post('ai-scraper/preview', [AdsAndAiScraperController, 'previewScrapeUrl']).as('admin.ai_scraper.preview').use(middleware.role(['admin', 'moderator']))
         router.post('ai-scraper/publish', [AdsAndAiScraperController, 'publishScrapedContent']).as('admin.ai_scraper.publish').use(middleware.role(['admin', 'moderator']))
         router.delete('ai-scraper/jobs/:id', [AdsAndAiScraperController, 'deleteScrapeJob']).as('admin.ai_scraper.jobs.delete').use(middleware.role(['admin']))
+        router.post('ai-scraper/jobs/bulk-delete', [AdsAndAiScraperController, 'bulkDeleteScrapeJobs']).use(middleware.role(['admin']))
         router.get('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'listCronFeeds']).as('admin.ai_scraper.cron_feeds.list')
         router.post('ai-scraper/cron-feeds', [AdsAndAiScraperController, 'createOrUpdateCronFeed']).as('admin.ai_scraper.cron_feeds.create').use(middleware.role(['admin', 'moderator']))
         router.put('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'updateCronFeed']).as('admin.ai_scraper.cron_feeds.update').use(middleware.role(['admin', 'moderator']))
@@ -293,12 +320,15 @@ router
         router.post('ai-scraper/cron-feeds/:id/run', [AdsAndAiScraperController, 'runCronFeedNow']).as('admin.ai_scraper.cron_feeds.run').use(middleware.role(['admin', 'moderator']))
         router.patch('ai-scraper/cron-feeds/:id/toggle', [AdsAndAiScraperController, 'toggleCronFeed']).as('admin.ai_scraper.cron_feeds.toggle').use(middleware.role(['admin', 'moderator']))
         router.delete('ai-scraper/cron-feeds/:id', [AdsAndAiScraperController, 'deleteCronFeed']).as('admin.ai_scraper.cron_feeds.delete').use(middleware.role(['admin']))
-        router.post('ads/bulk-action', [AdsAndAiScraperController, 'bulkAdAction']).use(middleware.role(['admin', 'moderator']))
-        router.post('ai-scraper/jobs/bulk-delete', [AdsAndAiScraperController, 'bulkDeleteScrapeJobs']).use(middleware.role(['admin']))
-        router.post('users/bulk-action', [AdminController, 'bulkUserAction']).use(middleware.role(['admin']))
-        router.post('crack-submissions/bulk-action', [AdminController, 'bulkCrackSubmissionsAction']).use(middleware.role(['admin', 'moderator']))
+
+        // 14. Squad Lobbies & Playmates Admin Management
+        router.get('squads', [SquadRoomsController, 'adminListRooms'])
+        router.patch('squads/:id', [SquadRoomsController, 'adminUpdateRoom']).use(middleware.role(['admin', 'moderator']))
+        router.delete('squads/:id', [SquadRoomsController, 'adminDeleteRoom']).use(middleware.role(['admin', 'moderator']))
+        router.post('squads/bulk-action', [SquadRoomsController, 'adminBulkAction']).use(middleware.role(['admin', 'moderator']))
       })
       .prefix('admin')
       .use(middleware.auth())
+      .use(middleware.role(['admin', 'moderator', 'auditor']))
   })
   .prefix('/api/v1')

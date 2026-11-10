@@ -71,7 +71,6 @@
     "@vinejs/vine": "^4.4.0",
     "argon2": "^0.45.1",
     "axios": "^1.7.2",
-    "better-sqlite3": "^13.0.3",
     "bullmq": "^5.8.0",
     "dotenv": "^16.4.5",
     "ioredis": "^5.4.1",
@@ -90,7 +89,6 @@
   "allowScripts": {
     "@swc/core": true,
     "argon2": true,
-    "better-sqlite3": true,
     "esbuild": true,
     "fsevents": true
   },

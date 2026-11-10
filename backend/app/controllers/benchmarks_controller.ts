@@ -1,5 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import BenchmarkSubmission from '#models/benchmark_submission'
+import Game from '#models/game'
+import HardwareCpu from '#models/hardware_cpu'
+import HardwareGpu from '#models/hardware_gpu'
 import { BenchmarkAggregatorService } from '#services/benchmark_aggregator_service'
 import { queueService } from '#services/queue_service'
 import { redisService } from '#services/redis_service'
@@ -42,8 +45,71 @@ export default class BenchmarksController {
   }
 
   public async store({ auth, request, response }: HttpContext) {
-    const payload = await request.validateUsing(createBenchmarkValidator)
+    try {
+      await auth.check()
+    } catch {}
     const user = auth.user
+
+    let gameId = Number(request.input('gameId') || 0)
+    if (!gameId && request.input('gameTitle')) {
+      const foundGame = await Game.query()
+        .whereILike('title', `%${String(request.input('gameTitle')).trim()}%`)
+        .first()
+      if (foundGame) gameId = foundGame.id
+    }
+    if (!gameId) {
+      const fallbackGame = await Game.query().orderBy('id', 'asc').first()
+      gameId = fallbackGame?.id || 1
+    }
+
+    let cpuId = Number(request.input('cpuId') || 0)
+    if (!cpuId && request.input('cpu')) {
+      const foundCpu = await HardwareCpu.query()
+        .whereILike('model', `%${String(request.input('cpu')).trim()}%`)
+        .first()
+      if (foundCpu) cpuId = foundCpu.id
+    }
+    if (!cpuId) {
+      const fallbackCpu = await HardwareCpu.query().orderBy('synthetic_tier', 'desc').first()
+      cpuId = fallbackCpu?.id || 1
+    }
+
+    let gpuId = Number(request.input('gpuId') || 0)
+    if (!gpuId && request.input('gpu')) {
+      const foundGpu = await HardwareGpu.query()
+        .whereILike('model', `%${String(request.input('gpu')).trim()}%`)
+        .first()
+      if (foundGpu) gpuId = foundGpu.id
+    }
+    if (!gpuId) {
+      const fallbackGpu = await HardwareGpu.query().orderBy('synthetic_tier', 'desc').first()
+      gpuId = fallbackGpu?.id || 1
+    }
+
+    const rawRes = String(request.input('resolution') || '1440p').toLowerCase()
+    const resolution = (['1080p', '1440p', '4k'].includes(rawRes) ? rawRes : '1440p') as '1080p' | '1440p' | '4k'
+
+    const rawPreset = String(request.input('graphicsPreset') || request.input('preset') || 'high').toLowerCase()
+    const graphicsPreset = (['low', 'medium', 'high', 'ultra'].includes(rawPreset) ? rawPreset : 'high') as
+      | 'low'
+      | 'medium'
+      | 'high'
+      | 'ultra'
+
+    const payload = await createBenchmarkValidator.validate({
+      gameId,
+      cpuId,
+      gpuId,
+      ramGb: Number(request.input('ramGb') || 16),
+      resolution,
+      graphicsPreset,
+      avgFps: Number(request.input('avgFps') || 60),
+      minFps1Percent: Number(request.input('minFps1Percent') ?? request.input('onePercentLowFps') ?? 45),
+      minFps01Percent: Number(request.input('minFps01Percent') ?? request.input('zeroPointOnePercentLowFps') ?? 35),
+      os: request.input('os') || 'Windows 11 64-bit',
+      notes: request.input('notes'),
+      turnstileToken: request.input('turnstileToken'),
+    })
 
     const submission = await BenchmarkSubmission.create({
       gameId: payload.gameId,

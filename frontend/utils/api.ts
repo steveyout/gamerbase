@@ -1,17 +1,27 @@
 import axios from 'axios'
 
+export function getAuthToken(): string {
+  if (typeof window === 'undefined') return ''
+  return (
+    localStorage.getItem('gamerbase_token') ||
+    sessionStorage.getItem('jwt_access_token') ||
+    localStorage.getItem('accessToken') ||
+    ''
+  )
+}
+
 function getApiBaseUrl() {
   if (typeof window !== 'undefined') {
     const host = window.location.hostname
     if (host && host !== 'localhost' && host !== '127.0.0.1') {
       return 'https://api.gamerbase.co/api/v1'
     }
+    return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
   }
   return (
     process.env.INTERNAL_API_URL ||
-    (process.env.NEXT_PUBLIC_API_URL && !process.env.NEXT_PUBLIC_API_URL.includes('localhost')
-      ? process.env.NEXT_PUBLIC_API_URL
-      : 'http://127.0.0.1:3333/api/v1')
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:3333/api/v1'
   )
 }
 
@@ -29,10 +39,10 @@ api.interceptors.request.use((config) => {
     const host = window.location.hostname
     if (host && host !== 'localhost' && host !== '127.0.0.1') {
       config.baseURL = 'https://api.gamerbase.co/api/v1'
+    } else if (!config.baseURL || config.baseURL.includes('127.0.0.1')) {
+      config.baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'
     }
-    const token =
-      localStorage.getItem('gamerbase_token') ||
-      sessionStorage.getItem('jwt_access_token')
+    const token = getAuthToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }

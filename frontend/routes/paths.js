@@ -19,6 +19,10 @@ export const paths = {
   canIRunIt: '/can-i-run-it',
   benchmarks: '/benchmarks',
   cracks: '/cracks',
+  squads: {
+    root: '/squads',
+    room: (id) => `/squads/${id}`,
+  },
   community: {
     root: '/community',
     post: (board, slug) => `/community/${board}/${slug}`,
@@ -64,6 +68,7 @@ export const paths = {
     games: `${ROOTS.ADMIN}/games`,
     benchmarks: `${ROOTS.ADMIN}/benchmarks`,
     cracks: `${ROOTS.ADMIN}/cracks`,
+    squads: `${ROOTS.ADMIN}/squads`,
     users: `${ROOTS.ADMIN}/users`,
     threads: `${ROOTS.ADMIN}/threads`,
     ads: `${ROOTS.ADMIN}/ads`,
@@ -100,6 +105,7 @@ export const paths = {
       games: `${ROOTS.ADMIN}/games`,
       benchmarks: `${ROOTS.ADMIN}/benchmarks`,
       cracks: `${ROOTS.ADMIN}/cracks`,
+      squads: `${ROOTS.ADMIN}/squads`,
       users: `${ROOTS.ADMIN}/users`,
       ads: `${ROOTS.ADMIN}/ads`,
       aiScraper: `${ROOTS.ADMIN}/ai-scraper`,

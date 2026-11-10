@@ -30,7 +30,7 @@ export function NavList({ data }) {
 
   const active = useActiveLink(data.path, !!data.children);
 
-  const [clientRect, setClientRect] = useState({ top: 0, height: 0 });
+  const [clientRect, setClientRect] = useState({ top: 0, height: 0, left: 0, width: 0 });
 
   useEffect(() => {
     if (openMenu) {
@@ -71,7 +71,12 @@ export function NavList({ data }) {
 
     if (element) {
       const rect = element.getBoundingClientRect();
-      setClientRect({ top: rect.top, height: rect.height });
+      setClientRect({
+        top: rect.top,
+        height: rect.height,
+        left: rect.left,
+        width: rect.width,
+      });
     }
   }, []);
 
@@ -79,9 +84,11 @@ export function NavList({ data }) {
     handleGetClientRect();
 
     window.addEventListener('scroll', handleGetClientRect);
+    window.addEventListener('resize', handleGetClientRect);
 
     return () => {
       window.removeEventListener('scroll', handleGetClientRect);
+      window.removeEventListener('resize', handleGetClientRect);
     };
   }, [handleGetClientRect]);
 
@@ -97,14 +104,11 @@ export function NavList({ data }) {
                 onMouseEnter={handleOpenMenu}
                 onMouseLeave={handleCloseMenu}
                 sx={{
-                  pt: 0.5,
-                  left: 0,
-                  right: 0,
-                  mx: 'auto',
+                  pt: 0.75,
                   position: 'fixed',
                   zIndex: theme.zIndex.modal,
-                  maxWidth: theme.breakpoints.values.lg,
                   top: Math.round(clientRect.top + clientRect.height),
+                  left: Math.round(Math.max(16, clientRect.left - 12)),
                 }}
               >
                 <Box
@@ -112,15 +116,19 @@ export function NavList({ data }) {
                   sx={{
                     ...paper({ theme, dropdown: true }),
                     borderRadius: 2,
-                    p: theme.spacing(5, 1, 1, 4),
+                    p: 1.5,
+                    minWidth: 260,
+                    maxWidth: 320,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    boxShadow: theme.customShadows?.dropdown || '0 12px 32px rgba(0,0,0,0.25)',
                   }}
                 >
                   <NavUl
                     sx={{
-                      gap: 3,
+                      gap: 1.5,
                       width: 1,
-                      flexWrap: 'wrap',
-                      flexDirection: 'row',
+                      flexDirection: 'column',
                     }}
                   >
                     {data.children.map((list) => (
@@ -156,31 +164,44 @@ function NavSubList({ data, subheader, sx, ...other }) {
       alignItems="flex-start"
       sx={{
         flex: '1 1 auto',
+        width: 1,
         ...(isDashboard && { maxWidth: { md: 1 / 3, lg: 540 } }),
         ...sx,
       }}
       {...other}
     >
-      <NavUl>
-        <ListSubheader
-          disableSticky
-          disableGutters
-          sx={{ fontSize: 11, color: 'text.primary', typography: 'overline' }}
-        >
-          {subheader}
-        </ListSubheader>
+      <NavUl sx={{ width: 1 }}>
+        {subheader && (
+          <ListSubheader
+            disableSticky
+            disableGutters
+            sx={{
+              fontSize: 10.5,
+              color: 'text.disabled',
+              typography: 'overline',
+              fontWeight: 800,
+              letterSpacing: 0.8,
+              lineHeight: 1.5,
+              mb: 0.5,
+              px: 1,
+            }}
+          >
+            {subheader}
+          </ListSubheader>
+        )}
 
         {data.map((item) =>
           isDashboard ? (
-            <NavLi key={item.title} sx={{ mt: 1.5 }}>
+            <NavLi key={item.title} sx={{ mt: 1 }}>
               <NavItemDashboard path={item.path} />
             </NavLi>
           ) : (
-            <NavLi key={item.title} sx={{ mt: 1.5 }}>
+            <NavLi key={item.title} sx={{ mb: 0.5, width: 1 }}>
               <NavItem
                 subItem
                 title={item.title}
                 path={item.path}
+                icon={item.icon}
                 active={item.path === removeLastSlash(pathname)}
               />
             </NavLi>

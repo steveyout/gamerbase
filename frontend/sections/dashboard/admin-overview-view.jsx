@@ -39,6 +39,7 @@ import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocom
 import { api } from 'src/utils/api';
 import { AdminAdsView } from 'src/sections/admin/admin-ads-view';
 import { AdminAiScraperView } from 'src/sections/admin/admin-ai-scraper-view';
+import { AdminSquadsView } from 'src/sections/admin/admin-squads-view';
 import { fRelativeOrDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
@@ -1465,6 +1466,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
         <Tab label="Broadcasts & Queue" value="notifications" icon={<Iconify icon="solar:bell-bing-bold" />} iconPosition="start" />
         <Tab label="Ads & Sponsorships" value="ads" icon={<Iconify icon="solar:tag-price-bold" />} iconPosition="start" />
         <Tab label="AI Web Scraper & UGC" value="ai_scraper" icon={<Iconify icon="solar:magic-stick-3-bold" />} iconPosition="start" />
+        <Tab label="Squad Lobbies" value="squads" icon={<Iconify icon="solar:users-group-two-rounded-bold" />} iconPosition="start" />
         <Tab label={`Dropdown Options (${optionsStats.total || dropdownOptions.length})`} value="options" icon={<Iconify icon="solar:tuning-square-2-bold" />} iconPosition="start" />
       </Tabs>
 
@@ -2899,6 +2901,12 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
       {currentTab === 'ai_scraper' && (
         <Box sx={{ mb: 4 }}>
           <AdminAiScraperView embedded />
+        </Box>
+      )}
+
+      {currentTab === 'squads' && (
+        <Box sx={{ mb: 4 }}>
+          <AdminSquadsView embedded />
         </Box>
       )}
 

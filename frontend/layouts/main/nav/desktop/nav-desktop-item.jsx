@@ -8,16 +8,14 @@ import ButtonBase from '@mui/material/ButtonBase';
 import CardActionArea from '@mui/material/CardActionArea';
 
 import { RouterLink } from 'src/routes/components';
-
 import { CONFIG } from 'src/config-global';
-
 import { Iconify } from 'src/components/iconify';
 import { useNavItem } from 'src/components/nav-section/hooks';
 
 // ----------------------------------------------------------------------
 
 export const NavItem = forwardRef(
-  ({ title, path, open, active, hasChild, externalLink, subItem, ...other }, ref) => {
+  ({ title, path, open, active, hasChild, externalLink, subItem, icon, ...other }, ref) => {
     const navItem = useNavItem({ path, hasChild, externalLink });
 
     return (
@@ -31,7 +29,25 @@ export const NavItem = forwardRef(
         {...navItem.baseProps}
         {...other}
       >
-        {title}
+        {icon && (
+          <Box
+            component="span"
+            sx={{
+              mr: 1.25,
+              width: 18,
+              height: 18,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: active ? 'primary.main' : 'text.secondary',
+              flexShrink: 0,
+            }}
+          >
+            {icon}
+          </Box>
+        )}
+
+        <span>{title}</span>
 
         {hasChild && <Iconify width={16} icon="eva:arrow-ios-downward-fill" sx={{ ml: 0.75 }} />}
       </StyledNavItem>
@@ -95,16 +111,23 @@ const StyledNavItem = styled(ButtonBase, {
     ...(subItem && {
       ...baseStyles.item,
       justifyContent: 'flex-start',
+      width: '100%',
+      px: 1.25,
+      py: 0.85,
+      borderRadius: theme.shape.borderRadius,
       color: theme.vars.palette.text.secondary,
       fontSize: theme.typography.pxToRem(13),
+      transition: theme.transitions.create(['background-color', 'color'], {
+        duration: theme.transitions.duration.shorter,
+      }),
       '&:hover': {
         color: theme.vars.palette.text.primary,
-        '&::before': baseStyles.dot,
+        backgroundColor: theme.vars.palette.action.hover,
       },
       ...(active && {
-        color: theme.vars.palette.text.primary,
+        color: theme.vars.palette.primary.main,
+        backgroundColor: theme.vars.palette.action.selected,
         fontWeight: theme.typography.fontWeightSemiBold,
-        '&::before': baseStyles.dot,
       }),
     }),
   };

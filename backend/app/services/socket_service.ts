@@ -24,6 +24,15 @@ class SocketService {
         socket.leave(`post:${postId}`)
       })
 
+      // Realtime squad room lobby & chat
+      socket.on('join_squad_room', (roomId: number | string) => {
+        socket.join(`squad_room:${roomId}`)
+      })
+
+      socket.on('leave_squad_room', (roomId: number | string) => {
+        socket.leave(`squad_room:${roomId}`)
+      })
+
       // Allow joining user notification room
       socket.on('authenticate_user', (userId: number | string) => {
         socket.join(`user:${userId}`)
@@ -80,6 +89,22 @@ class SocketService {
   public broadcastCrackStatusUpdated(crack: any) {
     if (!this.io) return
     this.io.emit('crack_status_updated', crack)
+  }
+
+  public broadcastSquadMessage(roomId: number, message: any) {
+    if (!this.io) return
+    this.io.to(`squad_room:${roomId}`).emit('squad_message_received', message)
+  }
+
+  public broadcastSquadSlotUpdate(roomId: number, data: any) {
+    if (!this.io) return
+    this.io.to(`squad_room:${roomId}`).emit('squad_slot_updated', data)
+    this.io.emit('squad_lobby_updated', { roomId, ...data })
+  }
+
+  public broadcastSquadRoomCreated(room: any) {
+    if (!this.io) return
+    this.io.emit('squad_room_created', room)
   }
 
   public dispatchNotification(

@@ -1,11 +1,12 @@
 packages:
   - 'frontend'
   - 'backend'
+  - 'mobile'
 
 allowBuilds:
   '@swc/core': true
   argon2: true
-  better-sqlite3: true
+  better-sqlite3: false
   browser-tabs-lock: true
   msgpackr-extract: true
   protobufjs: true

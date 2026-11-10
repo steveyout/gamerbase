@@ -27,6 +27,7 @@ import { igdbService } from '#services/igdb_service'
 import { redisService } from '#services/redis_service'
 import { queueService } from '#services/queue_service'
 import { eventLoggerService } from '#services/event_logger_service'
+import { socketService } from '#services/socket_service'
 import {
   updateUserRoleValidator,
   banUserValidator,
@@ -1475,7 +1476,16 @@ export default class AdminController {
 
     await redisService.delPattern('admin:stats*')
 
-    return response.created(notif.serialize())
+    const serialized = notif.serialize()
+    socketService.dispatchNotification(notif.userId, {
+      ...serialized,
+      type: notif.type,
+      title: notif.title,
+      message: notif.message,
+      link: notif.link || undefined,
+    } as any)
+
+    return response.created(serialized)
   }
 
   /**

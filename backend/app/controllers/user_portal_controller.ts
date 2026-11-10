@@ -205,6 +205,11 @@ export default class UserPortalController {
    * User Notifications Feed
    * GET /api/v1/user/notifications
    */
+  async getPublicNotifications({ response }: HttpContext) {
+    const notifications = await Notification.query().whereNull('user_id').orderBy('created_at', 'desc').limit(40)
+    return response.ok(notifications.map((n) => n.serialize()))
+  }
+
   async getNotifications({ auth, response }: HttpContext) {
     const user = auth.user!
     const notifications = await Notification.query()

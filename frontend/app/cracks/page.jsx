@@ -4,7 +4,7 @@ import { UnifiedGamesCatalog } from 'src/components/games/unified-games-catalog'
 
 export const revalidate = 60; // ISR: 1 minute
 
-const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:3333/api/v1';
+const API_URL = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
 
 async function getInitialCracksData() {
   try {

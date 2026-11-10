@@ -33,6 +33,9 @@ export interface ApiDefinition {
     avatars: {
       list: typeof routes['public.avatars.list']
     }
+    notifications: {
+      list: typeof routes['public.notifications.list']
+    }
   }
   games: {
     index: typeof routes['games.index']
@@ -43,6 +46,7 @@ export interface ApiDefinition {
     searchIgdb: typeof routes['games.search_igdb']
     popularIgdb: typeof routes['games.popular_igdb']
     syncIgdb: typeof routes['games.sync_igdb']
+    repairCovers: typeof routes['games.repair_covers']
   }
   hardware: {
     search: typeof routes['hardware.search']
@@ -104,6 +108,24 @@ export interface ApiDefinition {
       vote: typeof routes['user.crack_submissions.vote']
     }
   }
+  squads: {
+    rooms: {
+      list: typeof routes['squads.rooms.list']
+      show: typeof routes['squads.rooms.show']
+      create: typeof routes['squads.rooms.create']
+      status: typeof routes['squads.rooms.status']
+      join: typeof routes['squads.rooms.join']
+      leave: typeof routes['squads.rooms.leave']
+      messages: typeof routes['squads.rooms.messages']
+    }
+    playmates: {
+      list: typeof routes['squads.playmates.list']
+    }
+    profile: {
+      get: typeof routes['squads.profile.get']
+      save: typeof routes['squads.profile.save']
+    }
+  }
   admin: {
     getStats: typeof routes['admin.get_stats']
     listAuditLogs: typeof routes['admin.list_audit_logs']
@@ -115,6 +137,7 @@ export interface ApiDefinition {
     updateUserRole: typeof routes['admin.update_user_role']
     toggleBanUser: typeof routes['admin.toggle_ban_user']
     deleteUser: typeof routes['admin.delete_user']
+    bulkUserAction: typeof routes['admin.bulk_user_action']
     listGames: typeof routes['admin.list_games']
     createGame: typeof routes['admin.create_game']
     updateGame: typeof routes['admin.update_game']
@@ -134,6 +157,7 @@ export interface ApiDefinition {
       list: typeof routes['admin.crack_submissions.list']
       moderate: typeof routes['admin.crack_submissions.moderate']
     }
+    bulkCrackSubmissionsAction: typeof routes['admin.bulk_crack_submissions_action']
     listNotifications: typeof routes['admin.list_notifications']
     createNotification: typeof routes['admin.create_notification']
     deleteNotification: typeof routes['admin.delete_notification']
@@ -158,8 +182,29 @@ export interface ApiDefinition {
     restoreBackup: typeof routes['admin.restore_backup']
     deleteBackup: typeof routes['admin.delete_backup']
     reindexSeo: typeof routes['admin.reindex_seo']
-    bulkUserAction: typeof routes['admin.bulk_user_action']
-    bulkCrackSubmissionsAction: typeof routes['admin.bulk_crack_submissions_action']
+    aiScraper: {
+      jobs: {
+        list: typeof routes['admin.ai_scraper.jobs.list']
+        show: typeof routes['admin.ai_scraper.jobs.show']
+        update: typeof routes['admin.ai_scraper.jobs.update']
+        delete: typeof routes['admin.ai_scraper.jobs.delete']
+      }
+      preview: typeof routes['admin.ai_scraper.preview']
+      publish: typeof routes['admin.ai_scraper.publish']
+      cronFeeds: {
+        list: typeof routes['admin.ai_scraper.cron_feeds.list']
+        create: typeof routes['admin.ai_scraper.cron_feeds.create']
+        update: typeof routes['admin.ai_scraper.cron_feeds.update']
+        run: typeof routes['admin.ai_scraper.cron_feeds.run']
+        toggle: typeof routes['admin.ai_scraper.cron_feeds.toggle']
+        delete: typeof routes['admin.ai_scraper.cron_feeds.delete']
+      }
+      runCorePipeline: typeof routes['admin.ai_scraper.run_core_pipeline']
+    }
+  }
+  crackSubmissions: {
+    adminReview: typeof routes['crack_submissions.admin_review']
+    destroy: typeof routes['crack_submissions.destroy']
   }
   adsAndAiScraper: {
     getSmtpConfig: typeof routes['ads_and_ai_scraper.get_smtp_config']
@@ -170,16 +215,13 @@ export interface ApiDefinition {
     updateAd: typeof routes['ads_and_ai_scraper.update_ad']
     toggleAd: typeof routes['ads_and_ai_scraper.toggle_ad']
     deleteAd: typeof routes['ads_and_ai_scraper.delete_ad']
-    listScrapeJobs: typeof routes['ads_and_ai_scraper.list_scrape_jobs']
-    previewScrapeUrl: typeof routes['ads_and_ai_scraper.preview_scrape_url']
-    publishScrapedContent: typeof routes['ads_and_ai_scraper.publish_scraped_content']
-    deleteScrapeJob: typeof routes['ads_and_ai_scraper.delete_scrape_job']
-    listCronFeeds: typeof routes['ads_and_ai_scraper.list_cron_feeds']
-    createOrUpdateCronFeed: typeof routes['ads_and_ai_scraper.create_or_update_cron_feed']
-    runCronFeedNow: typeof routes['ads_and_ai_scraper.run_cron_feed_now']
-    toggleCronFeed: typeof routes['ads_and_ai_scraper.toggle_cron_feed']
-    deleteCronFeed: typeof routes['ads_and_ai_scraper.delete_cron_feed']
     bulkAdAction: typeof routes['ads_and_ai_scraper.bulk_ad_action']
     bulkDeleteScrapeJobs: typeof routes['ads_and_ai_scraper.bulk_delete_scrape_jobs']
+  }
+  squadRooms: {
+    adminListRooms: typeof routes['squad_rooms.admin_list_rooms']
+    adminUpdateRoom: typeof routes['squad_rooms.admin_update_room']
+    adminDeleteRoom: typeof routes['squad_rooms.admin_delete_room']
+    adminBulkAction: typeof routes['squad_rooms.admin_bulk_action']
   }
 }

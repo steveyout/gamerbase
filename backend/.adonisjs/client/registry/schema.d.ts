@@ -839,6 +839,149 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['listAvatars']>>>
     }
   }
+  'public.notifications.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/notifications/public'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPublicNotifications']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPublicNotifications']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPublicNotifications']>>>
+    }
+  }
+  'squads.rooms.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/squads/rooms'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listRooms']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listRooms']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listRooms']>>>
+    }
+  }
+  'squads.rooms.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/squads/rooms/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getRoom']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getRoom']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getRoom']>>>
+    }
+  }
+  'squads.playmates.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/squads/playmates'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listPlaymates']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listPlaymates']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['listPlaymates']>>>
+    }
+  }
+  'squads.rooms.create': {
+    methods: ["POST"]
+    pattern: '/api/v1/squads/rooms'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/squad_validator').createSquadRoomValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/squad_validator').createSquadRoomValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['createRoom']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['createRoom']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['createRoom']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'squads.rooms.status': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/squads/rooms/:id/status'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['updateRoomStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['updateRoomStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['updateRoomStatus']>>>
+    }
+  }
+  'squads.rooms.join': {
+    methods: ["POST"]
+    pattern: '/api/v1/squads/rooms/:id/join'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/squad_validator').joinSquadRoomValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/squad_validator').joinSquadRoomValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['joinSlot']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['joinSlot']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['joinSlot']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'squads.rooms.leave': {
+    methods: ["POST"]
+    pattern: '/api/v1/squads/rooms/:id/leave'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['leaveSlot']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['leaveSlot']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['leaveSlot']>>>
+    }
+  }
+  'squads.rooms.messages': {
+    methods: ["POST"]
+    pattern: '/api/v1/squads/rooms/:id/messages'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/squad_validator').sendSquadMessageValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/squad_validator').sendSquadMessageValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['sendMessage']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['sendMessage']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['sendMessage']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'squads.profile.get': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/squads/profile'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getMyPlaymateProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getMyPlaymateProfile']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['getMyPlaymateProfile']>>>
+    }
+  }
+  'squads.profile.save': {
+    methods: ["POST"]
+    pattern: '/api/v1/squads/profile'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/squad_validator').savePlaymateProfileValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/squad_validator').savePlaymateProfileValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['savePlaymateProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['savePlaymateProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['savePlaymateProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.get_stats': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/stats'
@@ -969,6 +1112,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['deleteUser']>>>
     }
   }
+  'admin.bulk_user_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/users/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+    }
+  }
   'admin.list_games': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/games'
@@ -1032,6 +1188,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['syncIgdb']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'games.repair_covers': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/games/repair-covers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCovers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCovers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCovers']>>>
     }
   }
   'admin.list_benchmarks': {
@@ -1146,9 +1315,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['index']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminList']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminList']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminList']>>>
     }
   }
   'admin.crack_submissions.moderate': {
@@ -1162,6 +1331,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['moderate']>>>
+    }
+  }
+  'crack_submissions.admin_review': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/crack-submissions/:id/status'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminReview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminReview']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['adminReview']>>>
+    }
+  }
+  'crack_submissions.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/crack-submissions/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/crack_submissions_controller').default['destroy']>>>
+    }
+  }
+  'admin.bulk_crack_submissions_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/crack-submissions/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
     }
   }
   'admin.list_notifications': {
@@ -1580,7 +1788,20 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteAd']>>>
     }
   }
-  'ads_and_ai_scraper.list_scrape_jobs': {
+  'ads_and_ai_scraper.bulk_ad_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ads/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
+    }
+  }
+  'admin.ai_scraper.jobs.list': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/ai-scraper/jobs'
     types: {
@@ -1593,7 +1814,33 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listScrapeJobs']>>>
     }
   }
-  'ads_and_ai_scraper.preview_scrape_url': {
+  'admin.ai_scraper.jobs.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/ai-scraper/jobs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getScrapeJob']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getScrapeJob']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['getScrapeJob']>>>
+    }
+  }
+  'admin.ai_scraper.jobs.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/ai-scraper/jobs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateScrapeJob']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateScrapeJob']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateScrapeJob']>>>
+    }
+  }
+  'admin.ai_scraper.preview': {
     methods: ["POST"]
     pattern: '/api/v1/admin/ai-scraper/preview'
     types: {
@@ -1606,7 +1853,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['previewScrapeUrl']>>>
     }
   }
-  'ads_and_ai_scraper.publish_scraped_content': {
+  'admin.ai_scraper.publish': {
     methods: ["POST"]
     pattern: '/api/v1/admin/ai-scraper/publish'
     types: {
@@ -1619,7 +1866,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['publishScrapedContent']>>>
     }
   }
-  'ads_and_ai_scraper.delete_scrape_job': {
+  'admin.ai_scraper.jobs.delete': {
     methods: ["DELETE"]
     pattern: '/api/v1/admin/ai-scraper/jobs/:id'
     types: {
@@ -1630,84 +1877,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteScrapeJob']>>>
-    }
-  }
-  'ads_and_ai_scraper.list_cron_feeds': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
-    }
-  }
-  'ads_and_ai_scraper.create_or_update_cron_feed': {
-    methods: ["POST"]
-    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
-    }
-  }
-  'ads_and_ai_scraper.run_cron_feed_now': {
-    methods: ["POST"]
-    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/run'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
-    }
-  }
-  'ads_and_ai_scraper.toggle_cron_feed': {
-    methods: ["PATCH"]
-    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/toggle'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
-    }
-  }
-  'ads_and_ai_scraper.delete_cron_feed': {
-    methods: ["DELETE"]
-    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
-    }
-  }
-  'ads_and_ai_scraper.bulk_ad_action': {
-    methods: ["POST"]
-    pattern: '/api/v1/admin/ads/bulk-action'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkAdAction']>>>
     }
   }
   'ads_and_ai_scraper.bulk_delete_scrape_jobs': {
@@ -1723,30 +1892,147 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['bulkDeleteScrapeJobs']>>>
     }
   }
-  'admin.bulk_user_action': {
-    methods: ["POST"]
-    pattern: '/api/v1/admin/users/bulk-action'
+  'admin.ai_scraper.cron_feeds.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
     types: {
       body: {}
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkUserAction']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['listCronFeeds']>>>
     }
   }
-  'admin.bulk_crack_submissions_action': {
+  'admin.ai_scraper.cron_feeds.create': {
     methods: ["POST"]
-    pattern: '/api/v1/admin/crack-submissions/bulk-action'
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds'
     types: {
       body: {}
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['bulkCrackSubmissionsAction']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['createOrUpdateCronFeed']>>>
+    }
+  }
+  'admin.ai_scraper.cron_feeds.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['updateCronFeed']>>>
+    }
+  }
+  'admin.ai_scraper.run_core_pipeline': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/run-core-pipeline'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCorePipeline']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCorePipeline']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCorePipeline']>>>
+    }
+  }
+  'admin.ai_scraper.cron_feeds.run': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/run'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['runCronFeedNow']>>>
+    }
+  }
+  'admin.ai_scraper.cron_feeds.toggle': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id/toggle'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['toggleCronFeed']>>>
+    }
+  }
+  'admin.ai_scraper.cron_feeds.delete': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/ai-scraper/cron-feeds/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ads_and_ai_scraper_controller').default['deleteCronFeed']>>>
+    }
+  }
+  'squad_rooms.admin_list_rooms': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admin/squads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminListRooms']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminListRooms']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminListRooms']>>>
+    }
+  }
+  'squad_rooms.admin_update_room': {
+    methods: ["PATCH"]
+    pattern: '/api/v1/admin/squads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminUpdateRoom']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminUpdateRoom']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminUpdateRoom']>>>
+    }
+  }
+  'squad_rooms.admin_delete_room': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/admin/squads/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminDeleteRoom']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminDeleteRoom']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminDeleteRoom']>>>
+    }
+  }
+  'squad_rooms.admin_bulk_action': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/squads/bulk-action'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminBulkAction']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminBulkAction']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/squad_rooms_controller').default['adminBulkAction']>>>
     }
   }
 }

@@ -54,6 +54,9 @@ import { AdSlot } from 'src/components/monetization/ad-slot'
 import { api } from 'src/utils/api'
 import { PostFeedSkeleton } from 'src/components/community/community-skeleton'
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete'
+import { CreateSquadDialog } from 'src/sections/squads/create-squad-dialog'
+import { Iconify } from 'src/components/iconify'
+import { alpha } from '@mui/material/styles'
 import { paths } from 'src/routes/paths'
 import { useAuthContext } from 'src/auth/hooks'
 import { playNotificationSound, isSoundEnabled, setSoundEnabled } from 'src/utils/notification-sound'
@@ -169,6 +172,7 @@ export default function CommunityFeedPage() {
 
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([])
   const [openModal, setOpenModal] = useState(false)
+  const [squadDialogOpen, setSquadDialogOpen] = useState(false)
   const [soundActive, setSoundActive] = useState(true)
   const [boards, setBoards] = useState<any[]>([])
   const [selectedPostBoard, setSelectedPostBoard] = useState('pc-gaming')
@@ -1427,6 +1431,61 @@ export default function CommunityFeedPage() {
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 900 }}>Create Post in Gaming Community</DialogTitle>
         <DialogContent dividers>
+          <Box
+            sx={{
+              p: 2,
+              mb: 2.5,
+              borderRadius: 2,
+              bgcolor: (t: any) => alpha(t.palette.primary.main, 0.08),
+              border: '1px solid',
+              borderColor: (t: any) => alpha(t.palette.primary.main, 0.25),
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 1.5,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1.5}>
+              <Box
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 1.5,
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Iconify icon="solar:users-group-two-rounded-bold" width={20} />
+              </Box>
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                  Need teammates or want to host a live squad lobby?
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Create a matchmaking room with country/language filters and real-time in-lobby chat.
+                </Typography>
+              </Box>
+            </Stack>
+            <Button
+              variant="contained"
+              color="primary"
+              size="small"
+              startIcon={<Iconify icon="solar:rocket-bold" />}
+              onClick={() => {
+                setOpenModal(false);
+                setSquadDialogOpen(true);
+              }}
+              sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}
+            >
+              Host Squad Lobby
+            </Button>
+          </Box>
+
           <Alert severity="info" sx={{ mb: 2.5, fontSize: 13, borderRadius: 1.5 }}>
             <strong>Gaming & Hardware Platform:</strong> All posts must adhere to video games, PC
             hardware/specs, frame rate optimization, DRM status, or gaming intel. Non-gaming and
@@ -1556,6 +1615,18 @@ export default function CommunityFeedPage() {
           >
             {aiChecking ? 'AI Checking...' : 'AI Gaming Check + Polish'}
           </Button>
+          <Button
+            variant={"soft" as any}
+            color="primary"
+            startIcon={<Iconify icon="solar:users-group-two-rounded-bold" />}
+            onClick={() => {
+              setOpenModal(false);
+              setSquadDialogOpen(true);
+            }}
+            sx={{ fontWeight: 800, mr: 1 }}
+          >
+            Host Squad Lobby Instead
+          </Button>
           <Button onClick={() => setOpenModal(false)}>Cancel</Button>
           <Button
             variant="contained"
@@ -1567,6 +1638,19 @@ export default function CommunityFeedPage() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Host Squad Lobby Dialog */}
+      <CreateSquadDialog
+        open={squadDialogOpen}
+        onClose={() => setSquadDialogOpen(false)}
+        defaultGameName={
+          selectedGame
+            ? typeof selectedGame === 'string'
+              ? selectedGame
+              : selectedGame.title || ''
+            : 'PUBG: BATTLEGROUNDS'
+        }
+      />
     </MainLayout>
   )
 }

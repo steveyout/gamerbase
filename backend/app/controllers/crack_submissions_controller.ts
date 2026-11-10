@@ -68,6 +68,13 @@ export default class CrackSubmissionsController {
   }
 
   /**
+   * Admin list alias for GET /api/v1/admin/crack-submissions
+   */
+  async adminList(ctx: HttpContext) {
+    return this.index(ctx)
+  }
+
+  /**
    * User submits a crack status update
    * POST /api/v1/user/crack-submissions
    */
@@ -376,9 +383,9 @@ export default class CrackSubmissionsController {
     }
 
     const submission = await CrackSubmission.findOrFail(params.id)
-    const action = request.input('action') // 'verify' or 'reject'
+    const action = request.input('action') || request.input('status') // 'verify'/'verified' or 'reject'/'rejected'
 
-    if (action === 'verify') {
+    if (action === 'verify' || action === 'verified') {
       submission.verificationStatus = 'verified'
       if (!submission.karmaAwarded) {
         submission.karmaAwarded = true
@@ -456,5 +463,26 @@ export default class CrackSubmissionsController {
 
       return response.ok({ message: `Submission #${submission.id} marked as REJECTED`, submission: submission.serialize() })
     }
+  }
+
+  /**
+   * Admin review alias for PATCH /api/v1/admin/crack-submissions/:id/status
+   */
+  async adminReview(ctx: HttpContext) {
+    return this.moderate(ctx)
+  }
+
+  /**
+   * Delete a crack submission
+   * DELETE /api/v1/admin/crack-submissions/:id
+   */
+  async destroy({ auth, params, response }: HttpContext) {
+    const admin = auth.getUserOrFail()
+    if (!['admin', 'moderator'].includes(admin.role)) {
+      return response.status(403).json({ error: 'Access denied: Admin or Moderator role required' })
+    }
+    const submission = await CrackSubmission.findOrFail(params.id)
+    await submission.delete()
+    return response.ok({ message: `Submission #${params.id} deleted` })
   }
 }

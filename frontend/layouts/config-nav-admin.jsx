@@ -62,6 +62,11 @@ export const adminNavData = [
         icon: <Iconify icon="solar:lock-keyhole-minimalistic-bold-duotone" />,
       },
       {
+        title: 'Squad Lobbies & Playmates',
+        path: paths.admin.squads,
+        icon: <Iconify icon="solar:user-hand-up-bold-duotone" />,
+      },
+      {
         title: 'Community Threads & Boards',
         path: paths.admin.threads,
         icon: <Iconify icon="solar:chat-round-line-bold-duotone" />,
@@ -103,18 +108,18 @@ export const adminNavData = [
   },
 
   /**
-   * System & Operations
+   * Platform Operations & Integrity
    */
   {
-    subheader: 'System & Operations',
+    subheader: 'Operations & SEO',
     items: [
       {
-        title: 'SEO & Search Index',
+        title: 'SEO & Search Indexing',
         path: paths.admin.seo,
         icon: <Iconify icon="solar:globus-bold-duotone" />,
       },
       {
-        title: 'Database & Backups',
+        title: 'Database Snapshots & Backups',
         path: paths.admin.backup,
         icon: <Iconify icon="solar:database-bold-duotone" />,
       },
@@ -122,25 +127,6 @@ export const adminNavData = [
         title: 'Security & Audit Logs',
         path: paths.admin.auditLogs,
         icon: <Iconify icon="solar:shield-check-bold-duotone" />,
-      },
-    ],
-  },
-
-  /**
-   * Quick Shortcuts
-   */
-  {
-    subheader: 'Shortcuts',
-    items: [
-      {
-        title: 'Exit to Gamer Dashboard',
-        path: paths.dashboard.root,
-        icon: <Iconify icon="solar:arrow-left-bold-duotone" />,
-      },
-      {
-        title: 'Public Platform',
-        path: '/',
-        icon: <Iconify icon="solar:home-angle-bold-duotone" />,
       },
     ],
   },

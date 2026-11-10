@@ -458,8 +458,10 @@ export class EventLogSchema extends BaseModel {
 }
 
 export class GameCrackSchema extends BaseModel {
-  static $columns = ['crackDate', 'createdAt', 'daysUntilCrack', 'drmProtection', 'gameId', 'gameTitle', 'id', 'notes', 'performanceImpact', 'sceneGroup', 'slug', 'status', 'updatedAt'] as const
+  static $columns = ['checkedAt', 'crackDate', 'createdAt', 'daysUntilCrack', 'drmProtection', 'gameId', 'gameTitle', 'id', 'notes', 'performanceImpact', 'sceneGroup', 'slug', 'status', 'updatedAt'] as const
   $columns = GameCrackSchema.$columns
+  @column.dateTime()
+  declare checkedAt: DateTime | null
   @column.date()
   declare crackDate: DateTime | null
   @column.dateTime({ autoCreate: true })
@@ -698,6 +700,53 @@ export class NotificationSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class PlaymateProfileSchema extends BaseModel {
+  static $columns = ['avatarUrl', 'bio', 'country', 'countryCode', 'createdAt', 'discordTag', 'displayName', 'epicGamesId', 'favoriteGames', 'id', 'isLookingForSquad', 'language', 'micPreferred', 'playstyle', 'psnId', 'pubgId', 'riotId', 'steamId', 'updatedAt', 'userId', 'xboxGamertag'] as const
+  $columns = PlaymateProfileSchema.$columns
+  @column()
+  declare avatarUrl: string | null
+  @column()
+  declare bio: string | null
+  @column()
+  declare country: string | null
+  @column()
+  declare countryCode: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare discordTag: string | null
+  @column()
+  declare displayName: string
+  @column()
+  declare epicGamesId: string | null
+  @column()
+  declare favoriteGames: any | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isLookingForSquad: boolean
+  @column()
+  declare language: string | null
+  @column()
+  declare micPreferred: boolean
+  @column()
+  declare playstyle: string
+  @column()
+  declare psnId: string | null
+  @column()
+  declare pubgId: string | null
+  @column()
+  declare riotId: string | null
+  @column()
+  declare steamId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number
+  @column()
+  declare xboxGamertag: string | null
+}
+
 export class SessionSchema extends BaseModel {
   static $columns = ['data', 'expiresAt', 'id', 'userId'] as const
   $columns = SessionSchema.$columns
@@ -709,6 +758,117 @@ export class SessionSchema extends BaseModel {
   declare id: string
   @column()
   declare userId: string | null
+}
+
+export class SquadRoomMemberSchema extends BaseModel {
+  static $columns = ['avatarUrl', 'createdAt', 'discordTag', 'displayName', 'id', 'inGameId', 'micAvailable', 'role', 'roomId', 'status', 'updatedAt', 'userId'] as const
+  $columns = SquadRoomMemberSchema.$columns
+  @column()
+  declare avatarUrl: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare discordTag: string | null
+  @column()
+  declare displayName: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare inGameId: string | null
+  @column()
+  declare micAvailable: boolean
+  @column()
+  declare role: string
+  @column()
+  declare roomId: number
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
+export class SquadRoomMessageSchema extends BaseModel {
+  static $columns = ['content', 'createdAt', 'id', 'isSystem', 'roomId', 'senderAvatarUrl', 'senderName', 'updatedAt', 'userId'] as const
+  $columns = SquadRoomMessageSchema.$columns
+  @column()
+  declare content: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isSystem: boolean
+  @column()
+  declare roomId: number
+  @column()
+  declare senderAvatarUrl: string | null
+  @column()
+  declare senderName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
+export class SquadRoomSchema extends BaseModel {
+  static $columns = ['country', 'countryCode', 'createdAt', 'creatorAvatarUrl', 'creatorName', 'creatorUserId', 'currentPlayers', 'description', 'expiresAt', 'gameCoverUrl', 'gameId', 'gameName', 'gameSlug', 'hostDiscordTag', 'hostInGameId', 'id', 'language', 'maxPlayers', 'micRequired', 'platform', 'playstyle', 'rankTier', 'roomCode', 'status', 'title', 'updatedAt', 'voiceChannel'] as const
+  $columns = SquadRoomSchema.$columns
+  @column()
+  declare country: string
+  @column()
+  declare countryCode: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare creatorAvatarUrl: string | null
+  @column()
+  declare creatorName: string
+  @column()
+  declare creatorUserId: number
+  @column()
+  declare currentPlayers: number
+  @column()
+  declare description: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare gameCoverUrl: string | null
+  @column()
+  declare gameId: number | null
+  @column()
+  declare gameName: string
+  @column()
+  declare gameSlug: string | null
+  @column()
+  declare hostDiscordTag: string | null
+  @column()
+  declare hostInGameId: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare language: string
+  @column()
+  declare maxPlayers: number
+  @column()
+  declare micRequired: boolean
+  @column()
+  declare platform: string
+  @column()
+  declare playstyle: string
+  @column()
+  declare rankTier: string | null
+  @column()
+  declare roomCode: string | null
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare voiceChannel: string
 }
 
 export class SystemBackupSchema extends BaseModel {

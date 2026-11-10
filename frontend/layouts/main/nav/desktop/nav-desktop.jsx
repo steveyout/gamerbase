@@ -11,7 +11,7 @@ export function NavDesktop({ data, sx }) {
     <Stack component="nav" sx={{ height: 1, flexShrink: 0, ...sx }}>
       <NavUl
         sx={{
-          gap: { md: 2, lg: 3.25, xl: 4.5 },
+          gap: { md: 1.5, lg: 2.25, xl: 3.25 },
           height: 1,
           flexDirection: 'row',
           alignItems: 'center',
