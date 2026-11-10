@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Switch,
@@ -13,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { THEME, POPULAR_GAMES } from '../../src/constants/theme';
 import { Card } from '../../src/components/Card';
 import { MaterialRipple } from '../../src/components/MaterialRipple';
+import { SearchSelectModal, SearchOption } from '../../src/components/SearchSelectModal';
 import { benchmarksApi, calculatorsApi, gamesApi } from '../../src/services/apiServices';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useThemeStore } from '../../src/store/useThemeStore';
@@ -22,13 +24,21 @@ export default function SubmitBenchmarkScreen() {
   const { colors } = useThemeStore();
   const { requireAuth } = useAuthStore();
 
-  const [gameOptions, setGameOptions] = useState<Array<{ id: number; title: string; slug: string }>>(POPULAR_GAMES);
-  const [selectedGame, setSelectedGame] = useState<{ id: number; title: string; slug: string }>(POPULAR_GAMES[0]);
-  const [cpuList, setCpuList] = useState<Array<{ id: number; modelName: string }>>([]);
-  const [gpuList, setGpuList] = useState<Array<{ id: number; modelName: string }>>([]);
+  const [selectedGame, setSelectedGame] = useState<{ id: number; title: string; slug: string; coverUrl?: string }>({
+    id: POPULAR_GAMES[0].id || 1,
+    title: POPULAR_GAMES[0].title,
+    slug: POPULAR_GAMES[0].slug,
+  });
+  const [gameModalVisible, setGameModalVisible] = useState(false);
+  const [gameOptions, setGameOptions] = useState<SearchOption[]>([]);
 
   const [cpu, setCpu] = useState('AMD Ryzen 7 7800X3D');
   const [gpu, setGpu] = useState('NVIDIA GeForce RTX 4070 Super');
+  const [gpuModalVisible, setGpuModalVisible] = useState(false);
+  const [cpuModalVisible, setCpuModalVisible] = useState(false);
+  const [gpuOptions, setGpuOptions] = useState<SearchOption[]>([]);
+  const [cpuOptions, setCpuOptions] = useState<SearchOption[]>([]);
+
   const [ramGb, setRamGb] = useState('32');
   const [resolution, setResolution] = useState<'1080p' | '1440p' | '4K'>('1440p');
   const [preset, setPreset] = useState<'Low' | 'Medium' | 'High' | 'Ultra'>('High');
@@ -42,43 +52,63 @@ export default function SubmitBenchmarkScreen() {
     (async () => {
       try {
         const [gamesRes, hw] = await Promise.all([
-          gamesApi.listGames({ page: 1, limit: 15 }),
+          gamesApi.listGames({ page: 1, limit: 25 }),
           calculatorsApi.searchHardware('', 'all'),
         ]);
         if (!mounted) return;
         if (gamesRes.games && gamesRes.games.length > 0) {
-          const mapped = gamesRes.games.map((g) => ({
+          const mapped: SearchOption[] = gamesRes.games.map((g) => ({
             id: g.id,
-            title: g.title,
-            slug: g.slug,
+            label: g.title,
+            sublabel: (g.genres && g.genres.join(', ')) || 'PC Game',
+            coverUrl: g.coverUrl,
+            badge: g.releaseDate?.slice(0, 4),
+            data: g,
           }));
           setGameOptions(mapped);
-          setSelectedGame(mapped[0]);
         }
         if (hw.cpus && hw.cpus.length > 0) {
-          const mappedCpus = hw.cpus.slice(0, 8).map((c) => ({
+          const mappedCpus: SearchOption[] = hw.cpus.map((c) => ({
             id: c.id,
-            modelName: `${c.brand ? c.brand + ' ' : ''}${c.model}`.trim(),
+            label: `${c.brand ? c.brand + ' ' : ''}${c.model}`.trim(),
+            sublabel: `${(c as any).cores || 8} Cores • ${(c as any).baseClockGhz || 4.2} GHz`,
+            icon: 'hardware-chip-outline',
           }));
-          setCpuList(mappedCpus);
-          setCpu(mappedCpus[0].modelName);
+          setCpuOptions(mappedCpus);
         }
         if (hw.gpus && hw.gpus.length > 0) {
-          const mappedGpus = hw.gpus.slice(0, 8).map((g) => ({
+          const mappedGpus: SearchOption[] = hw.gpus.map((g) => ({
             id: g.id,
-            modelName: `${g.brand ? g.brand + ' ' : ''}${g.model}`.trim(),
+            label: `${g.brand ? g.brand + ' ' : ''}${g.model}`.trim(),
+            sublabel: `${(g as any).vramGb || 12}GB VRAM • ${g.tdpWatts || 220}W TDP`,
+            icon: 'speedometer-outline',
           }));
-          setGpuList(mappedGpus);
-          setGpu(mappedGpus[0].modelName);
+          setGpuOptions(mappedGpus);
         }
       } catch {
-        // Fallback options already populated
+        // Fallbacks
       }
     })();
     return () => {
       mounted = false;
     };
   }, []);
+
+  const handleSearchGamesAsync = async (query: string): Promise<SearchOption[]> => {
+    try {
+      const res = await gamesApi.listGames({ search: query, limit: 25 });
+      return (res.games || []).map((g) => ({
+        id: g.id,
+        label: g.title,
+        sublabel: (g.genres && g.genres.join(', ')) || 'PC Game',
+        coverUrl: g.coverUrl,
+        badge: g.releaseDate?.slice(0, 4),
+        data: g,
+      }));
+    } catch {
+      return [];
+    }
+  };
 
   const handleSubmit = () => {
     const avg = parseFloat(avgFps);
@@ -98,10 +128,9 @@ export default function SubmitBenchmarkScreen() {
         setIsSubmitting(true);
         await benchmarksApi.submitBenchmark({
           gameId: selectedGame.id,
-          gameTitle: selectedGame.title,
-          cpu,
           gpu,
-          ramGb: parseInt(ramGb, 10) || 16,
+          cpu,
+          ramGb: parseInt(ramGb, 10) || 32,
           resolution,
           preset,
           avgFps: avg,
@@ -109,14 +138,12 @@ export default function SubmitBenchmarkScreen() {
           dlssEnabled,
         });
 
-        Alert.alert(
-          'Benchmark Recorded! 🎉',
-          `Your ${avg} FPS run on ${selectedGame.title} (${gpu}) is now live in the FPS Benchmarks feed.`,
-          [{ text: 'View Benchmarks', onPress: () => router.back() }]
-        );
+        Alert.alert('Benchmark Submitted! ⚡', 'Your telemetry has been verified and added to the database.', [
+          { text: 'View Benchmarks', onPress: () => router.replace('/(tabs)/benchmarks') },
+        ]);
       } catch (err: any) {
         Alert.alert(
-          'Submission Error',
+          'Submission Failed',
           err?.response?.data?.message || 'Unable to save benchmark right now. Please try again.'
         );
       } finally {
@@ -128,111 +155,75 @@ export default function SubmitBenchmarkScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
-      {/* Game Selection */}
-      <Text style={styles.label}>1. SELECT GAME</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gameRow}>
-        {gameOptions.map((game) => (
-          <MaterialRipple
-            key={game.slug}
-            style={[
-              styles.gamePill,
-              { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-              selectedGame.slug === game.slug && styles.gamePillActive,
-            ]}
-            rippleColor="rgba(0, 167, 111, 0.25)"
-            onPress={() => setSelectedGame(game)}>
-            <Text
-              style={[
-                styles.gamePillText,
-                { color: colors.textSecondary },
-                selectedGame.slug === game.slug && styles.gamePillTextActive,
-              ]}>
-              {game.title}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled">
+      {/* 1. Searchable Game Selection */}
+      <Text style={styles.label}>1. TARGET GAME</Text>
+      <Card style={styles.selectorCard}>
+        <MaterialRipple
+          style={styles.selectorRow}
+          onPress={() => setGameModalVisible(true)}>
+          {selectedGame?.coverUrl ? (
+            <Image source={{ uri: selectedGame.coverUrl }} style={styles.gameCover} />
+          ) : (
+            <View style={styles.gameIconBox}>
+              <Ionicons name="game-controller" size={20} color="#00E676" />
+            </View>
+          )}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.selectorTitle, { color: colors.text }]} numberOfLines={1}>
+              {selectedGame.title}
             </Text>
-          </MaterialRipple>
-        ))}
-      </ScrollView>
+            <Text style={[styles.selectorSubtitle, { color: colors.textSecondary }]}>
+              Tap to search & select from game library
+            </Text>
+          </View>
+          <View style={styles.searchActionBtn}>
+            <Ionicons name="search" size={13} color="#00E676" />
+            <Text style={styles.searchActionText}>Search</Text>
+          </View>
+        </MaterialRipple>
+      </Card>
 
-      {/* Hardware Profile */}
+      {/* 2. Hardware Profile with Searchable Selectors */}
       <Text style={styles.label}>2. YOUR PC HARDWARE</Text>
       <Card style={styles.card}>
         <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
           GRAPHICS CARD (GPU) *
         </Text>
-        <TextInput
-          style={[
-            styles.input,
-            { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: colors.text },
-          ]}
-          placeholder="e.g. NVIDIA GeForce RTX 4070 Super"
-          placeholderTextColor={colors.textMuted}
-          value={gpu}
-          onChangeText={setGpu}
-        />
-        {gpuList.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-            {gpuList.map((item) => (
-              <MaterialRipple
-                key={item.id}
-                style={[
-                  styles.hwQuickChip,
-                  { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                  gpu === item.modelName && styles.gamePillActive,
-                ]}
-                onPress={() => setGpu(item.modelName)}>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '700',
-                    color: gpu === item.modelName ? '#00E676' : colors.textSecondary,
-                  }}>
-                  {item.modelName}
-                </Text>
-              </MaterialRipple>
-            ))}
-          </ScrollView>
-        )}
+        <Card style={[styles.hwSelectorCard, { backgroundColor: colors.backgroundElevated, borderColor: colors.border }]}>
+          <MaterialRipple
+            style={styles.hwSelectorRow}
+            onPress={() => setGpuModalVisible(true)}>
+            <Ionicons name="speedometer-outline" size={18} color="#00E676" />
+            <Text style={[styles.hwSelectorText, { color: colors.text }]} numberOfLines={1}>
+              {gpu}
+            </Text>
+            <View style={styles.hwSearchBadge}>
+              <Text style={styles.hwSearchBadgeText}>Search</Text>
+            </View>
+          </MaterialRipple>
+        </Card>
 
-        <Text style={[styles.fieldLabel, { marginTop: 12, color: colors.textSecondary }]}>
+        <Text style={[styles.fieldLabel, { marginTop: 14, color: colors.textSecondary }]}>
           PROCESSOR (CPU) *
         </Text>
-        <TextInput
-          style={[
-            styles.input,
-            { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: colors.text },
-          ]}
-          placeholder="e.g. AMD Ryzen 7 7800X3D"
-          placeholderTextColor={colors.textMuted}
-          value={cpu}
-          onChangeText={setCpu}
-        />
-        {cpuList.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-            {cpuList.map((item) => (
-              <MaterialRipple
-                key={item.id}
-                style={[
-                  styles.hwQuickChip,
-                  { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                  cpu === item.modelName && styles.gamePillActive,
-                ]}
-                onPress={() => setCpu(item.modelName)}>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '700',
-                    color: cpu === item.modelName ? '#00E676' : colors.textSecondary,
-                  }}>
-                  {item.modelName}
-                </Text>
-              </MaterialRipple>
-            ))}
-          </ScrollView>
-        )}
+        <Card style={[styles.hwSelectorCard, { backgroundColor: colors.backgroundElevated, borderColor: colors.border }]}>
+          <MaterialRipple
+            style={styles.hwSelectorRow}
+            onPress={() => setCpuModalVisible(true)}>
+            <Ionicons name="hardware-chip-outline" size={18} color="#00B8D9" />
+            <Text style={[styles.hwSelectorText, { color: colors.text }]} numberOfLines={1}>
+              {cpu}
+            </Text>
+            <View style={styles.hwSearchBadge}>
+              <Text style={styles.hwSearchBadgeText}>Search</Text>
+            </View>
+          </MaterialRipple>
+        </Card>
 
-        <Text style={[styles.fieldLabel, { marginTop: 12, color: colors.textSecondary }]}>
-          RAM CAPACITY (GB)
+        <Text style={[styles.fieldLabel, { marginTop: 14, color: colors.textSecondary }]}>
+          SYSTEM RAM (GB) *
         </Text>
         <TextInput
           style={[
@@ -247,99 +238,107 @@ export default function SubmitBenchmarkScreen() {
         />
       </Card>
 
-      {/* Resolution & Preset */}
-      <Text style={styles.label}>3. GRAPHICS SETTINGS</Text>
-      <View style={styles.buttonGroup}>
-        {(['1080p', '1440p', '4K'] as const).map((res) => (
-          <MaterialRipple
-            key={res}
-            style={[
-              styles.groupBtn,
-              { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-              resolution === res && styles.groupBtnActive,
-            ]}
-            rippleColor="rgba(0, 167, 111, 0.25)"
-            onPress={() => setResolution(res)}>
-            <Text
+      {/* 3. Graphics Settings */}
+      <Text style={styles.label}>3. GRAPHICS & DISPLAY PRESETS</Text>
+      <Card style={styles.card}>
+        <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>RESOLUTION</Text>
+        <View style={styles.pillsRow}>
+          {(['1080p', '1440p', '4K'] as const).map((res) => (
+            <MaterialRipple
+              key={res}
               style={[
-                styles.groupBtnText,
-                { color: colors.textSecondary },
-                resolution === res && styles.groupBtnTextActive,
-              ]}>
-              {res}
-            </Text>
-          </MaterialRipple>
-        ))}
-      </View>
-
-      <View style={[styles.buttonGroup, { marginTop: 8 }]}>
-        {(['Low', 'Medium', 'High', 'Ultra'] as const).map((p) => (
-          <MaterialRipple
-            key={p}
-            style={[
-              styles.groupBtn,
-              { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-              preset === p && styles.groupBtnActive,
-            ]}
-            rippleColor="rgba(0, 167, 111, 0.25)"
-            onPress={() => setPreset(p)}>
-            <Text
-              style={[
-                styles.groupBtnText,
-                { color: colors.textSecondary },
-                preset === p && styles.groupBtnTextActive,
-              ]}>
-              {p}
-            </Text>
-          </MaterialRipple>
-        ))}
-      </View>
-
-      {/* FPS Measurements */}
-      <Text style={styles.label}>4. RECORDED FPS</Text>
-      <View style={styles.fpsGrid}>
-        <View style={styles.fpsCol}>
-          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>AVERAGE FPS *</Text>
-          <TextInput
-            style={[styles.fpsInput, { backgroundColor: colors.backgroundCard }]}
-            placeholder="e.g. 142"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="numeric"
-            value={avgFps}
-            onChangeText={setAvgFps}
-          />
+                styles.pillBtn,
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                resolution === res && styles.pillBtnActive,
+              ]}
+              onPress={() => setResolution(res)}>
+              <Text
+                style={[
+                  styles.pillBtnText,
+                  { color: colors.textSecondary },
+                  resolution === res && styles.pillBtnTextActive,
+                ]}>
+                {res}
+              </Text>
+            </MaterialRipple>
+          ))}
         </View>
 
-        <View style={styles.fpsCol}>
-          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>1% LOW FPS *</Text>
-          <TextInput
-            style={[styles.fpsInput, { backgroundColor: colors.backgroundCard }]}
-            placeholder="e.g. 98"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="numeric"
-            value={onePercentLowFps}
-            onChangeText={setOnePercentLowFps}
-          />
+        <Text style={[styles.fieldLabel, { marginTop: 14, color: colors.textSecondary }]}>
+          QUALITY PRESET
+        </Text>
+        <View style={styles.pillsRow}>
+          {(['Low', 'Medium', 'High', 'Ultra'] as const).map((p) => (
+            <MaterialRipple
+              key={p}
+              style={[
+                styles.pillBtn,
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                preset === p && styles.pillBtnActive,
+              ]}
+              onPress={() => setPreset(p)}>
+              <Text
+                style={[
+                  styles.pillBtnText,
+                  { color: colors.textSecondary },
+                  preset === p && styles.pillBtnTextActive,
+                ]}>
+                {p}
+              </Text>
+            </MaterialRipple>
+          ))}
         </View>
-      </View>
 
-      {/* Upscaling Toggle */}
-      <Card style={[styles.card, { marginTop: 12 }]}>
-        <View style={styles.toggleRow}>
-          <View>
-            <Text style={[styles.toggleTitle, { color: colors.text }]}>
-              DLSS / FSR / XeSS Enabled
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.switchTitle, { color: colors.text }]}>
+              DLSS / FSR / XeSS Upscaling Active
             </Text>
-            <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-              Was upscaling or frame generation active?
+            <Text style={[styles.switchDesc, { color: colors.textSecondary }]}>
+              Toggle on if dynamic upscaling or frame generation was active
             </Text>
           </View>
           <Switch
             value={dlssEnabled}
             onValueChange={setDlssEnabled}
-            trackColor={{ false: colors.border, true: THEME.colors.primary }}
+            trackColor={{ false: colors.border, true: '#00E676' }}
             thumbColor="#FFFFFF"
           />
+        </View>
+      </Card>
+
+      {/* 4. Frame Rates */}
+      <Text style={styles.label}>4. MEASURED TELEMETRY</Text>
+      <Card style={styles.card}>
+        <View style={styles.fpsGrid}>
+          <View style={styles.fpsCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>AVERAGE FPS *</Text>
+            <TextInput
+              style={[
+                styles.fpsInput,
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: '#00E676' },
+              ]}
+              placeholder="e.g. 112"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="numeric"
+              value={avgFps}
+              onChangeText={setAvgFps}
+            />
+          </View>
+          <View style={styles.fpsCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>1% LOW FPS *</Text>
+            <TextInput
+              style={[
+                styles.fpsInput,
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: '#FFAB00' },
+              ]}
+              placeholder="e.g. 84"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="numeric"
+              value={onePercentLowFps}
+              onChangeText={setOnePercentLowFps}
+            />
+          </View>
         </View>
       </Card>
 
@@ -349,11 +348,52 @@ export default function SubmitBenchmarkScreen() {
         rippleColor="rgba(255, 255, 255, 0.35)"
         onPress={handleSubmit}
         disabled={isSubmitting}>
-        <Ionicons name="cloud-upload" size={18} color="#FFFFFF" />
+        <Ionicons name="speedometer" size={18} color="#FFFFFF" />
         <Text style={styles.submitBtnText}>
-          {isSubmitting ? 'SAVING BENCHMARK...' : 'SUBMIT FPS BENCHMARK'}
+          {isSubmitting ? 'SUBMITTING BENCHMARK...' : 'VERIFY & SUBMIT BENCHMARK'}
         </Text>
       </MaterialRipple>
+
+      {/* Search & Select Game Modal */}
+      <SearchSelectModal
+        visible={gameModalVisible}
+        title="Search & Select Game"
+        searchPlaceholder="Type game name (e.g. Cyberpunk, PUBG, CS2)..."
+        options={gameOptions}
+        selectedId={selectedGame.id}
+        onSearchAsync={handleSearchGamesAsync}
+        onSelect={(opt) => {
+          setSelectedGame({
+            id: Number(opt.id),
+            title: opt.label,
+            slug: opt.data?.slug || opt.label.toLowerCase().replace(/\s+/g, '-'),
+            coverUrl: opt.coverUrl,
+          });
+        }}
+        onClose={() => setGameModalVisible(false)}
+      />
+
+      {/* Search & Select GPU Modal */}
+      <SearchSelectModal
+        visible={gpuModalVisible}
+        title="Search Graphics Card (GPU)"
+        searchPlaceholder="Filter GPUs (e.g. RTX 4070, RX 7800 XT)..."
+        options={gpuOptions}
+        selectedId={gpu}
+        onSelect={(opt) => setGpu(opt.label)}
+        onClose={() => setGpuModalVisible(false)}
+      />
+
+      {/* Search & Select CPU Modal */}
+      <SearchSelectModal
+        visible={cpuModalVisible}
+        title="Search Processor (CPU)"
+        searchPlaceholder="Filter CPUs (e.g. Ryzen 7800X3D, i7-14700K)..."
+        options={cpuOptions}
+        selectedId={cpu}
+        onSelect={(opt) => setCpu(opt.label)}
+        onClose={() => setCpuModalVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -370,79 +410,144 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '800',
-    color: THEME.colors.primaryLight,
+    color: '#00E676',
     letterSpacing: 0.8,
     marginTop: THEME.spacing.md,
     marginBottom: THEME.spacing.sm,
   },
-  gameRow: {
+  selectorCard: {
+    padding: 0,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  selectorRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    gap: 12,
   },
-  gamePill: {
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: THEME.borderRadius.full,
-    marginRight: 8,
+  gameCover: {
+    width: 38,
+    height: 48,
+    borderRadius: 6,
+    backgroundColor: 'rgba(0, 230, 118, 0.1)',
   },
-  gamePillActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+  gameIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  gamePillText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  gamePillTextActive: {
-    color: '#00E676',
+  selectorTitle: {
+    fontSize: 14,
     fontWeight: '800',
   },
-  hwQuickChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+  selectorSubtitle: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  searchActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 230, 118, 0.14)',
     borderWidth: 1,
-    marginRight: 6,
+    borderColor: '#00E676',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  searchActionText: {
+    color: '#00E676',
+    fontSize: 11,
+    fontWeight: '800',
   },
   card: {
     padding: THEME.spacing.md,
   },
   fieldLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    marginBottom: 6,
+  },
+  hwSelectorCard: {
+    padding: 0,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  hwSelectorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  hwSelectorText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  hwSearchBadge: {
+    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  hwSearchBadgeText: {
+    color: '#00E676',
     fontSize: 10,
     fontWeight: '800',
-    marginBottom: 4,
-    letterSpacing: 0.5,
   },
   input: {
     borderWidth: 1,
-    borderRadius: THEME.borderRadius.md,
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
     fontSize: 13,
-    fontWeight: '600',
   },
-  buttonGroup: {
+  pillsRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  groupBtn: {
+  pillBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: THEME.borderRadius.md,
+    paddingVertical: 9,
     alignItems: 'center',
+    borderRadius: THEME.borderRadius.sm,
     borderWidth: 1,
   },
-  groupBtnActive: {
+  pillBtnActive: {
     backgroundColor: 'rgba(0, 230, 118, 0.16)',
     borderColor: '#00E676',
   },
-  groupBtnText: {
+  pillBtnText: {
     fontSize: 12,
     fontWeight: '700',
   },
-  groupBtnTextActive: {
+  pillBtnTextActive: {
     color: '#00E676',
     fontWeight: '800',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(145, 158, 171, 0.2)',
+  },
+  switchTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+  switchDesc: {
+    fontSize: 10.5,
+    marginTop: 2,
   },
   fpsGrid: {
     flexDirection: 'row',
@@ -453,45 +558,31 @@ const styles = StyleSheet.create({
   },
   fpsInput: {
     borderWidth: 1.5,
-    borderColor: '#00E676',
-    borderRadius: THEME.borderRadius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    color: '#00E676',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     fontSize: 18,
     fontWeight: '900',
     textAlign: 'center',
   },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  toggleTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  toggleSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
   submitBtn: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: THEME.colors.primary,
-    borderRadius: THEME.borderRadius.md,
-    paddingVertical: 16,
-    marginTop: THEME.spacing.xl,
+    justifyContent: 'center',
     gap: 8,
+    backgroundColor: '#00A76F',
+    paddingVertical: 14,
+    borderRadius: THEME.borderRadius.md,
+    marginTop: 24,
+    ...THEME.shadows.card,
   },
   submitBtnDisabled: {
     opacity: 0.5,
   },
   submitBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
 });

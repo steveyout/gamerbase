@@ -47,9 +47,9 @@ const WEB_CATEGORIES = [
 ];
 
 const SORT_OPTIONS = [
-  { id: 'hot', label: 'ðŸ”¥ Hot' },
-  { id: 'top', label: 'âš¡ Top' },
-  { id: 'new', label: 'ðŸ•’ Newest' },
+  { id: 'hot', label: 'Hot', icon: 'flame' as const },
+  { id: 'top', label: 'Top', icon: 'flash' as const },
+  { id: 'new', label: 'Newest', icon: 'time-outline' as const },
 ] as const;
 
 export default function CommunityAndProfileScreen() {
@@ -93,6 +93,7 @@ export default function CommunityAndProfileScreen() {
 
   // Thread Comment Composer State
   const [commentInput, setCommentInput] = useState('');
+  const [replyingToComment, setReplyingToComment] = useState<{ id: number; username: string } | null>(null);
   const [isSendingComment, setIsSendingComment] = useState(false);
   const [isSubscribedThread, setIsSubscribedThread] = useState(false);
 
@@ -205,13 +206,13 @@ export default function CommunityAndProfileScreen() {
   };
 
   const handleVote = (postId: number, delta: 1 | -1) => {
-    requireAuth('Sign in to Ignite (ðŸ”¥) or Freeze (â„ï¸) community posts.', () => {
+    requireAuth('Sign in to vote on community posts.', () => {
       votePost(postId, delta);
     });
   };
 
   const handleCommentVote = (commentId: number, delta: 1 | -1) => {
-    requireAuth('Sign in to Ignite (ðŸ”¥) or Freeze (â„ï¸) replies.', () => {
+    requireAuth('Sign in to vote on community posts.', () => {
       voteCommentOnActivePost(commentId, delta);
     });
   };
@@ -237,8 +238,9 @@ export default function CommunityAndProfileScreen() {
     requireAuth('Sign in to reply to this discussion thread.', async () => {
       try {
         setIsSendingComment(true);
-        await addCommentToActivePost(trimmed);
+        await addCommentToActivePost(trimmed, replyingToComment?.id);
         setCommentInput('');
+        setReplyingToComment(null);
       } catch (e: any) {
         Alert.alert(
           'Could Not Post Reply',
@@ -463,7 +465,7 @@ export default function CommunityAndProfileScreen() {
                         onPress={() =>
                           Alert.alert(
                             pm.displayName,
-                            `Games: ${(pm.favoriteGames || []).join(', ')} â€¢ Discord: ${pm.discordTag || 'Ready'}`
+                            `Games: ${(pm.favoriteGames || []).join(', ')} • Discord: ${pm.discordTag || 'Ready'}`
                           )
                         }>
                         <LinearGradient
@@ -597,6 +599,11 @@ export default function CommunityAndProfileScreen() {
                               active && styles.sortPillActive,
                             ]}
                             onPress={() => handleSelectSort(opt.id)}>
+                            <Ionicons
+                              name={opt.icon}
+                              size={13}
+                              color={active ? '#051A10' : colors.textSecondary}
+                            />
                             <Text
                               style={[
                                 styles.sortPillText,
@@ -818,13 +825,13 @@ export default function CommunityAndProfileScreen() {
                           <Text
                             style={[styles.authorKarma, { color: colors.textMuted }]}
                             numberOfLines={1}>
-                            â€¢ {item.author.karma} Karma
+                            • {item.author.karma} Karma
                           </Text>
                         </View>
                         <Text
                           style={[styles.postDate, { color: colors.textMuted }]}
                           numberOfLines={1}>
-                          {item.createdAt} â€¢ {item.boardName}
+                          {item.createdAt} • {item.boardName}
                         </Text>
                       </View>
                     </View>
@@ -866,7 +873,7 @@ export default function CommunityAndProfileScreen() {
                   {/* Fire & Ice Interactive Action Bar (Overflow-Safe with flexWrap) */}
                   <View style={[styles.actionBar, { borderTopColor: colors.border }]}>
                     <View style={styles.actionLeft}>
-                      {/* Fire (Ignite) + Heat Score + Ice (Freeze) Unified Control */}
+                      {/* Fire + Heat Score + Ice Unified Control (Vector Icons, No Words) */}
                       <View
                         style={[
                           styles.fireIceCluster,
@@ -879,14 +886,11 @@ export default function CommunityAndProfileScreen() {
                           style={[styles.fireIceBtn, isFire && styles.fireBtnActive]}
                           rippleColor="rgba(255, 87, 34, 0.35)"
                           onPress={() => handleVote(item.id, 1)}>
-                          <Text style={styles.fireIceEmoji}>ðŸ”¥</Text>
-                          <Text
-                            style={[
-                              styles.fireIceLabel,
-                              { color: isFire ? '#FF5722' : colors.textSecondary },
-                            ]}>
-                            Ignite
-                          </Text>
+                          <Ionicons
+                            name={isFire ? 'flame' : 'flame-outline'}
+                            size={18}
+                            color={isFire ? '#FF5722' : colors.textSecondary}
+                          />
                         </MaterialRipple>
 
                         {/* Heat Score */}
@@ -911,14 +915,11 @@ export default function CommunityAndProfileScreen() {
                           style={[styles.fireIceBtn, isIce && styles.iceBtnActive]}
                           rippleColor="rgba(0, 240, 255, 0.35)"
                           onPress={() => handleVote(item.id, -1)}>
-                          <Text style={styles.fireIceEmoji}>â„ï¸</Text>
-                          <Text
-                            style={[
-                              styles.fireIceLabel,
-                              { color: isIce ? '#00F0FF' : colors.textSecondary },
-                            ]}>
-                            Freeze
-                          </Text>
+                          <Ionicons
+                            name={isIce ? 'snow' : 'snow-outline'}
+                            size={16}
+                            color={isIce ? '#00F0FF' : colors.textSecondary}
+                          />
                         </MaterialRipple>
                       </View>
 
@@ -1044,7 +1045,7 @@ export default function CommunityAndProfileScreen() {
                         </Text>
                       </View>
                       <Text style={styles.chatGameStatus} numberOfLines={1}>
-                        {room.gameTitle} â€¢ Host: {room.hostUsername} ({room.region})
+                        {room.gameTitle} • Host: {room.hostUsername} ({room.region})
                       </Text>
                       <Text
                         style={[styles.chatLastMsg, { color: colors.textSecondary }]}
@@ -1549,7 +1550,7 @@ export default function CommunityAndProfileScreen() {
                       MEMORY & DISPLAY
                     </Text>
                     <Text style={[styles.rigValue, { color: colors.text }]}>
-                      {portalOverview?.rig?.ramGb || user?.rigProfile?.ramGb || 32}GB DDR5 â€¢{' '}
+                      {portalOverview?.rig?.ramGb || user?.rigProfile?.ramGb || 32}GB DDR5 •{' '}
                       {portalOverview?.rig?.displayResolution ||
                         user?.rigProfile?.displayResolution ||
                         '2560x1440'}{' '}
@@ -1618,7 +1619,7 @@ export default function CommunityAndProfileScreen() {
                       {t.title}
                     </Text>
                     <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                      {t.boardName} â€¢ ðŸ”¥ {t.votesCount} â€¢ ðŸ’¬ {t.commentsCount}
+                      {t.boardName} • ðŸ”¥ {t.votesCount} • ðŸ’¬ {t.commentsCount}
                     </Text>
                   </MaterialRipple>
                 ))
@@ -1646,7 +1647,7 @@ export default function CommunityAndProfileScreen() {
                         ðŸ“ {d.title}
                       </Text>
                       <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                        {d.createdAt} â€¢ ðŸ”¥ {d.votesCount} â€¢ ðŸ’¬ {d.commentsCount}
+                        {d.createdAt} • ðŸ”¥ {d.votesCount} • ðŸ’¬ {d.commentsCount}
                       </Text>
                     </MaterialRipple>
                   ))}
@@ -1658,7 +1659,7 @@ export default function CommunityAndProfileScreen() {
                         âš¡ {b.gameTitle} â€” {b.avgFps} AVG FPS
                       </Text>
                       <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                        {b.gpuName} â€¢ {b.cpuName} â€¢ {b.resolution} ({b.preset})
+                        {b.gpuName} • {b.cpuName} • {b.resolution} ({b.preset})
                       </Text>
                     </View>
                   ))}
@@ -1674,7 +1675,7 @@ export default function CommunityAndProfileScreen() {
         visible={!!activePostDetail}
         animationType="slide"
         transparent
-        onRequestClose={closePostDetail}>
+        onRequestClose={() => { setReplyingToComment(null); closePostDetail(); }}>
         <KeyboardAvoidingView
           style={styles.threadModalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -1727,8 +1728,7 @@ export default function CommunityAndProfileScreen() {
 
                   <MaterialRipple
                     borderless
-                    onPress={closePostDetail}
-                    style={{ padding: 6, marginLeft: 4 }}>
+                    onPress={() => { setReplyingToComment(null); closePostDetail(); }} style={{ padding: 6, marginLeft: 4 }}>
                     <Ionicons name="close" size={22} color={colors.textSecondary} />
                   </MaterialRipple>
                 </View>
@@ -1758,7 +1758,7 @@ export default function CommunityAndProfileScreen() {
                         <Text
                           style={[styles.postDate, { color: colors.textMuted }]}
                           numberOfLines={1}>
-                          {activePostDetail.post.createdAt} â€¢ {activePostDetail.post.author.karma}{' '}
+                          {activePostDetail.post.createdAt} • {activePostDetail.post.author.karma}{' '}
                           Karma
                         </Text>
                       </View>
@@ -1778,7 +1778,7 @@ export default function CommunityAndProfileScreen() {
                         { borderTopColor: colors.border, marginTop: 14 },
                       ]}>
                       <View style={styles.actionLeft}>
-                        <View
+                              <View
                           style={[
                             styles.fireIceCluster,
                             { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
@@ -1790,20 +1790,13 @@ export default function CommunityAndProfileScreen() {
                               styles.fireIceBtn,
                               activePostDetail.post.userVote === 1 && styles.fireBtnActive,
                             ]}
+                            rippleColor="rgba(255, 87, 34, 0.35)"
                             onPress={() => handleVote(activePostDetail.post.id, 1)}>
-                            <Text style={styles.fireIceEmoji}>ðŸ”¥</Text>
-                            <Text
-                              style={[
-                                styles.fireIceLabel,
-                                {
-                                  color:
-                                    activePostDetail.post.userVote === 1
-                                      ? '#FF5722'
-                                      : colors.textSecondary,
-                                },
-                              ]}>
-                              Ignite
-                            </Text>
+                            <Ionicons
+                              name={activePostDetail.post.userVote === 1 ? 'flame' : 'flame-outline'}
+                              size={18}
+                              color={activePostDetail.post.userVote === 1 ? '#FF5722' : colors.textSecondary}
+                            />
                           </MaterialRipple>
 
                           <View style={styles.heatScoreBox}>
@@ -1830,20 +1823,13 @@ export default function CommunityAndProfileScreen() {
                               styles.fireIceBtn,
                               activePostDetail.post.userVote === -1 && styles.iceBtnActive,
                             ]}
+                            rippleColor="rgba(0, 240, 255, 0.35)"
                             onPress={() => handleVote(activePostDetail.post.id, -1)}>
-                            <Text style={styles.fireIceEmoji}>â„ï¸</Text>
-                            <Text
-                              style={[
-                                styles.fireIceLabel,
-                                {
-                                  color:
-                                    activePostDetail.post.userVote === -1
-                                      ? '#00F0FF'
-                                      : colors.textSecondary,
-                                },
-                              ]}>
-                              Freeze
-                            </Text>
+                            <Ionicons
+                              name={activePostDetail.post.userVote === -1 ? 'snow' : 'snow-outline'}
+                              size={17}
+                              color={activePostDetail.post.userVote === -1 ? '#00F0FF' : colors.textSecondary}
+                            />
                           </MaterialRipple>
                         </View>
 
@@ -1891,14 +1877,29 @@ export default function CommunityAndProfileScreen() {
 
                   {activePostDetail.comments.length === 0 && !isLoadingPostDetail ? (
                     <View style={styles.noCommentsBox}>
-                      <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-                        No replies yet. Be the first to share your thoughts below!
+                      <Ionicons name="chatbubbles-outline" size={36} color={colors.textMuted} />
+                      <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 8 }}>
+                        No replies yet. Be the first to start the discussion below!
                       </Text>
                     </View>
-                  ) : (
-                    activePostDetail.comments.map((c) => {
+                  ) : (() => {
+                    const commentsMap = new Map<number, typeof activePostDetail.comments[0]>();
+                    activePostDetail.comments.forEach((c) => commentsMap.set(c.id, c));
+                    const sortedComments = [...activePostDetail.comments].sort((a, b) => {
+                      if (a.path && b.path) {
+                        return a.path.localeCompare(b.path);
+                      }
+                      return a.id - b.id;
+                    });
+
+                    return sortedComments.map((c) => {
                       const cFire = c.userVote === 1;
                       const cIce = c.userVote === -1;
+                      const depth = Math.min(c.depth || 0, 3);
+                      const isChild = depth > 0;
+                      const parentComment = c.parentId ? commentsMap.get(c.parentId) : undefined;
+                      const replyingToUser = parentComment?.author?.username;
+
                       return (
                         <View
                           key={c.id}
@@ -1906,58 +1907,135 @@ export default function CommunityAndProfileScreen() {
                             styles.commentCard,
                             {
                               backgroundColor: colors.backgroundCard,
-                              borderColor: colors.border,
+                              borderColor: isChild ? 'rgba(0, 230, 118, 0.35)' : colors.border,
+                              marginLeft: isChild ? depth * 14 : 0,
+                              borderLeftWidth: isChild ? 3 : 1,
+                              borderLeftColor: isChild ? '#00E676' : colors.border,
                             },
                           ]}>
                           <View style={styles.commentTopRow}>
-                            <Text
-                              style={[styles.commentAuthor, { color: '#00E676' }]}
-                              numberOfLines={1}>
-                              {c.author.username}
-                            </Text>
+                            <View style={styles.commentAuthorGroup}>
+                              <View style={[styles.commentAvatarCircle, { backgroundColor: colors.backgroundElevated }]}>
+                                <Text style={styles.commentAvatarInitial}>
+                                  {c.author.username.slice(0, 1).toUpperCase()}
+                                </Text>
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                  <Text
+                                    style={[styles.commentAuthor, { color: '#00E676' }]}
+                                    numberOfLines={1}>
+                                    {c.author.username}
+                                  </Text>
+                                  {c.author.karma !== undefined && (
+                                    <Text style={{ fontSize: 10, color: colors.textMuted }}>
+                                      • {c.author.karma}k
+                                    </Text>
+                                  )}
+                                </View>
+                                {replyingToUser && (
+                                  <View style={styles.replyContextRow}>
+                                    <Ionicons name="return-down-forward" size={11} color="#00E676" />
+                                    <Text style={[styles.replyContextText, { color: colors.textSecondary }]}>
+                                      replying to <Text style={{ color: '#00E676', fontWeight: '700' }}>@{replyingToUser}</Text>
+                                    </Text>
+                                  </View>
+                                )}
+                              </View>
+                            </View>
                             <Text style={[styles.commentDate, { color: colors.textMuted }]}>
                               {c.createdAt}
                             </Text>
                           </View>
+
                           <Text style={[styles.commentBody, { color: colors.text }]}>
                             {c.body}
                           </Text>
 
-                          {/* Comment Fire & Ice Voting Row */}
-                          <View style={styles.commentVoteRow}>
-                            <MaterialRipple
+                          {/* Comment Voting & Reply Action Bar */}
+                          <View style={styles.commentActionsRow}>
+                            <View
                               style={[
-                                styles.commentVoteBtn,
+                                styles.commentVoteCluster,
                                 { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                                cFire && styles.fireBtnActive,
-                              ]}
-                              onPress={() => handleCommentVote(c.id, 1)}>
-                              <Text style={{ fontSize: 11 }}>ðŸ”¥</Text>
-                              <Text
-                                style={{
-                                  fontSize: 10.5,
-                                  fontWeight: '800',
-                                  color: cFire ? '#FF5722' : colors.textSecondary,
-                                }}>
-                                {c.score}
-                              </Text>
-                            </MaterialRipple>
+                              ]}>
+                              <MaterialRipple
+                                style={[styles.commentMiniVoteBtn, cFire && styles.fireBtnActive]}
+                                rippleColor="rgba(255, 87, 34, 0.35)"
+                                onPress={() => handleCommentVote(c.id, 1)}>
+                                <Ionicons
+                                  name={cFire ? 'flame' : 'flame-outline'}
+                                  size={13}
+                                  color={cFire ? '#FF5722' : colors.textSecondary}
+                                />
+                              </MaterialRipple>
 
+                              <View style={styles.commentScoreBox}>
+                                <Text
+                                  style={[
+                                    styles.commentScoreText,
+                                    {
+                                      color: cFire
+                                        ? '#FF5722'
+                                        : cIce
+                                          ? '#00F0FF'
+                                          : colors.textSecondary,
+                                    },
+                                  ]}>
+                                  {c.score > 0 ? `+${c.score}` : c.score}
+                                </Text>
+                              </View>
+
+                              <MaterialRipple
+                                style={[styles.commentMiniVoteBtn, cIce && styles.iceBtnActive]}
+                                rippleColor="rgba(0, 240, 255, 0.35)"
+                                onPress={() => handleCommentVote(c.id, -1)}>
+                                <Ionicons
+                                  name={cIce ? 'snow' : 'snow-outline'}
+                                  size={12}
+                                  color={cIce ? '#00F0FF' : colors.textSecondary}
+                                />
+                              </MaterialRipple>
+                            </View>
+
+                            {/* Reply Button */}
                             <MaterialRipple
                               style={[
-                                styles.commentVoteBtn,
+                                styles.commentReplyBtn,
                                 { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                                cIce && styles.iceBtnActive,
                               ]}
-                              onPress={() => handleCommentVote(c.id, -1)}>
-                              <Text style={{ fontSize: 11 }}>â„ï¸</Text>
+                              onPress={() => setReplyingToComment({ id: c.id, username: c.author.username })}>
+                              <Ionicons name="arrow-undo-outline" size={12} color={colors.textSecondary} />
+                              <Text style={[styles.commentReplyBtnText, { color: colors.textSecondary }]}>Reply</Text>
                             </MaterialRipple>
                           </View>
                         </View>
                       );
-                    })
-                  )}
+                    });
+                  })()}
                 </ScrollView>
+
+                {/* Active Reply-To Banner */}
+                {replyingToComment && (
+                  <View
+                    style={[
+                      styles.replyBanner,
+                      { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                    ]}>
+                    <View style={styles.replyBannerLeft}>
+                      <Ionicons name="return-down-forward" size={13} color="#00E676" />
+                      <Text style={[styles.replyBannerText, { color: colors.textSecondary }]}>
+                        Replying to <Text style={{ color: '#00E676', fontWeight: '800' }}>@{replyingToComment.username}</Text>
+                      </Text>
+                    </View>
+                    <MaterialRipple
+                      borderless
+                      style={styles.replyBannerCloseBtn}
+                      onPress={() => setReplyingToComment(null)}>
+                      <Ionicons name="close" size={16} color={colors.textMuted} />
+                    </MaterialRipple>
+                  </View>
+                )}
 
                 {/* Safe-Area Protected Reply Input Bar */}
                 <View
@@ -3074,6 +3152,96 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     fontSize: 13,
+  },
+  commentAuthorGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  commentAvatarCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  commentAvatarInitial: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#00E676',
+  },
+  replyContextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 2,
+  },
+  replyContextText: {
+    fontSize: 10.5,
+  },
+  commentActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  commentVoteCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    padding: 2,
+  },
+  commentMiniVoteBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  commentScoreBox: {
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 22,
+  },
+  commentScoreText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  commentReplyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  commentReplyBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  replyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+  },
+  replyBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  replyBannerText: {
+    fontSize: 12,
+  },
+  replyBannerCloseBtn: {
+    padding: 4,
   },
   commentSendBtn: {
     width: 38,

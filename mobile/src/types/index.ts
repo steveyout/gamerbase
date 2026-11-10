@@ -1,4 +1,4 @@
-// GamerBase Mobile TypeScript Definitions
+﻿// GamerBase Mobile TypeScript Definitions
 // Strict Compliance: No piracy, crack or DRM references.
 
 export type Region = 'GLOBAL' | 'NA' | 'EU' | 'ASIA' | 'SA' | 'OCE' | 'ME' | 'AF';
@@ -299,6 +299,8 @@ export interface CommunityComment {
   body: string;
   score: number;
   userVote?: 1 | -1 | 0;
+  depth?: number;
+  path?: string;
   createdAt: string;
   author: {
     id: number;
@@ -344,6 +346,8 @@ export interface CommunityPost {
   };
   votesCount: number;
   userVote?: 1 | -1 | 0;
+  depth?: number;
+  path?: string;
   commentsCount: number;
   comments?: CommunityComment[];
   isHelpfulMarked?: boolean;

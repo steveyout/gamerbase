@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Switch,
@@ -17,6 +18,7 @@ import { useThemeStore } from '../../src/store/useThemeStore';
 import { gamesApi } from '../../src/services/apiServices';
 import { Card } from '../../src/components/Card';
 import { MaterialRipple } from '../../src/components/MaterialRipple';
+import { SearchSelectModal, SearchOption } from '../../src/components/SearchSelectModal';
 import { Playstyle, VoiceChannelType } from '../../src/types';
 
 export default function CreateSquadScreen() {
@@ -25,8 +27,15 @@ export default function CreateSquadScreen() {
   const createSquadRoom = useSquadStore((s) => s.createSquadRoom);
   const { user, guestGamertag, guestDiscordTag, requireAuth } = useAuthStore();
 
-  const [gameOptions, setGameOptions] = useState<Array<{ id: number; title: string; slug: string; tag: string }>>(POPULAR_GAMES);
-  const [selectedGame, setSelectedGame] = useState<{ id: number; title: string; slug: string; tag: string }>(POPULAR_GAMES[0]);
+  const [selectedGame, setSelectedGame] = useState<{ id: number; title: string; slug: string; coverUrl?: string }>({
+    id: POPULAR_GAMES[0].id || 1,
+    title: POPULAR_GAMES[0].title,
+    slug: POPULAR_GAMES[0].slug,
+  });
+  const [gameModalVisible, setGameModalVisible] = useState(false);
+  const [regionModalVisible, setRegionModalVisible] = useState(false);
+  const [gameSearchOptions, setGameSearchOptions] = useState<SearchOption[]>([]);
+
   const [title, setTitle] = useState('');
   const [inGameUid, setInGameUid] = useState('');
   const [region, setRegion] = useState(REGIONS[1].code);
@@ -38,26 +47,47 @@ export default function CreateSquadScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const res = await gamesApi.listGames({ page: 1, limit: 15 });
-        if (mounted && res.games && res.games.length > 0) {
-          const list = res.games.map((g) => ({
+    gamesApi.listGames({ page: 1, limit: 25 })
+      .then((res) => {
+        if (res.games && res.games.length > 0) {
+          const list: SearchOption[] = res.games.map((g) => ({
             id: g.id,
-            title: g.title,
-            slug: g.slug,
-            tag: (g.genres && g.genres[0]) || 'Multiplayer',
+            label: g.title,
+            sublabel: (g.genres && g.genres.join(', ')) || 'PC Game',
+            coverUrl: g.coverUrl,
+            badge: g.releaseDate?.slice(0, 4),
+            data: g,
           }));
-          setGameOptions(list);
-          setSelectedGame(list[0]);
+          setGameSearchOptions(list);
         }
-      } catch {}
-    })();
-    return () => {
-      mounted = false;
-    };
+      })
+      .catch(() => {
+        setGameSearchOptions(
+          POPULAR_GAMES.map((g) => ({
+            id: g.id || g.slug,
+            label: g.title,
+            sublabel: g.tag,
+            data: g,
+          }))
+        );
+      });
   }, []);
+
+  const handleSearchGamesAsync = async (query: string): Promise<SearchOption[]> => {
+    try {
+      const res = await gamesApi.listGames({ search: query, limit: 25 });
+      return (res.games || []).map((g) => ({
+        id: g.id,
+        label: g.title,
+        sublabel: (g.genres && g.genres.join(', ')) || 'PC Game',
+        coverUrl: g.coverUrl,
+        badge: g.releaseDate?.slice(0, 4),
+        data: g,
+      }));
+    } catch {
+      return [];
+    }
+  };
 
   const handleCreate = () => {
     if (!title.trim()) {
@@ -103,46 +133,47 @@ export default function CreateSquadScreen() {
     });
   };
 
+  const selectedRegionObj = REGIONS.find((r) => r.code === region) || REGIONS[1];
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
-      {/* Game Selector */}
-      <Text style={styles.sectionTitle}>1. SELECT GAME</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gameCarousel}>
-        {gameOptions.map((game) => (
-          <MaterialRipple
-            key={game.slug}
-            style={[
-              styles.gameCard,
-              { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-              selectedGame.slug === game.slug && styles.gameCardSelected,
-            ]}
-            rippleColor="rgba(0, 167, 111, 0.25)"
-            onPress={() => setSelectedGame(game)}>
-            <Ionicons
-              name="game-controller"
-              size={20}
-              color={selectedGame.slug === game.slug ? '#00E676' : colors.textMuted}
-            />
-            <Text
-              style={[
-                styles.gameCardText,
-                { color: colors.textSecondary },
-                selectedGame.slug === game.slug && styles.gameCardTextSelected,
-              ]}>
-              {game.title}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled">
+      {/* 1. Searchable Game Selector */}
+      <Text style={styles.sectionTitle}>1. CHOOSE GAME</Text>
+      <Card style={styles.selectorCard}>
+        <MaterialRipple
+          style={styles.selectorRow}
+          onPress={() => setGameModalVisible(true)}>
+          {selectedGame?.coverUrl ? (
+            <Image source={{ uri: selectedGame.coverUrl }} style={styles.gameCover} />
+          ) : (
+            <View style={styles.gameIconBox}>
+              <Ionicons name="game-controller" size={20} color="#00E676" />
+            </View>
+          )}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.selectorTitle, { color: colors.text }]} numberOfLines={1}>
+              {selectedGame.title}
             </Text>
-          </MaterialRipple>
-        ))}
-      </ScrollView>
+            <Text style={[styles.selectorSubtitle, { color: colors.textSecondary }]}>
+              Tap to search & select from game library
+            </Text>
+          </View>
+          <View style={styles.searchActionBtn}>
+            <Ionicons name="search" size={13} color="#00E676" />
+            <Text style={styles.searchActionText}>Search</Text>
+          </View>
+        </MaterialRipple>
+      </Card>
 
       {/* Lobby Title & In-Game UID */}
       <Text style={styles.sectionTitle}>2. SQUAD TITLE & IN-GAME ID</Text>
       <Card style={styles.inputCard}>
         <TextInput
           style={[styles.textInput, { color: colors.text }]}
-          placeholder="e.g. Diamond Rank Push / Late Night Grind / Mic Required"
+          placeholder="e.g. Diamond Rank Push / Late Night Grind"
           placeholderTextColor={colors.textMuted}
           value={title}
           onChangeText={setTitle}
@@ -182,81 +213,78 @@ export default function CreateSquadScreen() {
         ))}
       </View>
 
-      {/* Region Grid */}
+      {/* Region Selector (Searchable Modal) */}
       <Text style={styles.sectionTitle}>4. SERVER REGION</Text>
-      <View style={styles.regionsGrid}>
-        {REGIONS.filter((r) => r.code !== 'GLOBAL').map((r) => (
-          <MaterialRipple
-            key={r.code}
-            style={[
-              styles.regionCard,
-              { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-              region === r.code && styles.regionCardActive,
-            ]}
-            rippleColor="rgba(0, 167, 111, 0.25)"
-            onPress={() => setRegion(r.code)}>
-            <Text style={styles.regionFlag}>{r.flag}</Text>
-            <Text style={[styles.regionLabel, { color: colors.text }]}>{r.label}</Text>
-          </MaterialRipple>
-        ))}
-      </View>
+      <Card style={styles.selectorCard}>
+        <MaterialRipple
+          style={styles.selectorRow}
+          onPress={() => setRegionModalVisible(true)}>
+          <View style={[styles.gameIconBox, { backgroundColor: 'rgba(0, 167, 111, 0.16)' }]}>
+            <Ionicons name="globe-outline" size={18} color="#00E676" />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.selectorTitle, { color: colors.text }]} numberOfLines={1}>
+              {selectedRegionObj.label} ({selectedRegionObj.code})
+            </Text>
+            <Text style={[styles.selectorSubtitle, { color: colors.textSecondary }]}>
+              Selected matchmaking ping zone
+            </Text>
+          </View>
+          <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
+        </MaterialRipple>
+      </Card>
 
-      {/* Voice & Communication */}
-      <Text style={styles.sectionTitle}>5. VOICE CHAT & PLAYSTYLE</Text>
-      <Card style={styles.commsCard}>
+      {/* Comms Configuration */}
+      <Text style={styles.sectionTitle}>5. SQUAD COMMS & VOICE LINK</Text>
+      <Card style={styles.inputCard}>
         <View style={styles.toggleRow}>
-          <View>
-            <Text style={[styles.toggleLabel, { color: colors.text }]}>Voice Mic Required</Text>
-            <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-              Only allow teammates with working microphones
+          <View style={styles.toggleTextCol}>
+            <Text style={[styles.toggleTitle, { color: colors.text }]}>Microphone Required</Text>
+            <Text style={[styles.toggleDesc, { color: colors.textSecondary }]}>
+              Teammates should have active comms
             </Text>
           </View>
           <Switch
             value={micRequired}
             onValueChange={setMicRequired}
-            trackColor={{ false: colors.border, true: THEME.colors.primary }}
+            trackColor={{ false: colors.border, true: '#00E676' }}
             thumbColor="#FFFFFF"
           />
         </View>
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-        <Text style={[styles.fieldSubLabel, { color: colors.textMuted }]}>
-          VOICE CHAT PLATFORM
-        </Text>
-        <View style={styles.voiceChannelRow}>
-          {(['DISCORD', 'INGAME', 'NONE'] as VoiceChannelType[]).map((vc) => (
+        <View style={styles.voiceTypeRow}>
+          {(['DISCORD', 'INGAME', 'NONE'] as VoiceChannelType[]).map((type) => (
             <MaterialRipple
-              key={vc}
+              key={type}
               style={[
-                styles.vcPill,
+                styles.voiceTypeBtn,
                 { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                voiceChannel === vc && styles.vcPillActive,
+                voiceChannel === type && styles.voiceTypeBtnActive,
               ]}
-              rippleColor="rgba(0, 167, 111, 0.25)"
-              onPress={() => setVoiceChannel(vc)}>
+              onPress={() => setVoiceChannel(type)}>
               <Text
                 style={[
-                  styles.vcPillText,
+                  styles.voiceTypeText,
                   { color: colors.textSecondary },
-                  voiceChannel === vc && styles.vcPillTextActive,
+                  voiceChannel === type && styles.voiceTypeTextActive,
                 ]}>
-                {vc}
+                {type === 'DISCORD' ? 'Discord' : type === 'INGAME' ? 'In-Game' : 'Text Only'}
               </Text>
             </MaterialRipple>
           ))}
         </View>
 
-        {voiceChannel === 'DISCORD' ? (
+        {voiceChannel === 'DISCORD' && (
           <TextInput
-            style={[styles.textInput, { marginTop: 10, color: colors.text }]}
-            placeholder="Discord Server / Channel Invite URL (optional)"
+            style={[styles.textInput, { color: colors.text, marginTop: 8 }]}
+            placeholder="Discord Server Invite Link / Voice Channel"
             placeholderTextColor={colors.textMuted}
             value={voiceChannelLink}
             onChangeText={setVoiceChannelLink}
-            autoCapitalize="none"
           />
-        ) : null}
+        )}
       </Card>
 
       {/* Submit Button */}
@@ -265,10 +293,45 @@ export default function CreateSquadScreen() {
         rippleColor="rgba(255, 255, 255, 0.35)"
         onPress={handleCreate}
         disabled={isSubmitting}>
+        <Ionicons name="rocket" size={18} color="#FFFFFF" />
         <Text style={styles.submitBtnText}>
-          {isSubmitting ? 'CREATING LOBBY...' : 'CREATE SQUAD LOBBY 🚀'}
+          {isSubmitting ? 'LAUNCHING LOBBY...' : 'HOST & LAUNCH SQUAD LOBBY'}
         </Text>
       </MaterialRipple>
+
+      {/* Search & Select Game Modal */}
+      <SearchSelectModal
+        visible={gameModalVisible}
+        title="Search & Select Game"
+        searchPlaceholder="Type game name (e.g. Apex, CS2, Valorant)..."
+        options={gameSearchOptions}
+        selectedId={selectedGame.id}
+        onSearchAsync={handleSearchGamesAsync}
+        onSelect={(opt) => {
+          setSelectedGame({
+            id: Number(opt.id),
+            title: opt.label,
+            slug: opt.data?.slug || opt.label.toLowerCase().replace(/\s+/g, '-'),
+            coverUrl: opt.coverUrl,
+          });
+        }}
+        onClose={() => setGameModalVisible(false)}
+      />
+
+      {/* Search & Select Region Modal */}
+      <SearchSelectModal
+        visible={regionModalVisible}
+        title="Select Region"
+        searchPlaceholder="Filter regions..."
+        options={REGIONS.map((r) => ({
+          id: r.code,
+          label: `${r.label} (${r.code})`,
+          icon: 'globe-outline',
+        }))}
+        selectedId={region}
+        onSelect={(opt) => setRegion(String(opt.id))}
+        onClose={() => setRegionModalVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -290,36 +353,65 @@ const styles = StyleSheet.create({
     marginTop: THEME.spacing.md,
     marginBottom: THEME.spacing.sm,
   },
-  gameCarousel: {
+  selectorCard: {
+    padding: 0,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  selectorRow: {
     flexDirection: 'row',
-  },
-  gameCard: {
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: THEME.borderRadius.md,
     alignItems: 'center',
-    gap: 6,
-    marginRight: 10,
+    padding: 12,
+    gap: 12,
   },
-  gameCardSelected: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+  gameCover: {
+    width: 38,
+    height: 48,
+    borderRadius: 6,
+    backgroundColor: 'rgba(0, 230, 118, 0.1)',
+  },
+  gameIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectorTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  selectorSubtitle: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  searchActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    borderWidth: 1,
     borderColor: '#00E676',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
   },
-  gameCardText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  gameCardTextSelected: {
+  searchActionText: {
     color: '#00E676',
+    fontSize: 11,
     fontWeight: '800',
   },
   inputCard: {
-    padding: 12,
+    padding: THEME.spacing.md,
   },
   textInput: {
     fontSize: 13,
-    fontWeight: '600',
+    paddingVertical: 6,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 10,
   },
   slotsRow: {
     flexDirection: 'row',
@@ -328,8 +420,8 @@ const styles = StyleSheet.create({
   slotBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: THEME.borderRadius.md,
     alignItems: 'center',
+    borderRadius: THEME.borderRadius.sm,
     borderWidth: 1,
   },
   slotBtnActive: {
@@ -344,94 +436,64 @@ const styles = StyleSheet.create({
     color: '#00E676',
     fontWeight: '800',
   },
-  regionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  regionCard: {
-    width: '48%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: THEME.borderRadius.md,
-    gap: 8,
-    borderWidth: 1,
-  },
-  regionCardActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
-  },
-  regionFlag: {
-    fontSize: 18,
-  },
-  regionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  commsCard: {
-    padding: THEME.spacing.md,
-  },
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  toggleLabel: {
-    fontSize: 13,
-    fontWeight: '700',
+  toggleTextCol: {
+    flex: 1,
+    marginRight: 10,
   },
-  toggleSub: {
+  toggleTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  toggleDesc: {
     fontSize: 11,
     marginTop: 2,
   },
-  divider: {
-    height: 1,
-    marginVertical: THEME.spacing.md,
-  },
-  fieldSubLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  voiceChannelRow: {
+  voiceTypeRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  vcPill: {
+  voiceTypeBtn: {
     flex: 1,
+    paddingVertical: 8,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: THEME.borderRadius.md,
+    borderRadius: THEME.borderRadius.sm,
     borderWidth: 1,
   },
-  vcPillActive: {
+  voiceTypeBtnActive: {
     backgroundColor: 'rgba(0, 230, 118, 0.16)',
     borderColor: '#00E676',
   },
-  vcPillText: {
-    fontSize: 11,
+  voiceTypeText: {
+    fontSize: 12,
     fontWeight: '700',
   },
-  vcPillTextActive: {
+  voiceTypeTextActive: {
     color: '#00E676',
     fontWeight: '800',
   },
   submitBtn: {
-    backgroundColor: THEME.colors.primary,
-    borderRadius: THEME.borderRadius.md,
-    paddingVertical: 16,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: THEME.spacing.xl,
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#00A76F',
+    paddingVertical: 14,
+    borderRadius: THEME.borderRadius.md,
+    marginTop: 24,
+    ...THEME.shadows.card,
   },
   submitBtnDisabled: {
     opacity: 0.5,
   },
   submitBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
 });

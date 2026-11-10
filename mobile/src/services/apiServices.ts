@@ -1,4 +1,4 @@
-// GamerBase Services - Connects with AdonisJS v6 Backend API
+﻿// GamerBase Services - Connects with AdonisJS v6 Backend API
 // Includes bidirectional payload normalizers for Lucid ORM responses
 
 import { apiClient, getCurrentApiBaseUrl, probeAndSelectBestBaseUrl } from '../api/client';
@@ -242,7 +242,7 @@ export function normalizeGame(raw: any): Game {
     rawTrailers.length > 0
       ? rawTrailers.map((t: any, idx: number) => ({
           id: String(t.id || `tr-${idx}`),
-          title: t.title || `${raw.title || 'Game'} — Official Gameplay Trailer`,
+          title: t.title || `${raw.title || 'Game'} â€” Official Gameplay Trailer`,
           youtubeId: t.youtubeId || 'E3Huy2cdih0',
           type: t.type || 'Official Gameplay',
           duration: t.duration || '2:50',
@@ -253,7 +253,7 @@ export function normalizeGame(raw: any): Game {
         }))
       : DEFAULT_TRAILERS_BY_GENRE.default.map((t) => ({
           ...t,
-          title: `${raw.title || 'Game'} — ${t.title}`,
+          title: `${raw.title || 'Game'} â€” ${t.title}`,
         }));
 
   const rawCast: any[] = Array.isArray(intel.voiceCast)
@@ -291,7 +291,7 @@ export function normalizeGame(raw: any): Game {
   const handheldIndex = handheldRaw
     ? {
         ...handheldRaw,
-        steamDeckPreset: handheldRaw.steamDeckPreset || handheldRaw.deckPreset || '800p Medium • 60 FPS',
+        steamDeckPreset: handheldRaw.steamDeckPreset || handheldRaw.deckPreset || '800p Medium â€¢ 60 FPS',
         batteryLifeHours:
           handheldRaw.batteryLifeHours ||
           (handheldRaw.deckBatteryHours ? `${handheldRaw.deckBatteryHours} hrs` : '2.8 hrs'),
@@ -404,7 +404,7 @@ export function normalizeCommunityPost(raw: any): CommunityPost {
   }
   const rigSummary =
     hw && typeof hw === 'object'
-      ? `${hw.gpuModel || hw.gpu || 'RTX 4070'} • ${hw.cpuModel || hw.cpu || 'Ryzen 7'}`
+      ? `${hw.gpuModel || hw.gpu || 'RTX 4070'} â€¢ ${hw.cpuModel || hw.cpu || 'Ryzen 7'}`
       : undefined;
 
   return {
@@ -430,6 +430,8 @@ export function normalizeCommunityPost(raw: any): CommunityPost {
     },
     votesCount: Number(raw.score ?? raw.votesCount ?? 12),
     userVote: raw.userVote || 0,
+    depth: Number(raw.depth || 0),
+    path: raw.path || '',
     commentsCount: Number(raw.commentsCount ?? 0),
     isHelpfulMarked: Boolean(raw.userHasReacted ?? raw.isHelpfulMarked),
     createdAt: raw.createdAt ? new Date(raw.createdAt).toLocaleDateString() : 'Just now',
@@ -446,6 +448,8 @@ export function normalizeComment(raw: any): CommunityComment {
     body: text,
     score: Number(raw.score ?? raw.upvotesCount ?? 1),
     userVote: raw.userVote || 0,
+    depth: Number(raw.depth || 0),
+    path: raw.path || '',
     createdAt: raw.createdAt ? new Date(raw.createdAt).toLocaleDateString() : 'Just now',
     author: {
       id: Number(raw.author?.id || raw.userId || 1),
