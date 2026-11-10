@@ -43,10 +43,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup PNPM
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
+      - name: Enable Corepack & Setup PNPM
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.2.0 --activate
 
       - name: Accept Android SDK Licenses
         run: |
