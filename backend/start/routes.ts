@@ -329,6 +329,6 @@ router
       })
       .prefix('admin')
       .use(middleware.auth())
-      .use(middleware.role(['admin', 'moderator', 'auditor']))
+      .use(middleware.role(['admin', 'moderator']))
   })
   .prefix('/api/v1')

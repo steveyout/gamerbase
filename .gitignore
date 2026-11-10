@@ -49,3 +49,5 @@ tmp/*
 vps_exec.cjs
 vps_exec.py
 remote_cmd.txt
+
+run_deploy_vps.cjs
