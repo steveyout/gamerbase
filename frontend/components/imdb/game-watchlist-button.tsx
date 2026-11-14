@@ -18,7 +18,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { Iconify } from 'src/components/iconify';
 import { toast } from 'src/components/snackbar';
 import { useAuthContext } from 'src/auth/hooks';
-import { getAuthToken } from 'src/utils/api';
+import { api, getAuthToken } from 'src/utils/api';
 import { playNotificationSound } from 'src/utils/notification-sound';
 
 export type WatchlistStatus =
@@ -120,15 +120,9 @@ export function GameWatchlistButton({
     let mounted = true;
     const fetchStatus = async () => {
       try {
-        const token = getAuthToken();
-        const res = await fetch(`/api/v1/watchlist/status/${identifier}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (mounted && data?.inWatchlist) {
-            setCurrentStatus(data.status || 'plan_to_play');
-          }
+        const res = await api.get(`/games/${identifier}/watchlist-status`);
+        if (mounted && res.data?.inWatchlist) {
+          setCurrentStatus(res.data.status || 'plan_to_play');
         }
       } catch {
         // Silently ignore status fetch errors
@@ -164,23 +158,11 @@ export function GameWatchlistButton({
     setCurrentStatus(status);
 
     try {
-      const token = getAuthToken();
-      const res = await fetch('/api/v1/watchlist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          gameId: typeof identifier === 'number' ? identifier : undefined,
-          gameSlug: typeof identifier === 'string' ? identifier : undefined,
-          status,
-        }),
+      await api.post(`/games/${identifier}/watchlist`, {
+        status,
+        gameSlug: typeof identifier === 'string' ? identifier : undefined,
+        gameId: typeof identifier === 'number' ? identifier : undefined,
       });
-
-      if (!res.ok) {
-        throw new Error('Failed to update watchlist status');
-      }
 
       playNotificationSound();
       toast.success(
@@ -191,7 +173,8 @@ export function GameWatchlistButton({
       onStatusChange?.(status);
     } catch (err: any) {
       setCurrentStatus(prev);
-      toast.error(err.message || 'Could not update watchlist');
+      const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Could not update watchlist';
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -206,21 +189,14 @@ export function GameWatchlistButton({
     setCurrentStatus(null);
 
     try {
-      const token = getAuthToken();
-      const res = await fetch(`/api/v1/watchlist/${identifier}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to remove from watchlist');
-      }
+      await api.delete(`/games/${identifier}/watchlist`);
 
       toast.info(`Removed "${gameTitle}" from your Backlog.`);
       onStatusChange?.(null);
     } catch (err: any) {
       setCurrentStatus(prev);
-      toast.error(err.message || 'Could not remove from watchlist');
+      const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Could not remove from watchlist';
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

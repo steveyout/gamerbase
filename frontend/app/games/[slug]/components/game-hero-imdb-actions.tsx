@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
+import Tooltip from '@mui/material/Tooltip';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
@@ -14,17 +15,19 @@ import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 
 interface GameHeroImdbActionsProps {
+  gameId: number | string;
   gameSlug: string;
   gameTitle: string;
-  initialRating: number;
-  initialRatingCount: number;
+  initialRating?: number;
+  initialRatingCount?: number;
 }
 
 export function GameHeroImdbActions({
+  gameId,
   gameSlug,
   gameTitle,
-  initialRating,
-  initialRatingCount,
+  initialRating = 0,
+  initialRatingCount = 0,
 }: GameHeroImdbActionsProps) {
   const theme = useTheme();
   const { user } = useAuthContext();
@@ -42,8 +45,9 @@ export function GameHeroImdbActions({
       if (!token) return;
       try {
         const res = await api.get(`/games/${gameSlug}/watchlist`);
-        if (isMounted && res.data?.data?.userRating) {
-          setUserRating(res.data.data.userRating);
+        const userScore = res.data?.userReview?.rating || res.data?.watchlist?.rating;
+        if (isMounted && userScore) {
+          setUserRating(userScore);
         }
       } catch (err) {
         // Silently continue if not found
@@ -68,91 +72,73 @@ export function GameHeroImdbActions({
       direction={{ xs: 'column', sm: 'row' }}
       alignItems={{ xs: 'stretch', sm: 'center' }}
       spacing={2}
-      sx={{ pt: 1, pb: 1 }}
+      sx={{ mt: 3, mb: 1 }}
     >
-      {/* 1. Community Rating Score Card */}
-      <Box
+      {/* 1. Quick Watchlist / Backlog Status Picker */}
+      <GameWatchlistButton
+        gameId={gameId}
+        gameSlug={gameSlug}
+        gameTitle={gameTitle}
+        variant="button"
+        size="medium"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          p: 1,
-          px: 1.5,
-          borderRadius: 1.5,
-          bgcolor: 'rgba(0,0,0,0.4)',
-          border: '1px solid rgba(255,255,255,0.15)',
+          minWidth: { sm: 190 },
+          boxShadow: `0 4px 16px ${alpha(theme.palette.primary.main, 0.28)}`,
         }}
+      />
+
+      {/* 2. Rate Game (IMDb 10-Star Style) */}
+      <Tooltip
+        title={
+          userRating
+            ? `You rated this ${userRating}/10 stars. Click to edit your score.`
+            : 'Rate this game on Gamerbase out of 10 stars'
+        }
+        arrow
       >
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Iconify icon="eva:star-fill" width={28} sx={{ color: '#F5C518', mr: 0.75 }} />
-          <Box>
-            <Stack direction="row" alignItems="baseline" spacing={0.5}>
-              <Typography variant="h6" sx={{ fontWeight: 900, lineHeight: 1 }}>
-                {currentRating > 0 ? currentRating.toFixed(1) : '–'}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700 }}>
-                / 10
-              </Typography>
-            </Stack>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', fontSize: 11, display: 'block' }}>
-              {(currentCount || 0).toLocaleString()} votes
-            </Typography>
-          </Box>
-        </Box>
-
-        {/* Vertical divider */}
-        <Box sx={{ width: '1px', height: 28, bgcolor: 'rgba(255,255,255,0.2)' }} />
-
-        {/* User's Own Rating Button */}
         <Button
-          size="small"
-          onClick={() => setOpenRateDialog(true)}
+          variant="outlined"
+          color={userRating ? 'warning' : 'inherit'}
           startIcon={
             <Iconify
-              icon={userRating ? 'eva:star-fill' : 'solar:star-outline'}
-              sx={{ color: userRating ? '#38BDF8' : 'rgba(255,255,255,0.8)' }}
+              icon={userRating ? 'solar:star-bold' : 'solar:star-linear'}
+              width={20}
+              sx={{ color: userRating ? '#FFAB00' : 'inherit' }}
             />
           }
+          onClick={() => setOpenRateDialog(true)}
           sx={{
-            textTransform: 'none',
-            color: userRating ? '#38BDF8' : 'rgba(255,255,255,0.9)',
+            py: 1,
+            px: 2,
+            borderRadius: 1.5,
             fontWeight: 800,
-            fontSize: 12,
-            px: 1,
-            py: 0.5,
-            borderRadius: 1,
+            letterSpacing: 0.2,
+            borderColor: userRating ? alpha('#FFAB00', 0.5) : alpha(theme.palette.grey[500], 0.32),
+            bgcolor: userRating ? alpha('#FFAB00', 0.08) : 'transparent',
             '&:hover': {
-              bgcolor: 'rgba(255,255,255,0.1)',
+              borderColor: '#FFAB00',
+              bgcolor: alpha('#FFAB00', 0.14),
             },
           }}
         >
           {userRating ? (
-            <Box sx={{ textAlign: 'left' }}>
-              <Typography variant="caption" sx={{ display: 'block', fontSize: 10, lineHeight: 1, color: 'rgba(255,255,255,0.6)' }}>
-                YOUR RATING
-              </Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 900, lineHeight: 1.2 }}>
+            <Stack direction="row" spacing={0.5} alignItems="center">
+              <span>Your Rating:</span>
+              <Typography component="span" sx={{ fontWeight: 900, color: '#FFAB00' }}>
                 {userRating}/10
               </Typography>
-            </Box>
+            </Stack>
           ) : (
-            'Rate'
+            'Rate This Game'
           )}
         </Button>
-      </Box>
+      </Tooltip>
 
-      {/* 2. IMDb Watchlist / Backlog Button */}
-      <GameWatchlistButton
-        gameSlug={gameSlug}
-        gameTitle={gameTitle}
-        size="medium"
-        showLabel
-      />
-
-      {/* 3. Interactive 10-Star Rating Dialog Modal */}
+      {/* 3. Rating Dialog */}
       <GameRatingDialog
         open={openRateDialog}
         onClose={() => setOpenRateDialog(false)}
+        gameId={gameId}
         gameSlug={gameSlug}
         gameTitle={gameTitle}
         currentRating={userRating}

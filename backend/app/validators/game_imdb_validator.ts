@@ -2,7 +2,9 @@ import vine from '@vinejs/vine'
 
 export const setWatchlistValidator = vine.compile(
   vine.object({
-    status: vine.enum(['plan_to_play', 'playing', 'completed', 'on_hold', 'dropped', 'favorite']),
+    status: vine.enum(['plan_to_play', 'playing', 'completed', 'on_hold', 'dropped', 'favorite']).optional(),
+    gameId: vine.number().optional(),
+    gameSlug: vine.string().trim().optional(),
     rating: vine.number().min(1).max(10).optional(),
     platform: vine.string().trim().maxLength(50).optional(),
     hoursPlayed: vine.number().min(0).max(99999).optional(),

@@ -75,6 +75,7 @@ router
         router.get(':slug/similar', [GameImdbController, 'getSimilarGames']).as('games.similar')
         router.get(':slug/parents-guide', [GameImdbController, 'getParentsGuide']).as('games.parents_guide')
         router.get(':id/reviews', [GameImdbController, 'getGameReviews']).as('games.reviews.list')
+        router.get(':id/watchlist', [GameImdbController, 'getWatchlistStatus']).as('games.watchlist.get')
         router.get(':id/watchlist-status', [GameImdbController, 'getWatchlistStatus']).as('games.watchlist.status')
         router.get(':id/trivia', [GameImdbController, 'getGameTrivia']).as('games.trivia.list')
 
@@ -100,6 +101,9 @@ router
     // ---------------- GAMERBASE WATCHLIST & BACKLOG ----------------
     router.get('watchlist/me', [GameImdbController, 'getMyWatchlist']).use(middleware.auth()).as('watchlist.me')
     router.get('watchlist', [GameImdbController, 'getMyWatchlist']).use(middleware.auth()).as('watchlist.index')
+    router.get('watchlist/status/:id', [GameImdbController, 'getWatchlistStatus']).as('watchlist.status')
+    router.post('watchlist', [GameImdbController, 'setWatchlist']).use(middleware.auth()).as('watchlist.set')
+    router.delete('watchlist/:id', [GameImdbController, 'removeWatchlist']).use(middleware.auth()).as('watchlist.delete')
 
     // ---------------- IGDB INTEGRATION ROUTES ----------------
     router

@@ -1,3 +1,4 @@
+import { igdbService } from '#services/igdb_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Game from '#models/game'
@@ -19,30 +20,60 @@ export default class GameImdbController {
   // =========================================================================
 
   /**
-   * Helper to resolve game by ID or slug
+   * Helper to resolve game by ID or slug with IGDB auto-sync fallback
    */
-  private async findGame(identifier: string | number) {
+  private async findGame(identifier: string | number | undefined | null) {
+    if (!identifier) return null
     if (!isNaN(Number(identifier))) {
       const g = await Game.find(Number(identifier))
       if (g) return g
     }
-    return Game.query().where('slug', String(identifier).trim().toLowerCase()).first()
+    const cleanSlug = String(identifier).trim().toLowerCase()
+    let g = await Game.query().where('slug', cleanSlug).first()
+    if (!g) {
+      g = await Game.query().whereILike('slug', `${cleanSlug}%`).first()
+    }
+    if (!g) {
+      g = await Game.query().whereILike('title', cleanSlug.replace(/-/g, ' ')).first()
+    }
+    if (!g) {
+      try {
+        g = await igdbService.syncGameBySlug(cleanSlug)
+      } catch {}
+    }
+    return g
   }
 
   /**
    * Get user's current watchlist item & existing review for a specific game
-   * GET /api/v1/games/:id/watchlist-status
+   * GET /api/v1/games/:id/watchlist-status or GET /api/v1/watchlist/status/:id
    */
-  async getWatchlistStatus({ auth, params, response }: HttpContext) {
+  async getWatchlistStatus({ auth, params, request, response }: HttpContext) {
     const user = auth.user
-    const game = await this.findGame(params.id)
+    const identifier = params.id || request.input('gameSlug') || request.input('gameId')
+    if (!identifier) {
+      return response.ok({
+        inWatchlist: false,
+        status: null,
+        watchlist: null,
+        userReview: null,
+      })
+    }
+
+    const game = await this.findGame(identifier)
     if (!game) {
-      return response.notFound({ error: 'Game not found' })
+      return response.ok({
+        inWatchlist: false,
+        status: null,
+        watchlist: null,
+        userReview: null,
+      })
     }
 
     if (!user) {
       return response.ok({
         inWatchlist: false,
+        status: null,
         watchlist: null,
         userReview: null,
       })
@@ -55,6 +86,7 @@ export default class GameImdbController {
 
     return response.ok({
       inWatchlist: !!watchlist,
+      status: watchlist?.status || null,
       watchlist,
       userReview,
     })
@@ -62,11 +94,16 @@ export default class GameImdbController {
 
   /**
    * Add or update game in user's watchlist/backlog
-   * POST /api/v1/games/:id/watchlist
+   * POST /api/v1/games/:id/watchlist or POST /api/v1/watchlist
    */
   async setWatchlist({ auth, params, request, response }: HttpContext) {
     const user = auth.user!
-    const game = await this.findGame(params.id)
+    const identifier = params.id || request.input('gameSlug') || request.input('gameId')
+    if (!identifier) {
+      return response.badRequest({ error: 'Game identifier (ID or slug) is required' })
+    }
+
+    const game = await this.findGame(identifier)
     if (!game) {
       return response.notFound({ error: 'Game not found' })
     }
@@ -82,9 +119,11 @@ export default class GameImdbController {
       item = new GameWatchlist()
       item.userId = user.id
       item.gameId = game.id
+      item.status = (payload.status as WatchlistStatus) || 'plan_to_play'
+    } else if (payload.status) {
+      item.status = payload.status as WatchlistStatus
     }
 
-    item.status = payload.status as WatchlistStatus
     if (payload.rating !== undefined) item.rating = payload.rating
     if (payload.platform !== undefined) item.platform = payload.platform
     if (payload.hoursPlayed !== undefined) item.hoursPlayed = payload.hoursPlayed
@@ -94,18 +133,24 @@ export default class GameImdbController {
     await item.load('game')
 
     return response.ok({
-      message: `Game updated in your backlog (${payload.status.replace(/_/g, ' ')})`,
+      message: `Game updated in your backlog (${item.status.replace(/_/g, ' ')})`,
       item,
+      status: item.status,
     })
   }
 
   /**
    * Remove a game from user's watchlist/backlog
-   * DELETE /api/v1/games/:id/watchlist
+   * DELETE /api/v1/games/:id/watchlist or DELETE /api/v1/watchlist/:id
    */
-  async removeWatchlist({ auth, params, response }: HttpContext) {
+  async removeWatchlist({ auth, params, request, response }: HttpContext) {
     const user = auth.user!
-    const game = await this.findGame(params.id)
+    const identifier = params.id || request.input('gameSlug') || request.input('gameId')
+    if (!identifier) {
+      return response.badRequest({ error: 'Game identifier (ID or slug) is required' })
+    }
+
+    const game = await this.findGame(identifier)
     if (!game) {
       return response.notFound({ error: 'Game not found' })
     }
@@ -122,6 +167,7 @@ export default class GameImdbController {
     return response.ok({
       message: 'Game removed from your backlog',
       gameId: game.id,
+      inWatchlist: false,
     })
   }
 
