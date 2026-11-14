@@ -17,6 +17,7 @@ import { useTheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
 import { api } from 'src/utils/api';
+import { getSafeGameCover } from 'src/utils/game-image';
 import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 
@@ -304,7 +305,7 @@ export function TopRatedView() {
                       <Link href={`/games/${game.slug}`}>
                         <Box
                           component="img"
-                          src={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                          src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                           alt={game.title}
                           loading="lazy"
                           sx={{

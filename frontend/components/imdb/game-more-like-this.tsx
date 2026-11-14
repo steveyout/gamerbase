@@ -15,6 +15,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
 import { api } from 'src/utils/api';
+import { getSafeGameCover } from 'src/utils/game-image';
 import { GameWatchlistButton } from './game-watchlist-button';
 
 export interface SimilarGameItem {
@@ -152,7 +153,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                     <Link href={`/games/${item.slug}`} style={{ display: 'block', width: '100%', height: '100%' }}>
                       <Box
                         component="img"
-                        src={item.coverUrl || '/assets/placeholder-cover.jpg'}
+                        src={getSafeGameCover(item.coverUrl, item.slug || item.title)}
                         alt={item.title}
                         loading="lazy"
                         sx={{

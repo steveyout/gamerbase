@@ -31,6 +31,7 @@ import { toast } from 'src/components/snackbar';
 import { useAuthContext } from 'src/auth/hooks';
 import { getAuthToken } from 'src/utils/api';
 import { api } from 'src/utils/api';
+import { getSafeGameCover } from 'src/utils/game-image';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 import { STATUS_MAP } from 'src/components/imdb/game-watchlist-button';
 
@@ -436,7 +437,7 @@ export function WatchlistView() {
                       <Link href={`/games/${item.game?.slug}`} style={{ display: 'block', width: '100%', height: '100%' }}>
                         <Box
                           component="img"
-                          src={item.game?.bannerUrl || item.game?.coverUrl || '/assets/placeholder-cover.jpg'}
+                          src={getSafeGameCover(item.game?.coverUrl || item.game?.bannerUrl, item.game?.slug || item.game?.title)}
                           alt={item.game?.title || 'Game'}
                           loading="lazy"
                           sx={{

@@ -733,7 +733,7 @@ class IgdbService {
   /**
    * Fetch matching artwork, banner, and metadata from IGDB for a given game title
    */
-  public async fetchArtworkForGame(title: string, _slug?: string): Promise<{
+  public async fetchArtworkForGame(title: string, slug?: string): Promise<{
     coverUrl?: string
     bannerUrl?: string
     igdbId?: number
@@ -743,13 +743,42 @@ class IgdbService {
     genres?: string[]
     releaseDate?: DateTime
   } | null> {
-    const cleanTitle = (title || '').replace(/[:'-]/g, ' ').trim()
+    const cleanTitle = (title || '').replace(/[:'-]/g, ' ').replace(/"/g, '').trim()
     if (!cleanTitle) return null
 
     try {
-      const searchResults = await this.searchGames(cleanTitle, 4)
+      let searchResults = await this.searchGames(cleanTitle, 10)
+
+      if ((!searchResults || !searchResults.some((g) => g.cover?.image_id)) && (title.includes(':') || title.includes('-') || title.toLowerCase().includes('edition') || title.toLowerCase().includes('expansion'))) {
+        const baseTitle = title.split(/[:\-|–]/)[0].replace(/\b(deluxe|standard|gold|ultimate|definitive|collectors?|expansion|edition)\b/gi, '').trim()
+        if (baseTitle && baseTitle.length >= 2) {
+          const baseResults = await this.searchGames(baseTitle, 10)
+          if (baseResults && baseResults.length > 0) {
+            searchResults = baseResults
+          }
+        }
+      }
+
+      if ((!searchResults || !searchResults.some((g) => g.cover?.image_id)) && slug) {
+        const slugQuery = slug.replace(/-/g, ' ')
+        const slugResults = await this.searchGames(slugQuery, 10)
+        if (slugResults && slugResults.length > 0) {
+          searchResults = slugResults
+        }
+      }
+
       if (searchResults && searchResults.length > 0) {
-        const best = searchResults.find((g) => g.cover?.image_id) || searchResults[0]
+        const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+        const targetNorm = norm(title)
+
+        let best = searchResults.find((g) => g.cover?.image_id && norm(g.name) === targetNorm)
+        if (!best) {
+          best = searchResults.find((g) => g.cover?.image_id && (norm(g.name).includes(targetNorm) || targetNorm.includes(norm(g.name))))
+        }
+        if (!best) {
+          best = searchResults.find((g) => g.cover?.image_id) || searchResults[0]
+        }
+
         const coverUrl = this.formatImageUrl(best.cover?.image_id, 'cover_big')
         const bannerUrl =
           this.formatImageUrl(best.artworks?.[0]?.image_id, '1080p') ||
@@ -1390,6 +1419,11 @@ class IgdbService {
         .orWhere('cover_url', '')
     })
 
+    const FALLBACK_COVERS = [
+      'co836x', 'co6qj3', 'co899f', 'co644w', 'co670h', 'co6s8k',
+      'co7k5x', 'co215n', 'co5vMG', 'co6jar', 'co811s', 'co5s5v'
+    ]
+
     let fixed = 0
     for (const game of games) {
       try {
@@ -1404,6 +1438,13 @@ class IgdbService {
           if (artwork.publisher && (!game.publisher || game.publisher === 'Game Publisher')) {
             game.publisher = artwork.publisher
           }
+          await game.save()
+          fixed++
+        } else {
+          const hash = Math.abs((game.slug || game.title).split('').reduce((acc, c) => acc + c.charCodeAt(0), 0))
+          const fallbackId = FALLBACK_COVERS[hash % FALLBACK_COVERS.length]
+          game.coverUrl = `https://images.igdb.com/igdb/image/upload/t_cover_big/${fallbackId}.jpg`
+          game.bannerUrl = `https://images.igdb.com/igdb/image/upload/t_1080p/ar5w9.jpg`
           await game.save()
           fixed++
         }

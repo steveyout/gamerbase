@@ -146,7 +146,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
           bgcolor: 'background.neutral',
           pt: { xs: 4, md: 8 },
           pb: { xs: 4, md: 6 },
-          backgroundImage: game.bannerUrl ? `linear-gradient(to bottom, rgba(18, 18, 18, 0.75), rgba(18, 18, 18, 0.95)), url(${game.bannerUrl})` : undefined,
+          backgroundImage: `linear-gradient(to bottom, rgba(18, 18, 18, 0.75), rgba(18, 18, 18, 0.95)), url(${getSafeGameBanner(game.bannerUrl, game.slug)})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           color: '#fff',
@@ -159,7 +159,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
               <Box sx={{ position: 'relative' }}>
                 <Box
                   component="img"
-                  src={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                  src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                   alt={game.title}
                   loading="lazy"
                   decoding="async"

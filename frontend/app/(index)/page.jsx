@@ -46,6 +46,7 @@ import { useAuthContext } from 'src/auth/hooks';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { api } from 'src/utils/api';
+import { getSafeGameCover } from 'src/utils/game-image';
 import { fRelativeOrDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
@@ -119,7 +120,7 @@ function mapGameToFeaturedCard(g) {
   return {
     title: g.title,
     slug: g.slug,
-    coverUrl: g.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
+    coverUrl: getSafeGameCover(g.coverUrl, g.slug || g.title),
     developer: g.developer || 'PC Studio',
     genre: g.genre || 'PC Action / RPG',
     metacritic: Number(g.metacriticScore || 85),
@@ -143,7 +144,7 @@ function mapGameToRadarItem(g) {
   return {
     title: g.title,
     slug: g.slug,
-    coverUrl: g.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
+    coverUrl: getSafeGameCover(g.coverUrl, g.slug || g.title),
     engine: shader.engine || 'DirectX 12 / Vulkan Architecture',
     shaderScore: Number(shader.score || 88),
     shaderStatus: shader.status || 'Pre-cached (Smooth)',
@@ -592,7 +593,7 @@ export default function HomePage() {
                     <Box
                       component="img"
                       className="game-card-img"
-                      src={game.coverUrl}
+                      src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                       alt={game.title}
                       sx={{
                         width: '100%',
@@ -1029,7 +1030,7 @@ export default function HomePage() {
                   <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
                     <Box
                       component="img"
-                      src={item.coverUrl}
+                      src={getSafeGameCover(item.coverUrl, item.slug || item.title)}
                       alt={item.title}
                       sx={{ width: 48, height: 60, borderRadius: 1.5, objectFit: 'cover' }}
                     />

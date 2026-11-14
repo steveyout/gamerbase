@@ -49,6 +49,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 import { io } from 'socket.io-client'
 import { api } from 'src/utils/api'
+import { getSafeGameCover } from 'src/utils/game-image'
 import { playNotificationSound } from 'src/utils/notification-sound'
 import { useAuthContext } from 'src/auth/hooks'
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete'
@@ -788,7 +789,7 @@ export function UnifiedGamesCatalog({
                           <CardMedia
                             component="img"
                             height="220"
-                            image={game.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg'}
+                            image={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                             alt={game.title}
                             sx={{
                               objectFit: 'cover',
@@ -995,7 +996,7 @@ export function UnifiedGamesCatalog({
                           <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none' }}>
                             <Box
                               component="img"
-                              src={game.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg'}
+                              src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                               alt={game.title}
                               sx={{ width: 36, height: 48, objectFit: 'cover', borderRadius: 1 }}
                             />
