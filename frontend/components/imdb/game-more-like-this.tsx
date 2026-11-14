@@ -165,12 +165,10 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                       />
                     </Link>
 
-                    {/* Top Right Watchlist Tag */}
-                    <Box sx={{ position: 'absolute', top: 8, right: 8, zIndex: 3 }}>
-                      <GameWatchlistButton gameSlug={item.slug} gameTitle={item.title} variant="tag" showLabel />
-                    </Box>
+                    {/* Watchlist Ribbon on Poster */}
+                    <GameWatchlistButton gameSlug={item.slug} gameTitle={item.title} variant="ribbon" />
 
-                    {/* Metascore Chip on Top Left if available */}
+                    {/* Metascore Chip on Top Right if available */}
                     {item.metacriticScore && (
                       <Chip
                         label={Math.round(Number(item.metacriticScore) * 10)}

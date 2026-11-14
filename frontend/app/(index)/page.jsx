@@ -614,12 +614,19 @@ export default function HomePage() {
                       }}
                     />
 
-                    {/* Crack Status / DRM Security Badge */}
+                    {/* Watchlist Bookmark Ribbon on Poster */}
+                    <GameWatchlistButton
+                      gameSlug={game.slug}
+                      gameTitle={game.title}
+                      variant="ribbon"
+                    />
+
+                    {/* Crack Status / DRM Security Badge on Top Right */}
                     <Box
                       sx={{
                         position: 'absolute',
                         top: 12,
-                        left: 12,
+                        right: 12,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 0.75,
@@ -686,16 +693,6 @@ export default function HomePage() {
                       >
                         {game.crackStatus === 'Uncracked' ? 'Denuvo Active' : game.crackStatus === 'DRM-Free' ? 'DRM-Free' : 'Cracked'}
                       </Typography>
-                    </Box>
-
-                    {/* Watchlist Quick Add Tag on Top Right */}
-                    <Box sx={{ position: 'absolute', top: 12, right: 12, zIndex: 3 }}>
-                      <GameWatchlistButton
-                        gameSlug={game.slug}
-                        gameTitle={game.title}
-                        variant="tag"
-                        showLabel
-                      />
                     </Box>
 
                     {/* Luminous High-Contrast Tier Badge on Bottom Right */}

@@ -25,6 +25,7 @@ import BoltIcon from '@mui/icons-material/Bolt';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ShieldIcon from '@mui/icons-material/Shield';
 
+import { getSafeGameCover, getSafeGameBanner } from 'src/utils/game-image';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';

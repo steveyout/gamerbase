@@ -800,7 +800,14 @@ export function UnifiedGamesCatalog({
                           />
                         </Link>
 
-                        {/* Crack Status Chip overlay */}
+                        {/* Gamerbase Ribbon Watchlist Bookmark */}
+                        <GameWatchlistButton
+                          gameSlug={game.slug}
+                          gameTitle={game.title}
+                          variant="ribbon"
+                        />
+
+                        {/* Crack Status Chip overlay on Top Right */}
                         <Chip
                           size="small"
                           icon={isCracked ? <LockOpenIcon /> : isUncracked ? <LockIcon /> : <CheckCircleIcon />}
@@ -815,23 +822,14 @@ export function UnifiedGamesCatalog({
                           sx={{
                             position: 'absolute',
                             top: 10,
-                            left: 10,
+                            right: 10,
+                            zIndex: 2,
                             fontWeight: 800,
                             fontSize: 11,
                             backdropFilter: 'blur(8px)',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
                           }}
                         />
-
-                        {/* Watchlist Quick Add Tag */}
-                        <Box sx={{ position: 'absolute', top: 10, right: 10, zIndex: 3 }}>
-                          <GameWatchlistButton
-                            gameSlug={game.slug}
-                            gameTitle={game.title}
-                            variant="tag"
-                            showLabel
-                          />
-                        </Box>
 
                         {/* IGDB Live Sync Tag */}
                         {game.isIgdbLive && (
