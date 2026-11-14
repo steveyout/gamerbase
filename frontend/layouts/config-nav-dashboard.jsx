@@ -18,6 +18,11 @@ export const navData = [
         icon: <Iconify icon="solar:shield-user-bold-duotone" />,
       },
       {
+        title: 'My Watchlist & Backlog',
+        path: paths.dashboard.watchlist,
+        icon: <Iconify icon="solar:bookmark-opened-bold-duotone" />,
+      },
+      {
         title: 'My Benchmarks',
         path: paths.dashboard.benchmarks,
         icon: <Iconify icon="solar:chart-square-bold-duotone" />,
@@ -55,6 +60,11 @@ export const navData = [
         title: 'Games Catalog',
         path: paths.games.root,
         icon: <Iconify icon="solar:clapperboard-play-bold-duotone" />,
+      },
+      {
+        title: 'Top Rated Games',
+        path: paths.games.topRated,
+        icon: <Iconify icon="solar:cup-star-bold-duotone" />,
       },
       {
         title: 'Crowdsourced Benchmarks',

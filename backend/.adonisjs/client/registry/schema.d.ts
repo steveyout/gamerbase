@@ -85,6 +85,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/profile_controller').default['showPublic']>>>
     }
   }
+  'users.watchlist': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/users/:identifier/watchlist'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { identifier: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPublicWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPublicWatchlist']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPublicWatchlist']>>>
+    }
+  }
   'platform.stats': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/platform-stats'
@@ -176,6 +189,162 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['crackedGames']>>>
     }
   }
+  'games.top_rated': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/top-rated'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getTopRatedGames']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getTopRatedGames']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getTopRatedGames']>>>
+    }
+  }
+  'games.similar': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:slug/similar'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getSimilarGames']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getSimilarGames']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getSimilarGames']>>>
+    }
+  }
+  'games.parents_guide': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:slug/parents-guide'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getParentsGuide']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getParentsGuide']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getParentsGuide']>>>
+    }
+  }
+  'games.reviews.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:id/reviews'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameReviews']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameReviews']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameReviews']>>>
+    }
+  }
+  'games.watchlist.status': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:id/watchlist-status'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getWatchlistStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getWatchlistStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getWatchlistStatus']>>>
+    }
+  }
+  'games.trivia.list': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/:id/trivia'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameTrivia']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameTrivia']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getGameTrivia']>>>
+    }
+  }
+  'games.watchlist.set': {
+    methods: ["POST"]
+    pattern: '/api/v1/games/:id/watchlist'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/game_imdb_validator').setWatchlistValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/game_imdb_validator').setWatchlistValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['setWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['setWatchlist']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['setWatchlist']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'games.watchlist.remove': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/games/:id/watchlist'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['removeWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['removeWatchlist']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['removeWatchlist']>>>
+    }
+  }
+  'games.reviews.create': {
+    methods: ["POST"]
+    pattern: '/api/v1/games/:id/reviews'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/game_imdb_validator').createReviewValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/game_imdb_validator').createReviewValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['createOrUpdateReview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['createOrUpdateReview']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['createOrUpdateReview']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'games.reviews.vote': {
+    methods: ["POST"]
+    pattern: '/api/v1/games/reviews/:reviewId/vote'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/game_imdb_validator').reviewVoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { reviewId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/game_imdb_validator').reviewVoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['voteReview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['voteReview']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['voteReview']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'games.reviews.delete': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/games/reviews/:reviewId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { reviewId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['deleteReview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['deleteReview']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['deleteReview']>>>
+    }
+  }
+  'games.trivia.submit': {
+    methods: ["POST"]
+    pattern: '/api/v1/games/:id/trivia'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/game_imdb_validator').createTriviaValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/game_imdb_validator').createTriviaValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['submitTrivia']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['submitTrivia']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['submitTrivia']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'games.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/games/:slug'
@@ -226,6 +395,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getPublicDropdownOptions']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getPublicDropdownOptions']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_controller').default['getPublicDropdownOptions']>>>
+    }
+  }
+  'watchlist.me': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/watchlist/me'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+    }
+  }
+  'watchlist.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/watchlist'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
     }
   }
   'games.search_igdb': {
@@ -746,6 +941,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getSettings']>>>
+    }
+  }
+  'user.watchlist': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/user/watchlist'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getMyWatchlist']>>>
     }
   }
   'user_portal.update_settings': {

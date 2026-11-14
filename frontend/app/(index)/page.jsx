@@ -1,5 +1,7 @@
 'use client';
 
+import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
+
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
@@ -685,11 +687,21 @@ export default function HomePage() {
                       </Typography>
                     </Box>
 
-                    {/* Luminous High-Contrast Tier Badge */}
+                    {/* Watchlist Quick Add Tag on Top Right */}
+                    <Box sx={{ position: 'absolute', top: 12, right: 12, zIndex: 3 }}>
+                      <GameWatchlistButton
+                        gameSlug={game.slug}
+                        gameTitle={game.title}
+                        variant="tag"
+                        showLabel
+                      />
+                    </Box>
+
+                    {/* Luminous High-Contrast Tier Badge on Bottom Right */}
                     <Box
                       sx={{
                         position: 'absolute',
-                        top: 12,
+                        bottom: 12,
                         right: 12,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1775,15 +1787,23 @@ export default function HomePage() {
                     <TableCell sx={{ fontWeight: 600 }}>{row.daysUntilCrack}</TableCell>
                     <TableCell sx={{ color: 'text.secondary', fontSize: 12 }}>{row.performanceImpact}</TableCell>
                     <TableCell align="right">
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        component={Link}
-                        href={`/games/${row.slug || 'cyberpunk-2077-phantom-liberty'}/can-i-run-it`}
-                        sx={{ textTransform: 'none', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}
-                      >
-                        Can I Run It?
-                      </Button>
+                      <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
+                        <GameWatchlistButton
+                          gameSlug={row.slug}
+                          gameTitle={row.title}
+                          variant="icon"
+                          size="small"
+                        />
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          component={Link}
+                          href={`/games/${row.slug || 'cyberpunk-2077-phantom-liberty'}/can-i-run-it`}
+                          sx={{ textTransform: 'none', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}
+                        >
+                          Can I Run It?
+                        </Button>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))}

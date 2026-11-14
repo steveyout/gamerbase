@@ -33,6 +33,15 @@ import { InteractiveCompatibilityCard } from './components/interactive-compatibi
 import { GameDiscussions } from './components/game-discussions';
 import { GameTrailersAndCast } from './components/game-trailers-cast';
 import { GameIntelHub } from 'src/components/games/game-intel-hub';
+import { GameHeroImdbActions } from './components/game-hero-imdb-actions';
+import {
+  GameWatchlistButton,
+  GameRatingHistogram,
+  GameUserReviews,
+  GameMoreLikeThis,
+  GameParentsGuide,
+  GameTriviaDeck,
+} from 'src/components/imdb';
 
 export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
 
@@ -145,22 +154,29 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
       >
         <Container maxWidth="lg">
           <Grid container spacing={4} alignItems="center">
-            {/* Poster Cover */}
+            {/* Poster Cover with Gamerbase Ribbon */}
             <Grid item xs={12} sm={4} md={3}>
-              <Box
-                component="img"
-                src={game.coverUrl || '/assets/placeholder-cover.jpg'}
-                alt={game.title}
-                loading="lazy"
-                decoding="async"
-                sx={{
-                  width: '100%',
-                  borderRadius: 2,
-                  boxShadow: 8,
-                  aspectRatio: '3/4',
-                  objectFit: 'cover',
-                }}
-              />
+              <Box sx={{ position: 'relative' }}>
+                <Box
+                  component="img"
+                  src={game.coverUrl || '/assets/placeholder-cover.jpg'}
+                  alt={game.title}
+                  loading="lazy"
+                  decoding="async"
+                  sx={{
+                    width: '100%',
+                    borderRadius: 2,
+                    boxShadow: 8,
+                    aspectRatio: '3/4',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+                {/* Iconic Gamerbase Poster Watchlist Ribbon */}
+                <Box sx={{ position: 'absolute', top: 0, left: 0, zIndex: 2 }}>
+                  <GameWatchlistButton gameSlug={game.slug} gameTitle={game.title} variant="ribbon" />
+                </Box>
+              </Box>
             </Grid>
 
             {/* Game Meta */}
@@ -195,15 +211,13 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                   {game.title}
                 </Typography>
 
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <Rating value={numericRating / 2} precision={0.1} readOnly sx={{ color: '#FBBF24' }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                    {numericRating.toFixed(1)} / 10
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-                    ({(game.ratingCount || 100).toLocaleString()} user ratings)
-                  </Typography>
-                </Stack>
+                {/* Gamerbase: Rating Score, User Rating Button & Watchlist Action */}
+                <GameHeroImdbActions
+                  gameSlug={game.slug}
+                  gameTitle={game.title}
+                  initialRating={numericRating}
+                  initialRatingCount={Number(game.ratingCount || 0)}
+                />
 
                 <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.85)', lineHeight: 1.6, maxWidth: 800 }}>
                   {game.description}
@@ -591,6 +605,35 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
             ))}
           </Grid>
         </Box>
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Gamerbase: More Like This (Algorithmic Recommendations Engine) */}
+        <GameMoreLikeThis gameSlug={game.slug} gameTitle={game.title} />
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Gamerbase: 10-Star Ratings & User Reviews Deck with Distribution Bar */}
+        <Box sx={{ mb: 4 }}>
+          <GameRatingHistogram
+            gameSlug={game.slug}
+            gameTitle={game.title}
+            averageRating={numericRating}
+            totalRatings={Number(game.ratingCount || 0)}
+            metacriticScore={game.metacriticScore}
+          />
+          <GameUserReviews gameSlug={game.slug} gameTitle={game.title} />
+        </Box>
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Gamerbase: Parents Guide & Content Advisory */}
+        <GameParentsGuide gameSlug={game.slug} gameTitle={game.title} />
+
+        <Divider sx={{ my: 4 }} />
+
+        {/* Gamerbase: Trivia, Lore & Easter Eggs Deck */}
+        <GameTriviaDeck gameSlug={game.slug} gameTitle={game.title} />
 
         <Divider sx={{ my: 4 }} />
 

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'GamerBase - Gaming Intelligence & Hardware Compatibility Platform',
     short_name: 'GamerBase',
     description:
-      'All-in-one gaming intelligence: IMDb-style Game Database, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
+      'All-in-one gaming intelligence: Gamerbase Game Database & Backlog, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
     start_url: '/',
     display: 'standalone',
     background_color: '#030712',

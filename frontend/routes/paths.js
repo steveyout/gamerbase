@@ -14,6 +14,7 @@ export const paths = {
   // GamerBase Platform Routes
   games: {
     root: '/games',
+    topRated: '/games/top-rated',
     details: (slug) => `/games/${slug}`,
   },
   canIRunIt: '/can-i-run-it',
@@ -86,6 +87,7 @@ export const paths = {
   // GAMERBASE USER DASHBOARD (Personal Gaming Rig Intelligence)
   dashboard: {
     root: ROOTS.DASHBOARD,
+    watchlist: `${ROOTS.DASHBOARD}/watchlist`,
     benchmarks: `${ROOTS.DASHBOARD}/benchmarks`,
     discussions: `${ROOTS.DASHBOARD}/discussions`,
     rig: `${ROOTS.DASHBOARD}/rig`,
@@ -94,6 +96,7 @@ export const paths = {
     // Backward compatibility aliases
     userPortal: {
       root: ROOTS.DASHBOARD,
+      watchlist: `${ROOTS.DASHBOARD}/watchlist`,
       benchmarks: `${ROOTS.DASHBOARD}/benchmarks`,
       discussions: `${ROOTS.DASHBOARD}/discussions`,
       notifications: `${ROOTS.DASHBOARD}/notifications`,

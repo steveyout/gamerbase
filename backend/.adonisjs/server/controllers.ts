@@ -12,6 +12,7 @@ export const controllers = {
   Calculators: () => import('#controllers/calculators_controller'),
   Community: () => import('#controllers/community_controller'),
   CrackSubmissions: () => import('#controllers/crack_submissions_controller'),
+  GameImdb: () => import('#controllers/game_imdb_controller'),
   Games: () => import('#controllers/games_controller'),
   Hardware: () => import('#controllers/hardware_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),

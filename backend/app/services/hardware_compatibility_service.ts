@@ -53,11 +53,75 @@ export class HardwareCompatibilityService {
     probe: UserHardwareProbe
   ): Promise<CompatibilityVerdict> {
     await game.load('requirements')
-    const requirements = game.requirements
+    const requirements = game.requirements || []
 
-    const minReq = requirements.find((r) => r.tier === 'minimum') || requirements[0]
-    const recReq = requirements.find((r) => r.tier === 'recommended') || minReq
-    const ultraReq = requirements.find((r) => r.tier === 'ultra') || recReq
+    const defaultMin = {
+      tier: 'minimum' as const,
+      cpuTier: 35,
+      gpuTier: 35,
+      minRamGb: 8,
+      minVramGb: 2,
+      targetFps: 30,
+      cpuLabel: 'Intel Core i5-4460 / AMD FX-6300',
+      gpuLabel: 'NVIDIA GTX 960 / AMD Radeon R9 280',
+    }
+    const defaultRec = {
+      tier: 'recommended' as const,
+      cpuTier: 60,
+      gpuTier: 60,
+      minRamGb: 16,
+      minVramGb: 6,
+      targetFps: 60,
+      cpuLabel: 'Intel Core i7-8700K / AMD Ryzen 5 3600',
+      gpuLabel: 'NVIDIA RTX 2060 / AMD Radeon RX 5600 XT',
+    }
+    const defaultUltra = {
+      tier: 'ultra' as const,
+      cpuTier: 85,
+      gpuTier: 85,
+      minRamGb: 32,
+      minVramGb: 12,
+      targetFps: 90,
+      cpuLabel: 'Intel Core i7-13700K / AMD Ryzen 7 7800X3D',
+      gpuLabel: 'NVIDIA RTX 4070 / AMD Radeon RX 7800 XT',
+    }
+
+    const rawMin = requirements.find((r) => r.tier === 'minimum') || requirements[0]
+    const rawRec = requirements.find((r) => r.tier === 'recommended') || (requirements.length > 1 ? requirements[1] : rawMin)
+    const rawUltra = requirements.find((r) => r.tier === 'ultra') || (requirements.length > 2 ? requirements[2] : rawRec)
+
+    const minReq = {
+      tier: 'minimum' as const,
+      cpuTier: Number(rawMin?.cpuTier ?? defaultMin.cpuTier),
+      gpuTier: Number(rawMin?.gpuTier ?? defaultMin.gpuTier),
+      minRamGb: Number(rawMin?.minRamGb ?? defaultMin.minRamGb),
+      minVramGb: Number(rawMin?.minVramGb ?? defaultMin.minVramGb),
+      targetFps: Number(rawMin?.targetFps ?? defaultMin.targetFps),
+      cpuLabel: rawMin?.cpuLabel || defaultMin.cpuLabel,
+      gpuLabel: rawMin?.gpuLabel || defaultMin.gpuLabel,
+    }
+
+    const recReq = {
+      tier: 'recommended' as const,
+      cpuTier: Number(rawRec?.cpuTier ?? defaultRec.cpuTier),
+      gpuTier: Number(rawRec?.gpuTier ?? defaultRec.gpuTier),
+      minRamGb: Number(rawRec?.minRamGb ?? defaultRec.minRamGb),
+      minVramGb: Number(rawRec?.minVramGb ?? defaultRec.minVramGb),
+      targetFps: Number(rawRec?.targetFps ?? defaultRec.targetFps),
+      cpuLabel: rawRec?.cpuLabel || defaultRec.cpuLabel,
+      gpuLabel: rawRec?.gpuLabel || defaultRec.gpuLabel,
+    }
+
+    const ultraReq = {
+      tier: 'ultra' as const,
+      cpuTier: Number(rawUltra?.cpuTier ?? defaultUltra.cpuTier),
+      gpuTier: Number(rawUltra?.gpuTier ?? defaultUltra.gpuTier),
+      minRamGb: Number(rawUltra?.minRamGb ?? defaultUltra.minRamGb),
+      minVramGb: Number(rawUltra?.minVramGb ?? defaultUltra.minVramGb),
+      targetFps: Number(rawUltra?.targetFps ?? defaultUltra.targetFps),
+      cpuLabel: rawUltra?.cpuLabel || defaultUltra.cpuLabel,
+      gpuLabel: rawUltra?.gpuLabel || defaultUltra.gpuLabel,
+    }
 
     // Resolve or estimate user CPU and GPU
     let userCpu: HardwareCpu | null = null
@@ -157,7 +221,7 @@ export class HardwareCompatibilityService {
 
     // Estimated FPS calculation
     const resolutionScale = targetRes === '4k' ? 0.48 : targetRes === '1440p' ? 0.72 : 1.0
-    const compositePower = (cpuTier * weights.cpu + gpuTier * weights.gpu) / recReq.gpuTier
+    const compositePower = (cpuTier * weights.cpu + gpuTier * weights.gpu) / Math.max(1, recReq.gpuTier)
     const estimatedFps = Math.max(12, Math.round(recReq.targetFps * compositePower * resolutionScale))
 
     const overallScore = Math.min(100, Math.round(((cpuTier + gpuTier) / 2) * (ramGb >= recReq.minRamGb ? 1 : 0.8)))

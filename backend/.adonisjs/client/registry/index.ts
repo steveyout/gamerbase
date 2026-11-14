@@ -42,6 +42,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"identifier"],[0,"public-profile"]],
     types: placeholder as Registry['users.public_profile']['types'],
   },
+  'users.watchlist': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/users/:identifier/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"identifier"],[0,"watchlist"]],
+    types: placeholder as Registry['users.watchlist']['types'],
+  },
   'platform.stats': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/platform-stats',
@@ -84,6 +90,78 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"cracked"]],
     types: placeholder as Registry['games.cracked_games']['types'],
   },
+  'games.top_rated': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/top-rated',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"top-rated"]],
+    types: placeholder as Registry['games.top_rated']['types'],
+  },
+  'games.similar': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:slug/similar',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"slug"],[0,"similar"]],
+    types: placeholder as Registry['games.similar']['types'],
+  },
+  'games.parents_guide': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:slug/parents-guide',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"slug"],[0,"parents-guide"]],
+    types: placeholder as Registry['games.parents_guide']['types'],
+  },
+  'games.reviews.list': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:id/reviews',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"reviews"]],
+    types: placeholder as Registry['games.reviews.list']['types'],
+  },
+  'games.watchlist.status': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:id/watchlist-status',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"watchlist-status"]],
+    types: placeholder as Registry['games.watchlist.status']['types'],
+  },
+  'games.trivia.list': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:id/trivia',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"trivia"]],
+    types: placeholder as Registry['games.trivia.list']['types'],
+  },
+  'games.watchlist.set': {
+    methods: ["POST"],
+    pattern: '/api/v1/games/:id/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"watchlist"]],
+    types: placeholder as Registry['games.watchlist.set']['types'],
+  },
+  'games.watchlist.remove': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/games/:id/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"watchlist"]],
+    types: placeholder as Registry['games.watchlist.remove']['types'],
+  },
+  'games.reviews.create': {
+    methods: ["POST"],
+    pattern: '/api/v1/games/:id/reviews',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"reviews"]],
+    types: placeholder as Registry['games.reviews.create']['types'],
+  },
+  'games.reviews.vote': {
+    methods: ["POST"],
+    pattern: '/api/v1/games/reviews/:reviewId/vote',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"reviews"],[1,"reviewId"],[0,"vote"]],
+    types: placeholder as Registry['games.reviews.vote']['types'],
+  },
+  'games.reviews.delete': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/games/reviews/:reviewId',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"reviews"],[1,"reviewId"]],
+    types: placeholder as Registry['games.reviews.delete']['types'],
+  },
+  'games.trivia.submit': {
+    methods: ["POST"],
+    pattern: '/api/v1/games/:id/trivia',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"trivia"]],
+    types: placeholder as Registry['games.trivia.submit']['types'],
+  },
   'games.show': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/games/:slug',
@@ -107,6 +185,18 @@ const routes = {
     pattern: '/api/v1/dropdown-options',
     tokens: [[0,"api"],[0,"v1"],[0,"dropdown-options"]],
     types: placeholder as Registry['public.dropdown_options']['types'],
+  },
+  'watchlist.me': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/watchlist/me',
+    tokens: [[0,"api"],[0,"v1"],[0,"watchlist"],[0,"me"]],
+    types: placeholder as Registry['watchlist.me']['types'],
+  },
+  'watchlist.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"watchlist"]],
+    types: placeholder as Registry['watchlist.index']['types'],
   },
   'games.search_igdb': {
     methods: ["GET","HEAD"],
@@ -347,6 +437,12 @@ const routes = {
     pattern: '/api/v1/user/settings',
     tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"settings"]],
     types: placeholder as Registry['user_portal.get_settings']['types'],
+  },
+  'user.watchlist': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/user/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"watchlist"]],
+    types: placeholder as Registry['user.watchlist']['types'],
   },
   'user_portal.update_settings': {
     methods: ["PUT"],

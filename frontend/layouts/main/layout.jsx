@@ -16,6 +16,7 @@ import { HeaderBase } from '../core/header-base';
 import { LayoutSection } from '../core/layout-section';
 import { useNavData } from '../config-nav-main';
 import { MobileBottomBar } from '../components/mobile-bottom-bar';
+import { BackToTop } from 'src/components/animate/back-to-top';
 
 // ----------------------------------------------------------------------
 
@@ -107,6 +108,9 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
       >
         <Main sx={{ pb: { xs: 9, md: 0 } }}>{children}</Main>
       </LayoutSection>
+
+      {/* Floating Back to Top Button */}
+      <BackToTop />
 
       {/* Mobile bottom navigation bar paired with top header */}
       <MobileBottomBar />

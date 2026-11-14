@@ -13,17 +13,27 @@ export function useNavData() {
   const data = useMemo(
     () => [
       {
-        title: t('nav.games_group', 'Games & DRM'),
+        title: t('nav.games_group', 'Games & Watchlist'),
         path: paths.games.root,
         icon: <Iconify width={22} icon="solar:gamepad-bold-duotone" />,
         children: [
           {
-            subheader: t('nav.games_sub', 'Games & Protection'),
+            subheader: t('nav.games_sub', 'Games & Watchlist'),
             items: [
               {
                 title: t('nav.games', 'Game Catalog & Specs'),
                 path: paths.games.root,
                 icon: <Iconify width={18} icon="solar:gamepad-bold-duotone" />,
+              },
+              {
+                title: t('nav.top_rated', 'Top Rated Games'),
+                path: paths.games.topRated,
+                icon: <Iconify width={18} icon="solar:cup-star-bold-duotone" />,
+              },
+              {
+                title: t('nav.watchlist', 'My Watchlist & Backlog'),
+                path: paths.dashboard.watchlist,
+                icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
               },
               {
                 title: t('nav.cracks', 'Crack Status Tracker'),
@@ -37,7 +47,7 @@ export function useNavData() {
       {
         title: t('nav.hardware_group', 'Hardware & Tests'),
         path: paths.canIRunIt,
-        icon: <Iconify width={22} icon="solar:speedometer-bold-duotone" />,
+        icon: <Iconify width={22} icon="solar:speedometer-middle-bold-duotone" />,
         children: [
           {
             subheader: t('nav.hardware_sub', 'Rig Intelligence & Tests'),
@@ -45,7 +55,7 @@ export function useNavData() {
               {
                 title: t('nav.can_i_run_it', 'Can I Run It? (Spec Match)'),
                 path: paths.canIRunIt,
-                icon: <Iconify width={18} icon="solar:speedometer-bold-duotone" />,
+                icon: <Iconify width={18} icon="solar:speedometer-middle-bold-duotone" />,
               },
               {
                 title: t('nav.benchmarks', 'Crowdsourced Benchmarks'),
@@ -80,17 +90,27 @@ export function useNavData() {
 
 export const navData = [
   {
-    title: 'Games & DRM',
+    title: 'Games & Watchlist',
     path: paths.games.root,
     icon: <Iconify width={22} icon="solar:gamepad-bold-duotone" />,
     children: [
       {
-        subheader: 'Games & Protection',
+        subheader: 'Games & Watchlist',
         items: [
           {
             title: 'Game Catalog & Specs',
             path: paths.games.root,
             icon: <Iconify width={18} icon="solar:gamepad-bold-duotone" />,
+          },
+          {
+            title: 'Top Rated Games',
+            path: paths.games.topRated,
+            icon: <Iconify width={18} icon="solar:cup-star-bold-duotone" />,
+          },
+          {
+            title: 'My Watchlist & Backlog',
+            path: paths.dashboard.watchlist,
+            icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
           },
           {
             title: 'Crack Status Tracker',
@@ -104,7 +124,7 @@ export const navData = [
   {
     title: 'Hardware & Tests',
     path: paths.canIRunIt,
-    icon: <Iconify width={22} icon="solar:speedometer-bold-duotone" />,
+    icon: <Iconify width={22} icon="solar:speedometer-middle-bold-duotone" />,
     children: [
       {
         subheader: 'Rig Intelligence & Tests',
@@ -112,7 +132,7 @@ export const navData = [
           {
             title: 'Can I Run It? (Spec Match)',
             path: paths.canIRunIt,
-            icon: <Iconify width={18} icon="solar:speedometer-bold-duotone" />,
+            icon: <Iconify width={18} icon="solar:speedometer-middle-bold-duotone" />,
           },
           {
             title: 'Crowdsourced Benchmarks',

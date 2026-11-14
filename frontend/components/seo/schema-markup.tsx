@@ -230,7 +230,7 @@ export function WebSiteJsonLd() {
     alternateName: 'GamerBase Intelligence & Compatibility Platform',
     url: 'https://gamerbase.co',
     description:
-      'All-in-one gaming intelligence: IMDb-style Game Database, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
+      'All-in-one gaming intelligence: Gamerbase Game Database & Backlog, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
     potentialAction: {
       '@type': 'SearchAction',
       target: {

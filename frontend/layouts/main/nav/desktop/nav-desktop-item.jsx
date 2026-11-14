@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { styled } from '@mui/material/styles';
+import { alpha, styled } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
 import CardActionArea from '@mui/material/CardActionArea';
 
@@ -20,7 +20,7 @@ export const NavItem = forwardRef(
 
     return (
       <StyledNavItem
-        disableRipple
+        disableRipple={!subItem}
         ref={ref}
         aria-label={title}
         open={open}
@@ -29,11 +29,33 @@ export const NavItem = forwardRef(
         {...navItem.baseProps}
         {...other}
       >
-        {icon && (
+        {subItem && icon ? (
+          <Box
+            component="span"
+            className="nav-icon-container"
+            sx={{
+              mr: 1.5,
+              width: 32,
+              height: 32,
+              borderRadius: 1.25,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              bgcolor: active
+                ? (theme) => alpha(theme.palette.primary.main, 0.16)
+                : (theme) => alpha(theme.palette.text.primary, 0.06),
+              color: active ? 'primary.main' : 'text.secondary',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            {icon}
+          </Box>
+        ) : icon ? (
           <Box
             component="span"
             sx={{
-              mr: 1.25,
+              mr: 1,
               width: 18,
               height: 18,
               display: 'inline-flex',
@@ -45,9 +67,11 @@ export const NavItem = forwardRef(
           >
             {icon}
           </Box>
-        )}
+        ) : null}
 
-        <span>{title}</span>
+        <Box component="span" sx={{ flexGrow: subItem ? 1 : 0, textAlign: subItem ? 'left' : 'center' }}>
+          {title}
+        </Box>
 
         {hasChild && <Iconify width={16} icon="eva:arrow-ios-downward-fill" sx={{ ml: 0.75 }} />}
       </StyledNavItem>
@@ -91,7 +115,7 @@ const StyledNavItem = styled(ButtonBase, {
 
   return {
     /**
-     * Root item
+     * Root item - Reverted to clean original style
      */
     ...(rootItem && {
       ...baseStyles.item,
@@ -106,28 +130,46 @@ const StyledNavItem = styled(ButtonBase, {
     }),
 
     /**
-     * Sub item
+     * Sub item - Good Material styling with comfortable click target and refined hover
      */
     ...(subItem && {
       ...baseStyles.item,
       justifyContent: 'flex-start',
       width: '100%',
-      px: 1.25,
+      minHeight: 44,
+      px: 1.5,
       py: 0.85,
-      borderRadius: theme.shape.borderRadius,
-      color: theme.vars.palette.text.secondary,
-      fontSize: theme.typography.pxToRem(13),
-      transition: theme.transitions.create(['background-color', 'color'], {
+      my: 0.25,
+      borderRadius: theme.shape.borderRadius * 1.5,
+      color: theme.vars.palette.text.primary,
+      fontSize: theme.typography.pxToRem(13.5),
+      fontWeight: 700,
+      letterSpacing: 0.15,
+      border: '1px solid transparent',
+      transition: theme.transitions.create(['background-color', 'color', 'transform', 'border-color', 'box-shadow'], {
         duration: theme.transitions.duration.shorter,
       }),
       '&:hover': {
         color: theme.vars.palette.text.primary,
-        backgroundColor: theme.vars.palette.action.hover,
+        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+        borderColor: alpha(theme.palette.primary.main, 0.18),
+        transform: 'translateX(3px)',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+        '& .nav-icon-container': {
+          backgroundColor: alpha(theme.palette.primary.main, 0.18),
+          color: theme.palette.primary.main,
+          transform: 'scale(1.06)',
+        },
       },
       ...(active && {
         color: theme.vars.palette.primary.main,
-        backgroundColor: theme.vars.palette.action.selected,
-        fontWeight: theme.typography.fontWeightSemiBold,
+        fontWeight: 800,
+        backgroundColor: alpha(theme.palette.primary.main, 0.12),
+        borderColor: alpha(theme.palette.primary.main, 0.25),
+        '& .nav-icon-container': {
+          backgroundColor: theme.palette.primary.main,
+          color: theme.palette.primary.contrastText || '#000000',
+        },
       }),
     }),
   };
@@ -142,29 +184,25 @@ export function NavItemDashboard({ path, sx, ...other }) {
         sx={{
           height: 1,
           minHeight: 360,
-          borderRadius: 1.5,
+          borderRadius: 2,
           color: 'text.disabled',
           bgcolor: 'background.neutral',
           px: { md: 3, lg: 10 },
           ...sx,
         }}
       >
-        <m.div
+        <Box
+          component={m.img}
           whileTap="tap"
           whileHover="hover"
-          variants={{ hover: { scale: 1.02 }, tap: { scale: 0.98 } }}
-        >
-          <Box
-            component="img"
-            alt="illustration-dashboard"
-            src={`${CONFIG.site.basePath}/assets/illustrations/illustration-dashboard.webp`}
-            sx={{
-              width: 640,
-              objectFit: 'cover',
-              aspectRatio: '4/3',
-            }}
-          />
-        </m.div>
+          variants={{
+            hover: { scale: 1.02 },
+            tap: { scale: 0.98 },
+          }}
+          src={`${CONFIG.assetsDir}/assets/illustrations/illustration-dashboard.webp`}
+          alt="illustration-dashboard"
+          sx={{ width: 1, height: 1, objectFit: 'cover' }}
+        />
       </CardActionArea>
     </Link>
   );

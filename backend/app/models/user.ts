@@ -8,6 +8,8 @@ import { type AccessToken, DbAccessTokensProvider } from '@adonisjs/auth/access_
 import CommunityPost from '#models/community_post'
 import CommunityComment from '#models/community_comment'
 import BenchmarkSubmission from '#models/benchmark_submission'
+import GameWatchlist from '#models/game_watchlist'
+import GameReview from '#models/game_review'
 import crypto from 'node:crypto'
 
 export function toUsernameSlug(nameOrEmail?: string | null): string {
@@ -153,6 +155,12 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
 
   @hasMany(() => BenchmarkSubmission)
   declare benchmarks: HasMany<typeof BenchmarkSubmission>
+
+  @hasMany(() => GameWatchlist, { foreignKey: 'userId' })
+  declare watchlists: HasMany<typeof GameWatchlist>
+
+  @hasMany(() => GameReview, { foreignKey: 'userId' })
+  declare reviews: HasMany<typeof GameReview>
 
   get initials(): string {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')

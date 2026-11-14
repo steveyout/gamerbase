@@ -4,6 +4,9 @@ import type { HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import GameRequirement from '#models/game_requirement'
 import BenchmarkSubmission from '#models/benchmark_submission'
 import GameCrack from '#models/game_crack'
+import GameWatchlist from '#models/game_watchlist'
+import GameReview from '#models/game_review'
+import GameTrivia from '#models/game_trivia'
 
 export default class Game extends BaseModel {
   public static table = 'games'
@@ -64,4 +67,13 @@ export default class Game extends BaseModel {
 
   @hasOne(() => GameCrack, { foreignKey: 'gameId' })
   declare crack: HasOne<typeof GameCrack>
+
+  @hasMany(() => GameWatchlist, { foreignKey: 'gameId' })
+  declare watchlists: HasMany<typeof GameWatchlist>
+
+  @hasMany(() => GameReview, { foreignKey: 'gameId' })
+  declare reviews: HasMany<typeof GameReview>
+
+  @hasMany(() => GameTrivia, { foreignKey: 'gameId' })
+  declare trivia: HasMany<typeof GameTrivia>
 }

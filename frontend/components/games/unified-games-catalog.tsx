@@ -1,5 +1,7 @@
 'use client'
 
+import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button'
+
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -820,6 +822,16 @@ export function UnifiedGamesCatalog({
                           }}
                         />
 
+                        {/* Watchlist Quick Add Tag */}
+                        <Box sx={{ position: 'absolute', top: 10, right: 10, zIndex: 3 }}>
+                          <GameWatchlistButton
+                            gameSlug={game.slug}
+                            gameTitle={game.title}
+                            variant="tag"
+                            showLabel
+                          />
+                        </Box>
+
                         {/* IGDB Live Sync Tag */}
                         {game.isIgdbLive && (
                           <Chip
@@ -827,8 +839,8 @@ export function UnifiedGamesCatalog({
                             label="IGDB Live"
                             sx={{
                               position: 'absolute',
-                              top: 10,
-                              right: 10,
+                              bottom: 10,
+                              left: 10,
                               fontWeight: 800,
                               fontSize: 10,
                               bgcolor: 'rgba(0, 240, 255, 0.2)',
@@ -1053,6 +1065,12 @@ export function UnifiedGamesCatalog({
                       {/* Fixed Button Overflow with Tooltips & No-Wrap Styling */}
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 1.25, pr: 2 }}>
                         <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
+                          <GameWatchlistButton
+                            gameSlug={game.slug}
+                            gameTitle={game.title}
+                            variant="icon"
+                            size="small"
+                          />
                           <Tooltip title="View Game Details & Developer Requirements" arrow>
                             <Button
                               size="small"

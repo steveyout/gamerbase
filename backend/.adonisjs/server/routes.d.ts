@@ -10,6 +10,7 @@ export type ScannedRoutes = {
     'auth.update_hardware_profile': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'users.public_profile': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
+    'users.watchlist': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
     'platform.stats': { paramsTuple?: []; params?: {} }
     'public.ads.list': { paramsTuple?: []; params?: {} }
     'public.ads.click': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -17,10 +18,24 @@ export type ScannedRoutes = {
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.top_rated': { paramsTuple?: []; params?: {} }
+    'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.set': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.remove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.reviews.create': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.reviews.vote': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
+    'games.reviews.delete': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
+    'games.trivia.submit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.contribute_intel': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.cracks.list': { paramsTuple?: []; params?: {} }
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
+    'watchlist.me': { paramsTuple?: []; params?: {} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'games.sync_igdb': { paramsTuple: [ParamValue]; params: {'igdbId': ParamValue} }
@@ -61,6 +76,7 @@ export type ScannedRoutes = {
     'user_portal.update_profile': { paramsTuple?: []; params?: {} }
     'user_portal.change_password': { paramsTuple?: []; params?: {} }
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
+    'user.watchlist': { paramsTuple?: []; params?: {} }
     'user_portal.update_settings': { paramsTuple?: []; params?: {} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
@@ -164,14 +180,23 @@ export type ScannedRoutes = {
   GET: {
     'auth.me': { paramsTuple?: []; params?: {} }
     'users.public_profile': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
+    'users.watchlist': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
     'platform.stats': { paramsTuple?: []; params?: {} }
     'public.ads.list': { paramsTuple?: []; params?: {} }
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.top_rated': { paramsTuple?: []; params?: {} }
+    'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.cracks.list': { paramsTuple?: []; params?: {} }
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
+    'watchlist.me': { paramsTuple?: []; params?: {} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'hardware.search': { paramsTuple?: []; params?: {} }
@@ -193,6 +218,7 @@ export type ScannedRoutes = {
     'user_portal.get_discussions': { paramsTuple?: []; params?: {} }
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
+    'user.watchlist': { paramsTuple?: []; params?: {} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
     'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
@@ -227,14 +253,23 @@ export type ScannedRoutes = {
   HEAD: {
     'auth.me': { paramsTuple?: []; params?: {} }
     'users.public_profile': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
+    'users.watchlist': { paramsTuple: [ParamValue]; params: {'identifier': ParamValue} }
     'platform.stats': { paramsTuple?: []; params?: {} }
     'public.ads.list': { paramsTuple?: []; params?: {} }
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.top_rated': { paramsTuple?: []; params?: {} }
+    'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.cracks.list': { paramsTuple?: []; params?: {} }
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
+    'watchlist.me': { paramsTuple?: []; params?: {} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'hardware.search': { paramsTuple?: []; params?: {} }
@@ -256,6 +291,7 @@ export type ScannedRoutes = {
     'user_portal.get_discussions': { paramsTuple?: []; params?: {} }
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
+    'user.watchlist': { paramsTuple?: []; params?: {} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
     'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
@@ -294,6 +330,10 @@ export type ScannedRoutes = {
     'auth.logout': { paramsTuple?: []; params?: {} }
     'public.ads.click': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'public.ai.check_post': { paramsTuple?: []; params?: {} }
+    'games.watchlist.set': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.reviews.create': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.reviews.vote': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
+    'games.trivia.submit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.contribute_intel': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.sync_igdb': { paramsTuple: [ParamValue]; params: {'igdbId': ParamValue} }
     'hardware.probe_match': { paramsTuple?: []; params?: {} }
@@ -344,6 +384,26 @@ export type ScannedRoutes = {
     'admin.ai_scraper.cron_feeds.run': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'squad_rooms.admin_bulk_action': { paramsTuple?: []; params?: {} }
   }
+  DELETE: {
+    'games.watchlist.remove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.reviews.delete': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
+    'admin.delete_audit_log': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_user': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_game': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_crack': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crack_submissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_notification': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_email_campaign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_dropdown_option': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_thread': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_community_post': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.delete_backup': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'ads_and_ai_scraper.delete_ad': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.ai_scraper.jobs.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.ai_scraper.cron_feeds.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'squad_rooms.admin_delete_room': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
   PATCH: {
     'user_portal.mark_notification_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user_portal.update_rig_profile': { paramsTuple?: []; params?: {} }
@@ -371,24 +431,6 @@ export type ScannedRoutes = {
     'ads_and_ai_scraper.update_ad': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.ai_scraper.jobs.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.ai_scraper.cron_feeds.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-  }
-  DELETE: {
-    'admin.delete_audit_log': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_user': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_game': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_crack': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crack_submissions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_notification': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_email_campaign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_dropdown_option': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_thread': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_community_post': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.delete_backup': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'ads_and_ai_scraper.delete_ad': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.ai_scraper.jobs.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'admin.ai_scraper.cron_feeds.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'squad_rooms.admin_delete_room': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

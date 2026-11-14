@@ -527,6 +527,104 @@ export class GameRequirementSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class GameReviewVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isHelpful', 'reviewId', 'updatedAt', 'userId'] as const
+  $columns = GameReviewVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isHelpful: boolean
+  @column()
+  declare reviewId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number
+}
+
+export class GameReviewSchema extends BaseModel {
+  static $columns = ['content', 'createdAt', 'gameId', 'helpfulCount', 'hoursPlayed', 'id', 'isSpoiler', 'platform', 'rating', 'title', 'unhelpfulCount', 'updatedAt', 'userId'] as const
+  $columns = GameReviewSchema.$columns
+  @column()
+  declare content: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare gameId: number
+  @column()
+  declare helpfulCount: number
+  @column()
+  declare hoursPlayed: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isSpoiler: boolean
+  @column()
+  declare platform: string | null
+  @column()
+  declare rating: number
+  @column()
+  declare title: string | null
+  @column()
+  declare unhelpfulCount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number
+}
+
+export class GameTriviaSchema extends BaseModel {
+  static $columns = ['category', 'content', 'createdAt', 'gameId', 'id', 'isVerified', 'title', 'updatedAt', 'upvotes', 'userId'] as const
+  $columns = GameTriviaSchema.$columns
+  @column()
+  declare category: string
+  @column()
+  declare content: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare gameId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isVerified: boolean
+  @column()
+  declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare upvotes: number
+  @column()
+  declare userId: number | null
+}
+
+export class GameWatchlistSchema extends BaseModel {
+  static $columns = ['createdAt', 'gameId', 'hoursPlayed', 'id', 'notes', 'platform', 'rating', 'status', 'updatedAt', 'userId'] as const
+  $columns = GameWatchlistSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare gameId: number
+  @column()
+  declare hoursPlayed: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare platform: string | null
+  @column()
+  declare rating: number | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number
+}
+
 export class GameSchema extends BaseModel {
   static $columns = ['bannerUrl', 'coverUrl', 'createdAt', 'description', 'developer', 'genre', 'id', 'igdbId', 'metacriticScore', 'publisher', 'ratingCount', 'releaseDate', 'slug', 'title', 'updatedAt', 'userRating'] as const
   $columns = GameSchema.$columns

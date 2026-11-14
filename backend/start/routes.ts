@@ -23,6 +23,7 @@ const CrackSubmissionsController = () => import('#controllers/crack_submissions_
 const TelemetrySeoController = () => import('#controllers/telemetry_seo_controller')
 const ProfileController = () => import('#controllers/profile_controller')
 const SquadRoomsController = () => import('#controllers/squad_rooms_controller')
+const GameImdbController = () => import('#controllers/game_imdb_controller')
 
 router.get('/', () => {
   return {
@@ -51,6 +52,7 @@ router
 
     // ---------------- PUBLIC GAMER PROFILES & PLATFORM STATS ----------------
     router.get('users/:identifier/public-profile', [ProfileController, 'showPublic']).as('users.public_profile')
+    router.get('users/:identifier/watchlist', [GameImdbController, 'getPublicWatchlist']).as('users.watchlist')
     router.get('platform-stats', [ProfileController, 'platformStats']).as('platform.stats')
 
     // ---------------- PUBLIC ADS & SPONSORSHIPS ----------------
@@ -63,12 +65,27 @@ router
       .use(middleware.rateLimit({ maxRequests: 30, windowSeconds: 60 }))
       .as('public.ai.check_post')
 
-    // ---------------- GAMES & SPECS ROUTES ----------------
+    // ---------------- GAMES & SPECS ROUTES (INCLUDING IMDB SUITE) ----------------
     router
       .group(() => {
         router.get('/', [GamesController, 'index'])
         router.get('featured', [GamesController, 'featured'])
         router.get('cracked', [GamesController, 'crackedGames'])
+        router.get('top-rated', [GameImdbController, 'getTopRatedGames']).as('games.top_rated')
+        router.get(':slug/similar', [GameImdbController, 'getSimilarGames']).as('games.similar')
+        router.get(':slug/parents-guide', [GameImdbController, 'getParentsGuide']).as('games.parents_guide')
+        router.get(':id/reviews', [GameImdbController, 'getGameReviews']).as('games.reviews.list')
+        router.get(':id/watchlist-status', [GameImdbController, 'getWatchlistStatus']).as('games.watchlist.status')
+        router.get(':id/trivia', [GameImdbController, 'getGameTrivia']).as('games.trivia.list')
+
+        // Authenticated user actions on games
+        router.post(':id/watchlist', [GameImdbController, 'setWatchlist']).use(middleware.auth()).as('games.watchlist.set')
+        router.delete(':id/watchlist', [GameImdbController, 'removeWatchlist']).use(middleware.auth()).as('games.watchlist.remove')
+        router.post(':id/reviews', [GameImdbController, 'createOrUpdateReview']).use(middleware.auth()).as('games.reviews.create')
+        router.post('reviews/:reviewId/vote', [GameImdbController, 'voteReview']).use(middleware.auth()).as('games.reviews.vote')
+        router.delete('reviews/:reviewId', [GameImdbController, 'deleteReview']).use(middleware.auth()).as('games.reviews.delete')
+        router.post(':id/trivia', [GameImdbController, 'submitTrivia']).use(middleware.auth()).as('games.trivia.submit')
+
         router.get(':slug', [GamesController, 'show'])
         router.post(':slug/contribute', [GamesController, 'contributeIntel'])
       })
@@ -79,6 +96,10 @@ router
 
     // ---------------- PLATFORM & DROPDOWN OPTIONS PUBLIC ROUTE ----------------
     router.get('dropdown-options', [AdminController, 'getPublicDropdownOptions']).as('public.dropdown_options')
+
+    // ---------------- GAMERBASE WATCHLIST & BACKLOG ----------------
+    router.get('watchlist/me', [GameImdbController, 'getMyWatchlist']).use(middleware.auth()).as('watchlist.me')
+    router.get('watchlist', [GameImdbController, 'getMyWatchlist']).use(middleware.auth()).as('watchlist.index')
 
     // ---------------- IGDB INTEGRATION ROUTES ----------------
     router
@@ -175,6 +196,7 @@ router
           .post('change-password', [UserPortalController, 'changePassword'])
           .use(middleware.rateLimit({ maxRequests: 10, windowSeconds: 60 }))
         router.get('settings', [UserPortalController, 'getSettings'])
+        router.get('watchlist', [GameImdbController, 'getMyWatchlist']).as('user.watchlist')
         router.put('settings', [UserPortalController, 'updateSettings'])
         router.get('subscribed-threads', [UserPortalController, 'getSubscribedThreads'])
 

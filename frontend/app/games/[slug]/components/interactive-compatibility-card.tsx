@@ -14,6 +14,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline'
 import CircularProgress from '@mui/material/CircularProgress'
+import Button from '@mui/material/Button'
+import RefreshIcon from '@mui/icons-material/Refresh'
 import { api } from 'src/utils/api'
 import { useHardwareProbe } from 'src/hooks/use-hardware-probe'
 import { AffiliateUpgradeCard } from 'src/components/monetization/affiliate-upgrade-card'
@@ -51,12 +53,15 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
   const { hardware, isProbing } = useHardwareProbe()
   const [verdict, setVerdict] = useState<CompatibilityVerdict | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [retryNonce, setRetryNonce] = useState(0)
 
   useEffect(() => {
     if (isProbing) return
 
     let isMounted = true
     setLoading(true)
+    setError(null)
 
     api
       .post(`/hardware/compatibility/${gameSlug}`, {
@@ -71,20 +76,24 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
       .then((res) => {
         if (isMounted) {
           setVerdict(res.data)
+          setError(null)
           setLoading(false)
         }
       })
       .catch((err) => {
         console.error('Compatibility calculation failed:', err)
-        if (isMounted) setLoading(false)
+        if (isMounted) {
+          setError(err?.response?.data?.error || err?.response?.data?.message || 'Could not analyze system compatibility for this title.')
+          setLoading(false)
+        }
       })
 
     return () => {
       isMounted = false
     }
-  }, [gameSlug, hardware, isProbing])
+  }, [gameSlug, hardware, isProbing, retryNonce])
 
-  if (loading || !verdict) {
+  if (loading || isProbing) {
     return (
       <Paper variant="outlined" sx={{ p: 4, borderRadius: 2, textAlign: 'center', my: 2 }}>
         <CircularProgress size={36} sx={{ mb: 2 }} />
@@ -94,6 +103,29 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           Comparing your {hardware.selectedGpuModel || 'GPU'} against {gameTitle} spec targets.
         </Typography>
+      </Paper>
+    )
+  }
+
+  if (error || !verdict) {
+    return (
+      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', my: 2, bgcolor: 'background.paper' }}>
+        <WarningAmberIcon sx={{ color: 'warning.main', fontSize: 36, mb: 1 }} />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5 }}>
+          Compatibility Analysis Unavailable
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          {error || 'Hardware spec comparison could not be calculated for this title at the moment.'}
+        </Typography>
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={<RefreshIcon />}
+          onClick={() => setRetryNonce((c) => c + 1)}
+          sx={{ textTransform: 'none', fontWeight: 600 }}
+        >
+          Retry Analysis
+        </Button>
       </Paper>
     )
   }
@@ -148,50 +180,29 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
                 sx={{ fontWeight: 700 }}
               />
               <Chip
-                label={`~${verdict.estimatedFps} Projected FPS`}
-                color="primary"
+                label={`Estimated: ${verdict.estimatedFps} FPS`}
                 size="small"
-                sx={{ fontWeight: 800 }}
+                variant="outlined"
+                sx={{ fontWeight: 700 }}
               />
             </Stack>
           </Grid>
 
           <Grid item xs={12} md={5}>
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                bgcolor: 'background.paper',
-                border: '1px solid',
-                borderColor: 'divider',
-              }}
-            >
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
-                Bottleneck Engine
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>
+                Bottleneck Analysis: {verdict.bottleneck.primaryBottleneck === 'BALANCED' ? 'None Detected' : `${verdict.bottleneck.percentage}% ${verdict.bottleneck.primaryBottleneck} Bottleneck`}
               </Typography>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ my: 0.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                  {verdict.bottleneck.primaryBottleneck === 'BALANCED'
-                    ? 'Balanced Match'
-                    : `${verdict.bottleneck.primaryBottleneck} Bottleneck: ${verdict.bottleneck.percentage}%`}
-                </Typography>
-                <Chip
-                  label={verdict.bottleneck.primaryBottleneck}
-                  size="small"
-                  color={verdict.bottleneck.percentage > 25 ? 'error' : verdict.bottleneck.percentage > 12 ? 'warning' : 'success'}
-                  sx={{ height: 20, fontSize: 10, fontWeight: 700 }}
-                />
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={Math.min(100, verdict.bottleneck.percentage * 2)}
-                color={verdict.bottleneck.percentage > 25 ? 'error' : 'warning'}
-                sx={{ height: 6, borderRadius: 3, my: 1 }}
-              />
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                 {verdict.bottleneck.explanation}
               </Typography>
-            </Box>
+              <LinearProgress
+                variant="determinate"
+                value={Math.max(10, 100 - verdict.bottleneck.percentage)}
+                color={verdict.bottleneck.percentage < 15 ? 'success' : verdict.bottleneck.percentage < 30 ? 'warning' : 'error'}
+                sx={{ height: 8, borderRadius: 4 }}
+              />
+            </Paper>
           </Grid>
         </Grid>
       </Paper>

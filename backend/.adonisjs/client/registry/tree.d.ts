@@ -11,6 +11,7 @@ export interface ApiDefinition {
   }
   users: {
     publicProfile: typeof routes['users.public_profile']
+    watchlist: typeof routes['users.watchlist']
   }
   platform: {
     stats: typeof routes['platform.stats']
@@ -41,12 +42,34 @@ export interface ApiDefinition {
     index: typeof routes['games.index']
     featured: typeof routes['games.featured']
     crackedGames: typeof routes['games.cracked_games']
+    topRated: typeof routes['games.top_rated']
+    similar: typeof routes['games.similar']
+    parentsGuide: typeof routes['games.parents_guide']
+    reviews: {
+      list: typeof routes['games.reviews.list']
+      create: typeof routes['games.reviews.create']
+      vote: typeof routes['games.reviews.vote']
+      delete: typeof routes['games.reviews.delete']
+    }
+    watchlist: {
+      status: typeof routes['games.watchlist.status']
+      set: typeof routes['games.watchlist.set']
+      remove: typeof routes['games.watchlist.remove']
+    }
+    trivia: {
+      list: typeof routes['games.trivia.list']
+      submit: typeof routes['games.trivia.submit']
+    }
     show: typeof routes['games.show']
     contributeIntel: typeof routes['games.contribute_intel']
     searchIgdb: typeof routes['games.search_igdb']
     popularIgdb: typeof routes['games.popular_igdb']
     syncIgdb: typeof routes['games.sync_igdb']
     repairCovers: typeof routes['games.repair_covers']
+  }
+  watchlist: {
+    me: typeof routes['watchlist.me']
+    index: typeof routes['watchlist.index']
   }
   hardware: {
     search: typeof routes['hardware.search']
@@ -102,6 +125,7 @@ export interface ApiDefinition {
     avatar: {
       update: typeof routes['user.avatar.update']
     }
+    watchlist: typeof routes['user.watchlist']
     crackSubmissions: {
       index: typeof routes['user.crack_submissions.index']
       store: typeof routes['user.crack_submissions.store']

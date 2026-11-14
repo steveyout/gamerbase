@@ -25,6 +25,7 @@ import { _workspaces } from '../config-nav-workspace';
 import { LayoutSection } from '../core/layout-section';
 import { navData as dashboardNavData } from '../config-nav-dashboard';
 import { MobileBottomBar } from '../components/mobile-bottom-bar';
+import { BackToTop } from 'src/components/animate/back-to-top';
 
 // ----------------------------------------------------------------------
 
@@ -192,6 +193,9 @@ export function DashboardLayout({ sx, children, data }) {
           {children}
         </Main>
       </LayoutSection>
+
+      {/* Floating Back to Top Button */}
+      <BackToTop />
 
       {/* Mobile bottom navigation bar */}
       <MobileBottomBar />
