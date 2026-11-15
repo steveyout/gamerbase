@@ -44,6 +44,25 @@ import {
   GameTriviaDeck,
 } from 'src/components/imdb';
 
+function getCategoryLabel(site: { categoryName?: string; url: string }): string {
+  if (site.categoryName && site.categoryName !== 'Store / Official' && site.categoryName !== 'Official Website') {
+    return site.categoryName
+  }
+  const u = (site.url || '').toLowerCase()
+  if (u.includes('steampowered.com') || u.includes('steamcommunity.com')) return 'Steam'
+  if (u.includes('epicgames.com')) return 'Epic Games'
+  if (u.includes('gog.com')) return 'GOG'
+  if (u.includes('discord')) return 'Discord'
+  if (u.includes('youtube')) return 'YouTube'
+  if (u.includes('twitter') || u.includes('x.com')) return 'X / Twitter'
+  if (u.includes('reddit')) return 'Reddit'
+  if (u.includes('playstation')) return 'PlayStation'
+  if (u.includes('xbox')) return 'Xbox'
+  if (u.includes('wikipedia')) return 'Wikipedia'
+  if (u.includes('fandom')) return 'Wiki'
+  return site.categoryName || 'Website'
+}
+
 export const revalidate = 3600; // Incremental Static Regeneration (1 hour)
 
 const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:3333/api/v1';
@@ -337,7 +356,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                             style={{ textDecoration: 'none' }}
                           >
                             <Chip
-                              label={site.categoryName || 'Website'}
+                              label={getCategoryLabel(site)}
                               size="small"
                               clickable
                               sx={{

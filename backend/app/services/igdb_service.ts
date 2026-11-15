@@ -49,7 +49,21 @@ class IgdbService {
   private readonly IGDB_API_URL = 'https://api.igdb.com/v4'
   private readonly TWITCH_OAUTH_URL = 'https://id.twitch.tv/oauth2/token'
 
-  public getWebsiteCategoryName(category: number): string {
+  public getWebsiteCategoryName(category?: number, url?: string): string {
+    const u = (url || '').toLowerCase()
+    if (u.includes('steampowered.com') || u.includes('steamcommunity.com')) return 'Steam'
+    if (u.includes('epicgames.com')) return 'Epic Games Store'
+    if (u.includes('gog.com')) return 'GOG'
+    if (u.includes('discord.gg') || u.includes('discord.com')) return 'Discord'
+    if (u.includes('youtube.com') || u.includes('youtu.be')) return 'YouTube'
+    if (u.includes('twitter.com') || u.includes('x.com')) return 'Twitter / X'
+    if (u.includes('reddit.com')) return 'Subreddit'
+    if (u.includes('playstation.com')) return 'PlayStation Store'
+    if (u.includes('xbox.com')) return 'Xbox Store'
+    if (u.includes('twitch.tv')) return 'Twitch'
+    if (u.includes('fandom.com')) return 'Fandom Wiki'
+    if (u.includes('wikipedia.org')) return 'Wikipedia'
+
     switch (category) {
       case 1:
         return 'Official Website'
@@ -84,7 +98,7 @@ class IgdbService {
       case 18:
         return 'Discord'
       default:
-        return 'Store / Official'
+        return 'Official Website'
     }
   }
 
@@ -316,7 +330,7 @@ class IgdbService {
       themes: (igdbGame.themes || []).map((t) => t.name).filter(Boolean),
       websites: (igdbGame.websites || []).map((w) => ({
         category: w.category,
-        categoryName: this.getWebsiteCategoryName(w.category),
+        categoryName: this.getWebsiteCategoryName(w.category, w.url),
         url: w.url,
       })),
       franchise: igdbGame.collection?.name || null,
@@ -1409,7 +1423,7 @@ class IgdbService {
               themes: (igdbData.themes || []).map((t) => t.name).filter(Boolean),
               websites: (igdbData.websites || []).map((w) => ({
                 category: w.category,
-                categoryName: this.getWebsiteCategoryName(w.category),
+                categoryName: this.getWebsiteCategoryName(w.category, w.url),
                 url: w.url,
               })),
               franchise: igdbData.collection?.name || null,
