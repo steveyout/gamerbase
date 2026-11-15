@@ -1,4 +1,6 @@
 import IntelContribution from '#models/intel_contribution'
+import Game from '#models/game'
+import { igdbService } from '#services/igdb_service'
 
 export interface ShaderRadar {
   status: 'Pre-cached (Smooth)' | 'Real-time JIT (Stutter Prone)' | 'Patch Fixed'
@@ -1877,6 +1879,16 @@ export class GameIntelService {
             notableWorks: contrib.notes || 'Community Contributed',
             avatarUrl: contrib.actorAvatarUrl || realActorAvatar(contrib.actorName),
           })
+        }
+      }
+
+      if (extraTrailers.length === 0 && baseIntel.trailers.length === 0) {
+        const game = await Game.query().where('slug', slug).orWhere('slug', normalizedSlug).first()
+        if (game) {
+          const igdbTrailers = await igdbService.syncGameTrailersFromIgdb(game)
+          if (igdbTrailers.length > 0) {
+            extraTrailers.push(...igdbTrailers)
+          }
         }
       }
 

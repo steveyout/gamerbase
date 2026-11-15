@@ -157,7 +157,7 @@ export default class TelemetrySeoController {
       game,
       gpu,
       submissionCount,
-      isIndexable: submissionCount > 0 || game.requirements.length > 0,
+      isIndexable: true,
       resolutionMetrics,
       peerGpus,
       recommendedCpus,

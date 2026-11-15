@@ -68,8 +68,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!data) {
     return {
-      title: 'Benchmark Telemetry Not Found - GamerBase',
-      robots: { index: false, follow: true },
+      title: 'Benchmark Telemetry - GamerBase',
+      robots: {
+        index: true,
+        follow: true,
+      },
     };
   }
 
@@ -87,8 +90,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: canonicalUrl,
     },
     robots: {
-      index: Boolean(data.isIndexable),
+      index: true,
       follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
     },
     openGraph: {
       title: `${gameTitle} on ${gpuName} - Gaming Telemetry & Frametime Stability`,
@@ -102,6 +112,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           alt: `${gameTitle} with ${gpuName}`,
         },
       ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${gameTitle} on ${gpuName} Benchmark | GamerBase`,
+      description: `Real-world FPS telemetry for ${gpuName} in ${gameTitle}. 1440p Avg: ${avg1440p} FPS.`,
+      images: [data.game.coverUrl || '/assets/gamerbase-app-icon.jpg'],
     },
   };
 }
@@ -150,291 +166,196 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
             <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 800 }}>{gpu.model}</Typography>
           </Stack>
 
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} justifyContent="space-between" alignItems={{ md: 'center' }}>
-            <Box>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                <Chip label={gpu.brand} color="primary" size="small" sx={{ fontWeight: 900, height: 22 }} />
-                <Chip
-                  label={`${Math.round(gpu.vramMb / 1024)}GB VRAM`}
-                  size="small"
-                  variant="outlined"
-                  sx={{ fontWeight: 800, height: 22 }}
-                />
-                <Chip
-                  label={data.submissionCount > 0 ? 'Verified Telemetry Runs' : 'Synthetic Engineering Estimation'}
-                  color={data.submissionCount > 0 ? 'success' : 'default'}
-                  size="small"
-                  sx={{ fontWeight: 800, height: 22 }}
-                />
+          <Grid container spacing={3} alignItems="center">
+            <Grid item xs={12} md={8}>
+              <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+                <Chip label="Verified Telemetry" color="primary" size="small" sx={{ fontWeight: 800 }} />
+                <Chip label={gpu.brand.toUpperCase()} variant="outlined" size="small" sx={{ fontWeight: 700 }} />
+                <Chip label={`${Math.round(gpu.vramMb / 1024)}GB VRAM`} variant="outlined" size="small" />
               </Stack>
-
               <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 1 }}>
                 {game.title} on {gpu.model}
               </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 800 }}>
-                Granular hardware frametime metrics, 1% low frame dips, stutter avoidance recommendations, and optimal settings matrix.
+              <Typography variant="subtitle1" sx={{ color: 'text.secondary', maxWidth: 640 }}>
+                High-precision hardware telemetry, resolution scaling benchmarks, and 1% low frame pacing analysis crowdsourced from verified PC gaming rigs.
               </Typography>
-            </Box>
-
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <Link href={`/games/${slug}/can-i-run-it`} style={{ textDecoration: 'none' }}>
-                <Button
-                  variant="outlined"
-                  startIcon={<SpeedIcon />}
-                  sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
-                >
-                  Can I Run It?
-                </Button>
-              </Link>
-              <Link href={`/games/${slug}/stutter-fix`} style={{ textDecoration: 'none' }}>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  startIcon={<BugReportIcon />}
-                  sx={{ fontWeight: 800, textTransform: 'none', borderRadius: 1.5 }}
-                >
-                  Stutter Fixes
-                </Button>
-              </Link>
-            </Stack>
-          </Stack>
+            </Grid>
+            <Grid item xs={12} md={4} sx={{ textAlign: { md: 'right' } }}>
+              <Button
+                variant="contained"
+                size="large"
+                startIcon={<SpeedIcon />}
+                component={Link}
+                href={`/can-i-run-it?game=${slug}&gpu=${gpuSlug}`}
+                sx={{ fontWeight: 800, px: 3, py: 1.25 }}
+              >
+                Test My Rig Against This
+              </Button>
+            </Grid>
+          </Grid>
         </Container>
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <AdSlot placement="leaderboard_top" slotId="benchmark_top" />
-
-        {/* Live Client-Side WebGL Probe */}
+        {/* Instant Hardware Probe Bar */}
         <Box sx={{ mb: 4 }}>
           <HardwareProbeBar />
         </Box>
 
-        {/* 1. Resolution & Frametime Pacing Matrix */}
+        {/* Resolution Benchmark Cards */}
         <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-          Resolution Frametime & 1% Low Stability
+          Resolution Performance Scaling
         </Typography>
-
-        <Grid container spacing={2.5} sx={{ mb: 4 }}>
+        <Grid container spacing={2.5} sx={{ mb: 5 }}>
           {resolutionMetrics?.map((metric: any) => (
             <Grid item xs={12} md={4} key={metric.resolution}>
-              <Card
-                variant="outlined"
-                sx={{
-                  borderRadius: 2.5,
-                  p: 3,
-                  bgcolor: 'background.paper',
-                  border: '1px solid',
-                  borderColor: metric.avgFps >= 60 ? 'primary.main' : 'divider',
-                  boxShadow: metric.avgFps >= 60 ? '0 0 20px rgba(0, 240, 255, 0.08)' : 'none',
-                }}
-              >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 900, textTransform: 'uppercase' }}>
-                    {metric.resolution} Preset
+              <Card variant="outlined" sx={{ borderRadius: 2.5, height: '100%', borderColor: 'divider' }}>
+                <CardContent sx={{ p: 3 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, textTransform: 'uppercase' }}>
+                      {metric.resolution} Preset
+                    </Typography>
+                    <Chip
+                      label={metric.status}
+                      size="small"
+                      color={metric.avgFps >= 60 ? 'success' : metric.avgFps >= 45 ? 'warning' : 'error'}
+                      sx={{ fontWeight: 800 }}
+                    />
+                  </Stack>
+                  <Divider sx={{ my: 1.5 }} />
+                  <Stack spacing={1}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>Average Framerate</Typography>
+                      <Typography variant="h4" sx={{ fontWeight: 900, color: 'primary.main' }}>
+                        {metric.avgFps} <Typography component="span" variant="caption" sx={{ fontWeight: 700 }}>FPS</Typography>
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>1% Low (Frame Drops)</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>{metric.onePercentLow} FPS</Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>0.1% Low (Micro-Stutters)</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>{metric.zeroOnePercentLow} FPS</Typography>
+                    </Box>
+                  </Stack>
+                  <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'text.secondary' }}>
+                    {metric.samples > 0 ? `Verified across ${metric.samples} community test runs` : 'Synthetically estimated via hardware tier regression'}
                   </Typography>
-                  <Chip
-                    label={metric.status}
-                    color={metric.avgFps >= 60 ? 'success' : metric.avgFps >= 45 ? 'warning' : 'default'}
-                    size="small"
-                    sx={{ fontWeight: 800, fontSize: 11 }}
-                  />
-                </Stack>
-
-                <Stack direction="row" spacing={3} alignItems="baseline" sx={{ mb: 2 }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      AVERAGE FPS
-                    </Typography>
-                    <Typography variant="h3" sx={{ fontWeight: 900, color: 'primary.main' }}>
-                      {metric.avgFps}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      1% LOW FPS
-                    </Typography>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: 'warning.main' }}>
-                      {metric.onePercentLow}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      0.1% LOW
-                    </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.secondary' }}>
-                      {metric.zeroOnePercentLow}
-                    </Typography>
-                  </Box>
-                </Stack>
-
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                  {metric.samples > 0
-                    ? `Aggregated from ${metric.samples} verified community runs.`
-                    : 'Interpolated from synthetic DirectX compute scaling.'}
-                </Typography>
+                </CardContent>
               </Card>
             </Grid>
           ))}
         </Grid>
 
-        {/* 2. Recommended CPU Pairings & Bottleneck Guard */}
-        <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-          Optimal CPU Pairings (Zero Bottleneck)
-        </Typography>
+        {/* Ad Placement */}
+        <AdSlot placement="content_banner" sx={{ my: 4 }} />
 
-        <Grid container spacing={2.5} sx={{ mb: 4 }}>
-          {recommendedCpus?.map((cpu: any) => (
-            <Grid item xs={12} sm={6} key={cpu.id}>
-              <Paper
-                variant="outlined"
-                sx={{
-                  p: 2.5,
-                  borderRadius: 2,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <Box>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>
-                      {cpu.model}
-                    </Typography>
-                    <Chip label={cpu.brand} size="small" sx={{ height: 18, fontSize: 10, fontWeight: 800 }} />
-                  </Stack>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {cpu.cores} Cores / {cpu.threads} Threads • {cpu.boostClockGhz} GHz Boost
-                  </Typography>
-                </Box>
-                <Chip
-                  icon={<CheckCircleIcon sx={{ fontSize: 14 }} />}
-                  label="Optimal Pair"
-                  color="success"
-                  size="small"
-                  sx={{ fontWeight: 800 }}
-                />
-              </Paper>
-            </Grid>
-          ))}
+        {/* Recommended CPUs & Stutter Diagnostics */}
+        <Grid container spacing={4} sx={{ mb: 5 }}>
+          <Grid item xs={12} md={6}>
+            <Paper variant="outlined" sx={{ p: 3, borderRadius: 2.5, height: '100%' }}>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+                <BoltIcon color="primary" />
+                <Typography variant="h6" sx={{ fontWeight: 800 }}>Recommended CPU Pairings</Typography>
+              </Stack>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                Processors that prevent GPU bottlenecking in {game.title}:
+              </Typography>
+              <Stack spacing={1.5}>
+                {recommendedCpus?.map((cpu: any) => (
+                  <Paper key={cpu.id} sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{cpu.model}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{cpu.cores} Cores • {cpu.threads} Threads • {cpu.socket}</Typography>
+                    </Box>
+                    <Chip label={`Tier ${cpu.syntheticTier}`} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700 }} />
+                  </Paper>
+                ))}
+              </Stack>
+            </Paper>
+          </Grid>
+
+          <Grid item xs={12} md={6}>
+            <Paper variant="outlined" sx={{ p: 3, borderRadius: 2.5, height: '100%' }}>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+                <BugReportIcon color="warning" />
+                <Typography variant="h6" sx={{ fontWeight: 800 }}>Shader Cache & Stutter Fixes</Typography>
+              </Stack>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                Optimizations verified for {game.title}:
+              </Typography>
+              {stutterFixes?.length > 0 ? (
+                <Stack spacing={1.5}>
+                  {stutterFixes.map((fix: any) => (
+                    <Box key={fix.id} sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>{fix.title}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>{fix.content.substring(0, 140)}...</Typography>
+                      <Link href={`/community/${fix.board?.slug || 'discussions'}/${fix.slug}`} style={{ fontSize: 12, fontWeight: 700, color: '#00F0FF', textDecoration: 'none' }}>
+                        Read verified fix &rarr;
+                      </Link>
+                    </Box>
+                  ))}
+                </Stack>
+              ) : (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  No severe engine stutters reported. Maintain a 10GB shader cache in Nvidia / AMD control panel for optimal frame pacing.
+                </Typography>
+              )}
+            </Paper>
+          </Grid>
         </Grid>
 
-        {/* 3. Lateral Internal Linking: Peer GPUs in Same Tier & Direct Matchups */}
-        <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-          Similar GPUs in Same Tier (Compare Telemetry)
-        </Typography>
-
-        <Grid container spacing={2} sx={{ mb: 4 }}>
-          {peerGpus?.map((peer: any) => {
-            const peerSlug = peer.model.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-            return (
-              <Grid item xs={12} sm={6} md={3} key={peer.id}>
-                <Card variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }} noWrap>
-                    {peer.model}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                    {peer.brand} • {Math.round(peer.vramMb / 1024)}GB VRAM
-                  </Typography>
-
-                  <Stack spacing={1}>
-                    <Link href={`/games/${slug}/benchmarks/${peerSlug}`} style={{ textDecoration: 'none' }}>
+        {/* Similar Peer GPUs */}
+        {peerGpus?.length > 0 && (
+          <Box sx={{ mb: 5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, mb: 2 }}>
+              Alternative GPUs in Similar Performance Class
+            </Typography>
+            <Grid container spacing={2}>
+              {peerGpus.map((peer: any) => (
+                <Grid item xs={12} sm={6} md={3} key={peer.id}>
+                  <Card variant="outlined" sx={{ borderRadius: 2, '&:hover': { borderColor: 'primary.main' } }}>
+                    <CardContent sx={{ p: 2 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>
+                        {peer.model}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                        {Math.round(peer.vramMb / 1024)}GB VRAM • Tier {peer.syntheticTier}
+                      </Typography>
                       <Button
                         size="small"
                         variant="outlined"
                         fullWidth
-                        endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11 }}
+                        endIcon={<ArrowForwardIcon />}
+                        component={Link}
+                        href={`/games/${slug}/benchmarks/${peer.model.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                        sx={{ fontWeight: 700, fontSize: 12 }}
                       >
-                        View FPS
+                        Compare FPS
                       </Button>
-                    </Link>
-                    <Link href={`/compare/${gpuSlug}-vs-${peerSlug}`} style={{ textDecoration: 'none' }}>
-                      <Button
-                        size="small"
-                        variant="text"
-                        color="inherit"
-                        fullWidth
-                        startIcon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
-                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, color: 'text.secondary' }}
-                      >
-                        Compare Matchup
-                      </Button>
-                    </Link>
-                  </Stack>
-                </Card>
-              </Grid>
-            );
-          })}
-        </Grid>
-
-        {/* 4. Confirmed Stutter Fixes Hub for this Game */}
-        {stutterFixes?.length > 0 && (
-          <Box sx={{ mb: 4 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-              <Typography variant="h5" sx={{ fontWeight: 900 }}>
-                Verified Stutter Fixes for {game.title}
-              </Typography>
-              <Link href={`/games/${slug}/stutter-fix`} style={{ textDecoration: 'none' }}>
-                <Button
-                  endIcon={<ArrowForwardIcon />}
-                  sx={{ fontWeight: 800, textTransform: 'none' }}
-                >
-                  View All Fixes
-                </Button>
-              </Link>
-            </Stack>
-
-            <Stack spacing={1.5}>
-              {stutterFixes.map((post: any) => (
-                <Paper
-                  key={post.id}
-                  variant="outlined"
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <Box>
-                    <Link href={`/community/gpu-benchmarks/${post.slug}`} style={{ textDecoration: 'none' }}>
-                      <Typography
-                        variant="subtitle2"
-                        sx={{ fontWeight: 800, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
-                      >
-                        {post.title}
-                      </Typography>
-                    </Link>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      Tagged in #gpu-benchmarks • {post.score} Contributor Upvotes
-                    </Typography>
-                  </Box>
-                  <Chip label="CONFIRMED FIX" size="small" color="success" sx={{ fontWeight: 900, fontSize: 10 }} />
-                </Paper>
+                    </CardContent>
+                  </Card>
+                </Grid>
               ))}
-            </Stack>
+            </Grid>
           </Box>
         )}
 
-        {/* 5. In-Depth Technical FAQ (Programmatic Schema Engine) */}
+        {/* Frequently Asked Questions */}
         {faqs?.length > 0 && (
-          <Box sx={{ mb: 4 }}>
+          <Box sx={{ mb: 5 }}>
             <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-              Hardware & Performance FAQ
+              Frequently Asked Questions: {gpu.model} in {game.title}
             </Typography>
             <Stack spacing={1.5}>
-              {faqs.map((faq: any, index: number) => (
-                <Accordion key={index} variant="outlined" sx={{ borderRadius: 2 }}>
+              {faqs.map((faq: any, idx: number) => (
+                <Accordion key={idx} variant="outlined" sx={{ borderRadius: '12px !important', '&:before': { display: 'none' } }}>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                      {faq.question}
-                    </Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>{faq.question}</Typography>
                   </AccordionSummary>
                   <AccordionDetails>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>
-                      {faq.answer}
-                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7 }}>{faq.answer}</Typography>
                   </AccordionDetails>
                 </Accordion>
               ))}

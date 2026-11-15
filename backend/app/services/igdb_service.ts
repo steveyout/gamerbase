@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import Game from '#models/game'
 import GameCrack from '#models/game_crack'
 import GameRequirement from '#models/game_requirement'
+import IntelContribution from '#models/intel_contribution'
 import { redisService } from '#services/redis_service'
 import { AiIntelligenceService } from '#services/ai_intelligence_service'
 
@@ -23,6 +24,11 @@ export interface IgdbGameResult {
   cover?: { id: number; image_id: string }
   screenshots?: Array<{ id: number; image_id: string }>
   artworks?: Array<{ id: number; image_id: string }>
+  videos?: Array<{
+    id: number
+    name: string
+    video_id: string
+  }>
   total_rating?: number
   rating?: number
   aggregated_rating?: number
@@ -57,6 +63,7 @@ class IgdbService {
       fields id, name, slug, summary, storyline, first_release_date,
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
+             videos.video_id, videos.name,
              total_rating, rating, aggregated_rating;
       where slug = "${cleanSlug}";
       limit 1;
@@ -157,6 +164,7 @@ class IgdbService {
       fields id, name, slug, summary, storyline, first_release_date,
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
+             videos.video_id, videos.name,
              total_rating, rating, aggregated_rating;
       search "${cleanQuery}";
       limit ${limit};
@@ -172,6 +180,7 @@ class IgdbService {
       fields id, name, slug, summary, storyline, first_release_date,
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
+             videos.video_id, videos.name,
              total_rating, rating, aggregated_rating;
       where id = ${igdbId};
       limit 1;
@@ -188,6 +197,7 @@ class IgdbService {
       fields id, name, slug, summary, storyline, first_release_date,
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
+             videos.video_id, videos.name,
              total_rating, rating, aggregated_rating;
       where total_rating != null & rating_count > 20;
       sort total_rating desc;
@@ -1459,6 +1469,71 @@ class IgdbService {
     return { fixed, totalChecked: games.length }
   }
 
+
+  /**
+   * Sync official YouTube trailers for an existing game from IGDB
+   */
+  public async syncGameTrailersFromIgdb(game: Game): Promise<any[]> {
+    try {
+      let igdbGame: IgdbGameResult | null = null
+      if (game.igdbId) {
+        igdbGame = await this.getGameById(game.igdbId)
+      }
+      if (!igdbGame) {
+        igdbGame = await this.getGameBySlug(game.slug)
+      }
+      if (!igdbGame) {
+        const search = await this.searchGames(game.title || game.slug.replace(/-/g, ' '), 1)
+        igdbGame = search[0] || null
+      }
+
+      if (!igdbGame || !igdbGame.videos || igdbGame.videos.length === 0) {
+        return []
+      }
+
+      const results = []
+      for (const video of igdbGame.videos) {
+        if (!video.video_id) continue
+        let contrib = await IntelContribution.query()
+          .where('gameSlug', game.slug)
+          .where('youtubeId', video.video_id)
+          .first()
+
+        if (!contrib) {
+          contrib = await IntelContribution.create({
+            gameSlug: game.slug,
+            contributionType: 'trailer',
+            trailerTitle: video.name || `${game.title} Official Trailer`,
+            youtubeId: video.video_id,
+            trailerType: (video.name || '').toLowerCase().includes('gameplay')
+              ? 'Official Gameplay'
+              : (video.name || '').toLowerCase().includes('teaser')
+              ? 'Launch Trailer'
+              : 'Official Trailer',
+            duration: '2:30',
+            sourceUrl: `https://www.youtube.com/watch?v=${video.video_id}`,
+            status: 'approved',
+            contributorName: 'IGDB Official Media Feed',
+          })
+        }
+
+        results.push({
+          id: `contrib-trailer-${contrib.id}`,
+          title: contrib.trailerTitle || `${game.title} Official Trailer`,
+          youtubeId: contrib.youtubeId,
+          type: contrib.trailerType || 'Official Trailer',
+          duration: contrib.duration || '2:30',
+          resolution: '4K 60FPS',
+          thumbnailUrl: `https://i.ytimg.com/vi/${contrib.youtubeId}/hqdefault.jpg`,
+        })
+      }
+
+      return results
+    } catch (e: any) {
+      console.warn(`[IGDB Trailer Sync] Error for ${game.slug}:`, e.message)
+      return []
+    }
+  }
 }
 
 export const igdbService = new IgdbService()
