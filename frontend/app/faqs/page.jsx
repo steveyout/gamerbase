@@ -23,7 +23,7 @@ const GAMERBASE_FAQS = [
     category: 'Compatibility Engine',
     question: 'How does the "Can I Run It" Hardware Compatibility Engine calculate FPS and clearance?',
     answer:
-      'GamerBase compares your selected CPU, GPU, and system RAM against each game’s minimum and recommended hardware tiers. Our engine combines synthetic architecture ratings with real-world community benchmark runs to estimate 1080p, 1440p, and 4K performance as well as potential CPU/GPU bottlenecks.',
+      'GamerBase compares your selected CPU, GPU, and system RAM against each game’s minimum and recommended hardware tiers. Our engine combines calibrated architecture ratings with real-world community benchmark runs to estimate 1080p, 1440p, and 4K performance as well as potential CPU/GPU bottlenecks.',
   },
   {
     category: 'Compatibility Engine',

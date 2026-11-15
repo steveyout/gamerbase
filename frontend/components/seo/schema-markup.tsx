@@ -179,7 +179,7 @@ export function GpuProductJsonLd({
       '@type': 'Brand',
       name: brand,
     },
-    description: `${model} gaming graphics card with ${vramGb || 12}GB VRAM and synthetic gaming score of ${syntheticScore || 18000}.`,
+    description: `${model} gaming graphics card with ${vramGb || 12}GB VRAM and gaming benchmark score of ${syntheticScore || 18000}.`,
     category: 'Graphics Card (GPU)',
     offers: {
       '@type': 'AggregateOffer',

@@ -60,7 +60,7 @@ export default function ContactPage() {
                 Contact GamerBase Lab
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4, lineHeight: 1.7 }}>
-                Need a newly released GPU or CPU added to the synthetic tier database, spotted an inaccurate system requirement, or have a question about benchmark verification? Reach out directly to our engineering and moderation team.
+                Need a newly released GPU or CPU added to the hardware tier database, spotted an inaccurate system requirement, or have a question about benchmark verification? Reach out directly to our engineering and moderation team.
               </Typography>
 
               <Stack spacing={2.5}>

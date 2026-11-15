@@ -184,7 +184,7 @@ export default async function GpuComparisonPage({ params }: Props) {
                   <TableCell sx={{ fontWeight: 700 }}>{Math.round(gpuB.vramMb / 1024)} GB {gpuB.memoryType || 'GDDR6'}</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>Synthetic Power Tier</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Performance Power Tier</TableCell>
                   <TableCell sx={{ fontWeight: 900, color: 'primary.main' }}>Tier {gpuA.syntheticTier} / 100</TableCell>
                   <TableCell sx={{ fontWeight: 900, color: 'secondary.main' }}>Tier {gpuB.syntheticTier} / 100</TableCell>
                 </TableRow>

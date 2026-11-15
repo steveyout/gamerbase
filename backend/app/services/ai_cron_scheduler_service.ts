@@ -136,9 +136,10 @@ export class AiCronSchedulerService {
     try {
       if (feed.sourceUrl.toLowerCase().includes('igdb') || (feed.targetType === 'game' && feed.name.toLowerCase().includes('igdb'))) {
         const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+        const trailerResult = await igdbService.syncMissingTrailersForGames(25)
         feed.lastRunAt = DateTime.now()
         feed.lastRunStatus = 'success'
-        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games into GamerBase database catalog.`
+        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} official YouTube trailers across ${trailerResult.gamesProcessed} games.`
         feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
         await feed.save()
 
@@ -150,7 +151,7 @@ export class AiCronSchedulerService {
           actor: 'Cron Scheduler Engine',
           targetType: 'ai_scrape_cron_feed',
           targetId: feed.id,
-          details: `Automated IGDB sync completed: ${syncResult.count} games persisted.`,
+          details: `Automated IGDB sync completed: ${syncResult.count} games persisted, ${trailerResult.trailersAdded} YouTube trailers synced.`,
         })
 
         return { success: true, message: feed.lastRunMessage }

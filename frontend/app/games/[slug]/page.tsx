@@ -214,6 +214,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
 
                 {/* Gamerbase: Rating Score, User Rating Button & Watchlist Action */}
                 <GameHeroImdbActions
+                  gameId={game.id}
                   gameSlug={game.slug}
                   gameTitle={game.title}
                   initialRating={numericRating}
@@ -224,13 +225,13 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                   {game.description}
                 </Typography>
 
-                <Stack direction="row" spacing={3} sx={{ pt: 1 }}>
+                <Stack direction="row" spacing={3} sx={{ pt: 1 }} flexWrap="wrap" useFlexGap>
                   <Box>
                     <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
                       Developer
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {game.developer || 'N/A' || 'CD Projekt RED'}
+                      {game.developer || 'N/A'}
                     </Typography>
                   </Box>
                   <Box>
@@ -238,10 +239,128 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       Publisher
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {game.publisher || 'N/A' || 'CD Projekt'}
+                      {game.publisher || 'N/A'}
                     </Typography>
                   </Box>
+                  {game.igdbMeta?.franchise && (
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
+                        Franchise
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.light' }}>
+                        {game.igdbMeta.franchise}
+                      </Typography>
+                    </Box>
+                  )}
+                  {game.releaseDate && (
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
+                        Release Date
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {new Date(game.releaseDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                      </Typography>
+                    </Box>
+                  )}
                 </Stack>
+
+                {/* IGDB Extra Metadata Badges: Platforms, Game Modes, Perspectives & Storefront Links */}
+                {(game.igdbMeta?.platforms?.length > 0 ||
+                  game.igdbMeta?.gameModes?.length > 0 ||
+                  game.igdbMeta?.playerPerspectives?.length > 0 ||
+                  game.igdbMeta?.themes?.length > 0 ||
+                  game.igdbMeta?.websites?.length > 0) && (
+                  <Stack spacing={1.5} sx={{ pt: 1.5 }}>
+                    {/* Platforms, Modes & Perspectives */}
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                      {game.igdbMeta?.platforms?.slice(0, 6).map((plat: string) => (
+                        <Chip
+                          key={plat}
+                          label={plat}
+                          size="small"
+                          sx={{
+                            bgcolor: 'rgba(255, 255, 255, 0.08)',
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '0.72rem',
+                            border: '1px solid rgba(255, 255, 255, 0.15)',
+                          }}
+                        />
+                      ))}
+                      {game.igdbMeta?.gameModes?.map((mode: string) => (
+                        <Chip
+                          key={mode}
+                          label={mode}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          sx={{ fontWeight: 700, fontSize: '0.72rem' }}
+                        />
+                      ))}
+                      {game.igdbMeta?.playerPerspectives?.map((persp: string) => (
+                        <Chip
+                          key={persp}
+                          label={persp}
+                          size="small"
+                          color="secondary"
+                          variant="outlined"
+                          sx={{ fontWeight: 700, fontSize: '0.72rem' }}
+                        />
+                      ))}
+                      {game.igdbMeta?.themes?.slice(0, 4).map((theme: string) => (
+                        <Chip
+                          key={theme}
+                          label={theme}
+                          size="small"
+                          sx={{
+                            bgcolor: 'rgba(0, 240, 255, 0.08)',
+                            color: 'primary.light',
+                            fontWeight: 600,
+                            fontSize: '0.72rem',
+                          }}
+                        />
+                      ))}
+                    </Stack>
+
+                    {/* Official Storefront & Community Links */}
+                    {game.igdbMeta?.websites?.length > 0 && (
+                      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" sx={{ pt: 0.5 }}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 700, mr: 0.5 }}>
+                          Official Storefronts & Links:
+                        </Typography>
+                        {game.igdbMeta.websites.slice(0, 6).map((site: { category: number; categoryName: string; url: string }) => (
+                          <a
+                            key={site.url}
+                            href={site.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            <Chip
+                              label={site.categoryName || 'Website'}
+                              size="small"
+                              clickable
+                              sx={{
+                                height: 22,
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                bgcolor: 'rgba(255, 255, 255, 0.06)',
+                                color: 'rgba(255, 255, 255, 0.85)',
+                                border: '1px solid rgba(255, 255, 255, 0.12)',
+                                transition: 'all 0.2s',
+                                '&:hover': {
+                                  bgcolor: 'rgba(0, 240, 255, 0.15)',
+                                  borderColor: 'primary.main',
+                                  color: '#fff',
+                                },
+                              }}
+                            />
+                          </a>
+                        ))}
+                      </Stack>
+                    )}
+                  </Stack>
+                )}
               </Stack>
             </Grid>
           </Grid>

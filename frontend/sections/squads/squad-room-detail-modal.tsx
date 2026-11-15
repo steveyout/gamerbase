@@ -905,7 +905,7 @@ export function SquadRoomDetailModal({
                     }}
                   />
                 }
-                label="LIVE WEBSOCKET"
+                label="LIVE LOBBY"
                 variant="outlined"
                 sx={{
                   height: 22,
@@ -951,7 +951,7 @@ export function SquadRoomDetailModal({
                 <Chip
                   size="small"
                   icon={<Iconify icon="solar:lock-keyhole-bold" width={11} />}
-                  label="Lobby Channel Active • Realtime WebSocket Connected"
+                  label="Lobby Channel Active • Realtime Chat Connected"
                   sx={{
                     height: 20,
                     fontSize: '0.65rem',

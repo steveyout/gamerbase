@@ -1507,18 +1507,18 @@ export default function CommunityFeedPage() {
                       setFormErrors({})
                     }}
                   >
-                    Apply Friendly AI Rewrite
+                    Apply Suggested Polish
                   </Button>
                 ) : undefined
               }
             >
               <strong>
-                AI Gaming Guardrail ({aiCheckResult.confidenceScore ?? 90}% Gaming Relevance):
+                Community Standards & Relevance Check ({aiCheckResult.confidenceScore ?? 90}% Gaming Relevance):
               </strong>{' '}
               {aiCheckResult.isValid
                 ? 'Verified gaming and hardware discussion! Ready to publish.'
                 : aiCheckResult.reason ||
-                  'This draft appears off-topic. Click Apply Friendly AI Rewrite to frame it around gaming and PC performance.'}
+                  'This draft appears off-topic. Click Apply Suggested Polish to frame it around gaming and PC performance.'}
             </Alert>
           )}
 
@@ -1613,7 +1613,7 @@ export default function CommunityFeedPage() {
             disabled={aiChecking || (!title.trim() && !content.trim())}
             sx={{ fontWeight: 800, mr: 'auto' }}
           >
-            {aiChecking ? 'AI Checking...' : 'AI Gaming Check + Polish'}
+            {aiChecking ? 'Checking...' : 'Review & Polish Draft'}
           </Button>
           <Button
             variant={"soft" as any}

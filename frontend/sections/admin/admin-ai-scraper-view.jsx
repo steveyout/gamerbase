@@ -46,7 +46,7 @@ import { Iconify, GamerBaseIconSolid } from 'src/components/iconify';
 const TARGET_TYPES = [
   {
     value: 'community_post',
-    label: 'Community Discussion Thread (+ AI Replies)',
+    label: 'Community Discussion Thread (+ Discussion Starters)',
     icon: 'solar:chat-round-dots-bold',
   },
   {
@@ -311,7 +311,7 @@ export function AdminAiScraperView({ embedded = false }) {
 
       setToast({
         open: true,
-        message: res.data?.message || 'Published AI-rewritten content to GamerBase!',
+        message: res.data?.message || 'Published curated content to GamerBase!',
         severity: 'success',
       });
 
@@ -538,12 +538,12 @@ export function AdminAiScraperView({ embedded = false }) {
         <Box>
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
             <Typography variant="h4" sx={{ fontWeight: 900 }}>
-              AI Web Scraper & Scheduled Ingestion Studio
+              Content Ingestion & Editorial Studio
             </Typography>
             <Chip
               size="small"
               color="info"
-              label="NEURAL REWRITER & CRON ACTIVE"
+              label="CURATED PIPELINE & CRON ACTIVE"
               sx={{ fontWeight: 900 }}
             />
           </Stack>
@@ -792,7 +792,7 @@ export function AdminAiScraperView({ embedded = false }) {
             <Stack direction="row" spacing={1} alignItems="center">
               <Iconify icon="solar:history-bold" width={22} sx={{ color: 'primary.main' }} />
               <Typography variant="h6" sx={{ fontWeight: 800 }}>
-                Automated AI Cron Feeds & Scheduled Pipeline
+                Automated Content Feeds & Scheduled Pipeline
               </Typography>
             </Stack>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.3 }}>
@@ -962,7 +962,7 @@ export function AdminAiScraperView({ embedded = false }) {
         <Grid item xs={12} lg={6}>
           <Card sx={{ p: 3, height: '100%' }}>
             <Typography variant="h6" sx={{ fontWeight: 800, mb: 2 }}>
-              Manual Scraper & AI Ingestion Control
+              Manual Ingestion & Editorial Control
             </Typography>
 
             <Stack spacing={2.5}>
@@ -994,9 +994,9 @@ export function AdminAiScraperView({ embedded = false }) {
 
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth>
-                    <InputLabel>AI Persona & Rewriting Tone</InputLabel>
+                    <InputLabel>Editorial Voice & Tone</InputLabel>
                     <Select
-                      label="AI Persona & Rewriting Tone"
+                      label="Editorial Voice & Tone"
                       value={aiPersona}
                       onChange={(e) => setAiPersona(e.target.value)}
                     >
@@ -1057,7 +1057,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 fullWidth
                 multiline
                 rows={2}
-                label="AI Alteration & Tone Instructions"
+                label="Editorial Guidelines & Curation Instructions"
                 value={customInstructions}
                 onChange={(e) => setCustomInstructions(e.target.value)}
               />
@@ -1105,8 +1105,8 @@ export function AdminAiScraperView({ embedded = false }) {
                 {scraping
                   ? 'Scraping & Synthesizing Intel...'
                   : autoPublish
-                    ? 'Scrape, Process with AI & Publish Now'
-                    : 'Scrape & Synthesize Intel with AI (Preview)'}
+                    ? 'Ingest, Format & Publish Now'
+                    : 'Ingest & Curate Intel (Preview)'}
               </Button>
             </Stack>
           </Card>
@@ -1117,7 +1117,7 @@ export function AdminAiScraperView({ embedded = false }) {
           <Card sx={{ p: 3, height: '100%' }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 800 }}>
-                AI Synthesized Output Preview
+                Curated Output Preview
               </Typography>
               {editableRewrite && (
                 <Chip
@@ -1148,7 +1148,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   Ready to Scrape & Ingest External Intel
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                  Enter a URL or click one of the Quick Test Presets above, then click &ldquo;Scrape & Synthesize Intel with AI&rdquo; to preview extracted voice cast, trailers, crack status, or benchmarks before committing.
+                  Enter a URL or click one of the Quick Test Presets above, then click &ldquo;Ingest & Curate Intel&rdquo; to preview extracted voice cast, trailers, crack status, or benchmarks before committing.
                 </Typography>
               </Box>
             ) : (
@@ -1257,7 +1257,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   fullWidth
                   multiline
                   rows={6}
-                  label="AI Content & Notes (Markdown)"
+                  label="Curated Content & Notes (Markdown)"
                   value={editableRewrite.postContent || editableRewrite.summary || ''}
                   onChange={(e) =>
                     setEditableRewrite({
@@ -1316,7 +1316,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 >
                   {publishing
                     ? 'Publishing Intel to GamerBase...'
-                    : `Publish AI-Ingested ${targetType.replace(/_/g, ' ').toUpperCase()} to Platform`}
+                    : `Publish Curated ${targetType.replace(/_/g, ' ').toUpperCase()} to Platform`}
                 </Button>
               </Stack>
             )}
@@ -1328,7 +1328,7 @@ export function AdminAiScraperView({ embedded = false }) {
       <Card>
         <Box sx={{ p: 2.5, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
           <Typography variant="h6" sx={{ fontWeight: 800 }}>
-            Recent AI Scraping & Ingestion Logs
+            Recent Content Ingestion Logs
           </Typography>
         </Box>
         <TableContainer sx={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -1338,7 +1338,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 <TableCell>ID</TableCell>
                 <TableCell>Source & Title</TableCell>
                 <TableCell>Target Type</TableCell>
-                <TableCell>AI Persona</TableCell>
+                <TableCell>Editorial Voice</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right">Actions</TableCell>
               </TableRow>
@@ -1354,7 +1354,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                      No AI scraping jobs recorded yet.
+                      No content ingestion jobs recorded yet.
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -1434,7 +1434,7 @@ export function AdminAiScraperView({ embedded = false }) {
         fullWidth
       >
         <DialogTitle sx={{ fontWeight: 900 }}>
-          {editingJob ? `Inspect & Edit AI Scrape Job (#${editingJob.id})` : 'Edit Scrape Job'}
+          {editingJob ? `Inspect & Edit Content Job (#${editingJob.id})` : 'Edit Scrape Job'}
         </DialogTitle>
         <DialogContent>
           {editingJob && (
@@ -1547,7 +1547,7 @@ export function AdminAiScraperView({ embedded = false }) {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 900 }}>{editingFeedId ? `Edit Automated AI Cron Feed (#${editingFeedId})` : 'Create Automated AI Cron Feed'}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>{editingFeedId ? `Edit Automated Content Feed (#${editingFeedId})` : 'Create Automated Content Feed'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ mt: 1 }}>
             <TextField
@@ -1613,9 +1613,9 @@ export function AdminAiScraperView({ embedded = false }) {
             />
 
             <FormControl fullWidth>
-              <InputLabel>AI Tone / Persona</InputLabel>
+              <InputLabel>Editorial Voice / Tone</InputLabel>
               <Select
-                label="AI Tone / Persona"
+                label="Editorial Voice / Tone"
                 value={newFeed.aiPersona}
                 onChange={(e) => setNewFeed({ ...newFeed, aiPersona: e.target.value })}
               >
@@ -1642,7 +1642,7 @@ export function AdminAiScraperView({ embedded = false }) {
               fullWidth
               multiline
               rows={2}
-              label="Custom Extraction & AI Persona Instructions (Optional)"
+              label="Custom Extraction & Editorial Instructions (Optional)"
               placeholder="e.g. Extract latest scene releases, crack status, and Denuvo updates..."
               value={newFeed.customInstructions || ''}
               onChange={(e) => setNewFeed({ ...newFeed, customInstructions: e.target.value })}

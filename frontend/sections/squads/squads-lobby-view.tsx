@@ -433,7 +433,7 @@ export function SquadsLobbyView({
                       </Typography>
                     </Stack>
                     <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                      WebSockets
+                      Live Sync
                     </Typography>
                   </Stack>
                 </Stack>

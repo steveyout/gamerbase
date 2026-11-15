@@ -23,12 +23,12 @@ export const adminNavData = [
         ),
       },
       {
-        title: 'AI Web Scraper & UGC',
+        title: 'Content Ingestion & Feeds',
         path: paths.admin.aiScraper,
         icon: <Iconify icon="solar:magic-stick-3-bold-duotone" />,
         info: (
           <Label color="info" variant="soft">
-            AI
+            FEEDS
           </Label>
         ),
       },

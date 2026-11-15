@@ -24,7 +24,7 @@ const CORE_PILLARS = [
     icon: 'solar:cpu-bolt-bold-duotone',
     title: 'Hardware Compatibility Engine',
     description:
-      'Instant CPU, GPU, and RAM synthetic tier evaluation against official developer minimum and recommended requirements across 1080p, 1440p, and 4K targets.',
+      'Instant CPU, GPU, and RAM performance tier evaluation against official developer minimum and recommended requirements across 1080p, 1440p, and 4K targets.',
     href: paths.canIRunIt,
     cta: 'Launch Compatibility Engine',
   },

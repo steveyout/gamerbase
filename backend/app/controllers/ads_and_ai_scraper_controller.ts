@@ -1386,9 +1386,10 @@ export default class AdsAndAiScraperController {
     try {
       if (feed.sourceUrl.toLowerCase().includes('igdb') || (feed.targetType === 'game' && feed.name.toLowerCase().includes('igdb'))) {
         const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+        const trailerResult = await igdbService.syncMissingTrailersForGames(25)
         feed.lastRunAt = DateTime.now()
         feed.lastRunStatus = 'success'
-        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games into GamerBase database catalog.`
+        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} YouTube trailers.`
         feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
         await feed.save()
 
@@ -1546,6 +1547,7 @@ export default class AdsAndAiScraperController {
 
     if (pipeline === 'igdb') {
       const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+      const trailerResult = await igdbService.syncMissingTrailersForGames(25)
 
       let feed = await AiScrapeCronFeed.query().whereILike('source_url', '%igdb%').first()
       if (!feed) {
@@ -1596,11 +1598,11 @@ export default class AdsAndAiScraperController {
         targetType: 'ai_scrape_cron_feed',
         targetId: feed.id,
         ip: request.ip(),
-        details: `Ran core pipeline IGDB sync: persisted ${syncResult.count} games.`,
+        details: `Ran core pipeline IGDB sync: persisted ${syncResult.count} games, synced ${trailerResult.trailersAdded} YouTube trailers.`,
       })
 
       return response.ok({
-        message: `Successfully synchronized and persisted ${syncResult.count} games from IGDB into GamerBase database catalog!`,
+        message: `Successfully synchronized and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} official YouTube trailers from IGDB!`,
         count: syncResult.count,
         games: syncResult.games,
         feed: feed.serialize(),

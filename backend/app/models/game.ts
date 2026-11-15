@@ -53,6 +53,12 @@ export default class Game extends BaseModel {
   @column()
   declare igdbId: number | null
 
+  @column({
+    prepare: (value) => (value ? (typeof value === 'object' ? JSON.stringify(value) : value) : null),
+    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value || null),
+  })
+  declare igdbMeta: Record<string, any> | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

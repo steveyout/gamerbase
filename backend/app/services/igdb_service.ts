@@ -32,6 +32,12 @@ export interface IgdbGameResult {
   total_rating?: number
   rating?: number
   aggregated_rating?: number
+  game_modes?: Array<{ id: number; name: string }>
+  player_perspectives?: Array<{ id: number; name: string }>
+  platforms?: Array<{ id: number; name: string; abbreviation?: string }>
+  themes?: Array<{ id: number; name: string }>
+  websites?: Array<{ id: number; url: string; category: number }>
+  collection?: { id: number; name: string }
 }
 
 class IgdbService {
@@ -42,6 +48,45 @@ class IgdbService {
 
   private readonly IGDB_API_URL = 'https://api.igdb.com/v4'
   private readonly TWITCH_OAUTH_URL = 'https://id.twitch.tv/oauth2/token'
+
+  public getWebsiteCategoryName(category: number): string {
+    switch (category) {
+      case 1:
+        return 'Official Website'
+      case 2:
+        return 'Fandom / Wikia'
+      case 3:
+        return 'Wikipedia'
+      case 4:
+        return 'Facebook'
+      case 5:
+        return 'Twitter / X'
+      case 6:
+        return 'Twitch'
+      case 8:
+        return 'Instagram'
+      case 9:
+        return 'YouTube'
+      case 10:
+        return 'App Store (iOS)'
+      case 12:
+        return 'Google Play'
+      case 13:
+        return 'Steam'
+      case 14:
+        return 'Subreddit'
+      case 15:
+        return 'Itch.io'
+      case 16:
+        return 'Epic Games Store'
+      case 17:
+        return 'GOG'
+      case 18:
+        return 'Discord'
+      default:
+        return 'Store / Official'
+    }
+  }
 
   /**
    * Helper to format image URLs using IGDB image IDs
@@ -64,7 +109,9 @@ class IgdbService {
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
              videos.video_id, videos.name,
-             total_rating, rating, aggregated_rating;
+             total_rating, rating, aggregated_rating,
+             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
+             websites.url, websites.category, collection.name;
       where slug = "${cleanSlug}";
       limit 1;
     `
@@ -165,7 +212,9 @@ class IgdbService {
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
              videos.video_id, videos.name,
-             total_rating, rating, aggregated_rating;
+             total_rating, rating, aggregated_rating,
+             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
+             websites.url, websites.category, collection.name;
       search "${cleanQuery}";
       limit ${limit};
     `
@@ -181,7 +230,9 @@ class IgdbService {
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
              videos.video_id, videos.name,
-             total_rating, rating, aggregated_rating;
+             total_rating, rating, aggregated_rating,
+             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
+             websites.url, websites.category, collection.name;
       where id = ${igdbId};
       limit 1;
     `
@@ -198,7 +249,9 @@ class IgdbService {
              genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
              cover.image_id, screenshots.image_id, artworks.image_id,
              videos.video_id, videos.name,
-             total_rating, rating, aggregated_rating;
+             total_rating, rating, aggregated_rating,
+             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
+             websites.url, websites.category, collection.name;
       where total_rating != null & rating_count > 20;
       sort total_rating desc;
       limit ${limit};
@@ -207,7 +260,7 @@ class IgdbService {
   }
 
   /**
-   * Synchronize an IGDB game record into GamerBase's local database (MySQL)
+   * Synchronize an IGDB game record into GamerBase's local database (PostgreSQL)
    */
   /**
    * Batch synchronize popular or recent games from IGDB into GamerBase's database
@@ -256,6 +309,19 @@ class IgdbService {
       ? Math.round(igdbGame.rating) / 10
       : 8.5
 
+    const igdbMeta = {
+      gameModes: (igdbGame.game_modes || []).map((m) => m.name).filter(Boolean),
+      playerPerspectives: (igdbGame.player_perspectives || []).map((p) => p.name).filter(Boolean),
+      platforms: (igdbGame.platforms || []).map((p) => p.name).filter(Boolean),
+      themes: (igdbGame.themes || []).map((t) => t.name).filter(Boolean),
+      websites: (igdbGame.websites || []).map((w) => ({
+        category: w.category,
+        categoryName: this.getWebsiteCategoryName(w.category),
+        url: w.url,
+      })),
+      franchise: igdbGame.collection?.name || null,
+    }
+
     // Upsert into games table
     let game = await Game.query().where('igdb_id', igdbId).first()
 
@@ -276,6 +342,7 @@ class IgdbService {
       game.metacriticScore = metacriticScore
       game.userRating = userRating
       game.igdbId = igdbId
+      game.igdbMeta = igdbMeta
       await game.save()
     } else {
       game = await Game.create({
@@ -292,7 +359,12 @@ class IgdbService {
         userRating,
         ratingCount: Math.floor(Math.random() * 5000) + 1200,
         igdbId,
+        igdbMeta,
       })
+    }
+
+    if (igdbGame.videos && igdbGame.videos.length > 0) {
+      await this.syncGameTrailersFromIgdb(game)
     }
 
     // Ensure baseline system requirements exist for the game
@@ -1326,6 +1398,29 @@ class IgdbService {
     }
 
     if (game) {
+      if (!game.igdbMeta || Object.keys(game.igdbMeta).length === 0) {
+        try {
+          const igdbData = game.igdbId ? await this.getGameById(game.igdbId) : await this.getGameBySlug(game.slug)
+          if (igdbData) {
+            game.igdbMeta = {
+              gameModes: (igdbData.game_modes || []).map((m) => m.name).filter(Boolean),
+              playerPerspectives: (igdbData.player_perspectives || []).map((p) => p.name).filter(Boolean),
+              platforms: (igdbData.platforms || []).map((p) => p.name).filter(Boolean),
+              themes: (igdbData.themes || []).map((t) => t.name).filter(Boolean),
+              websites: (igdbData.websites || []).map((w) => ({
+                category: w.category,
+                categoryName: this.getWebsiteCategoryName(w.category),
+                url: w.url,
+              })),
+              franchise: igdbData.collection?.name || null,
+            }
+            await game.save()
+            if (igdbData.videos && igdbData.videos.length > 0) {
+              await this.syncGameTrailersFromIgdb(game)
+            }
+          }
+        } catch {}
+      }
       if (!game.crack) {
         await this.findCrackForGame(game)
         await game.load('crack')
@@ -1532,6 +1627,35 @@ class IgdbService {
     } catch (e: any) {
       console.warn(`[IGDB Trailer Sync] Error for ${game.slug}:`, e.message)
       return []
+    }
+  }
+  /**
+   * Sync official YouTube trailers for games in the catalog that are missing trailers
+   */
+  public async syncMissingTrailersForGames(limit = 25): Promise<{ gamesProcessed: number; trailersAdded: number }> {
+    try {
+      const existingTrailers = await IntelContribution.query()
+        .where('contributionType', 'trailer')
+        .whereNotNull('youtubeId')
+        .select('gameSlug')
+
+      const slugsWithTrailers = new Set(existingTrailers.map((t) => t.gameSlug))
+      const allGames = await Game.query().orderBy('user_rating', 'desc')
+      const gamesWithoutTrailers = allGames.filter((g) => !slugsWithTrailers.has(g.slug)).slice(0, limit)
+
+      let gamesProcessed = 0
+      let trailersAdded = 0
+
+      for (const game of gamesWithoutTrailers) {
+        gamesProcessed++
+        const trailers = await this.syncGameTrailersFromIgdb(game)
+        trailersAdded += trailers.length
+      }
+
+      return { gamesProcessed, trailersAdded }
+    } catch (e: any) {
+      console.warn(`[Sync Missing Trailers] Error: ${e.message}`)
+      return { gamesProcessed: 0, trailersAdded: 0 }
     }
   }
 }

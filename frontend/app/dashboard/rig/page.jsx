@@ -218,13 +218,13 @@ export default function UserRigProfilePage() {
                   <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{targetResolution.toUpperCase()}</Typography>
                 </Box>
                 <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Estimated GPU Synthetic Score</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Estimated GPU Benchmark Score</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'primary.main' }}>
                     {gpuModel.toLowerCase().includes('4090') ? '38,400' : gpuModel.toLowerCase().includes('4080') ? '29,500' : '22,000'} PTS
                   </Typography>
                 </Box>
                 <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Estimated CPU Synthetic Score</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Estimated CPU Benchmark Score</Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'success.main' }}>
                     {cpuModel.toLowerCase().includes('7800x3d') ? '34,200' : '24,800'} PTS
                   </Typography>

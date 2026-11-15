@@ -249,7 +249,7 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
         </Grid>
 
         {/* Ad Placement */}
-        <AdSlot placement="content_banner" sx={{ my: 4 }} />
+        <Box sx={{ my: 4 }}><AdSlot placement="content_banner" /></Box>
 
         {/* Recommended CPUs & Stutter Diagnostics */}
         <Grid container spacing={4} sx={{ mb: 5 }}>
