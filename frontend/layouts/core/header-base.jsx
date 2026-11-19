@@ -21,6 +21,7 @@ import { LanguagePopover } from '../components/language-popover';
 import { ContactsPopover } from '../components/contacts-popover';
 import { WorkspacesPopover } from '../components/workspaces-popover';
 import { NotificationsDrawer } from '../components/notifications-drawer';
+import { MyPcButton } from '../components/my-pc-button';
 
 // ----------------------------------------------------------------------
 
@@ -166,6 +167,9 @@ export function HeaderBase({
 
               {/* -- Searchbar -- */}
               {searchbar && <Searchbar data-slot="searchbar" data={data?.nav} />}
+
+              {/* -- Sticky My PC Hardware Profile Pill -- */}
+              <MyPcButton />
 
               {/* -- Language popover (Reverted to show on mobile & desktop) -- */}
               {localization && (

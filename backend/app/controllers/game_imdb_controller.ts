@@ -408,6 +408,8 @@ export default class GameImdbController {
       return json
     })
 
+    const rawMeta = game.metacriticScore ? Number(game.metacriticScore) : 0;
+
     return response.ok({
       game: {
         id: game.id,
@@ -420,7 +422,7 @@ export default class GameImdbController {
       stats: {
         averageRating: calculatedAvg,
         totalRatings: effectiveTotal,
-        metacriticScore: game.metacriticScore ? Number(game.metacriticScore) * 10 : null,
+        metacriticScore: rawMeta > 0 ? Math.min(100, Math.round(rawMeta > 10 ? rawMeta : rawMeta * 10)) : null,
       },
       histogram: {
         distribution,
@@ -633,10 +635,10 @@ export default class GameImdbController {
       })
     }
 
-    // Rank by matching score, user rating, and metacritic
+    // Rank by matching score, user rating, and normalized metacritic (0-10 scale)
     query
       .orderBy('user_rating', 'desc')
-      .orderBy('metacritic_score', 'desc')
+      .orderByRaw('CASE WHEN COALESCE(metacritic_score, 0) > 10 THEN metacritic_score / 10.0 ELSE COALESCE(metacritic_score, 0) END DESC')
       .limit(limit)
 
     let recommendations = await query
@@ -688,13 +690,26 @@ export default class GameImdbController {
       query.whereILike('genre', `%${genre}%`);
     }
 
+    // Normalize both ratings onto 0-10 scale and rank with IMDb-style Bayesian weighting (m=250, C=7.5)
+    const normUserExpr =
+      'LEAST(10.0, CASE WHEN COALESCE(user_rating, 0) > 10 THEN user_rating / 10.0 ELSE COALESCE(user_rating, 0) END)';
+    const normMetaExpr =
+      'LEAST(10.0, CASE WHEN COALESCE(metacritic_score, 0) > 10 THEN metacritic_score / 10.0 ELSE COALESCE(metacritic_score, 0) END)';
+    const baseScoreExpr = `(CASE
+      WHEN COALESCE(user_rating, 0) > 0 AND COALESCE(metacritic_score, 0) > 0 THEN (${normUserExpr} + ${normMetaExpr}) / 2.0
+      WHEN COALESCE(user_rating, 0) > 0 THEN ${normUserExpr}
+      ELSE ${normMetaExpr}
+    END)`;
+    const bayesianRankExpr = `((COALESCE(rating_count, 0)::float / (COALESCE(rating_count, 0) + 250.0)) * (${baseScoreExpr}) + (250.0 / (COALESCE(rating_count, 0) + 250.0)) * 7.5)`;
+    const hasArtworkExpr =
+      "CASE WHEN cover_url IS NOT NULL AND cover_url <> '' AND cover_url NOT ILIKE '%unsplash%' AND cover_url NOT ILIKE '%placeholder%' THEN 1 ELSE 0 END";
+
     // Filter to games with valid ratings
     query
       .where((q) => {
-        q.where('user_rating', '>', 0).orWhereNotNull('metacritic_score');
+        q.where('user_rating', '>', 0).orWhere('metacritic_score', '>', 0);
       })
-      // Order by sum of user rating (0-10) and metacritic score (0-10), then rating count
-      .orderByRaw('(COALESCE(user_rating, 0) + COALESCE(metacritic_score, 0)) DESC, rating_count DESC');
+      .orderByRaw(`${bayesianRankExpr} DESC, ${hasArtworkExpr} DESC, rating_count DESC, id ASC`);
 
     const paginated = await query.paginate(page, limit);
 
@@ -702,9 +717,19 @@ export default class GameImdbController {
     const rankedGames = paginated.all().map((g) => {
       const data = g.serialize();
       data.rank = rankCounter++;
-      const uRate = Number(g.userRating || 0);
-      const mRate = g.metacriticScore ? Number(g.metacriticScore) : uRate;
-      data.effectiveScore = Number(((uRate + mRate) / 2).toFixed(1));
+      const uRaw = Number(g.userRating || 0);
+      const uRate = uRaw > 10 ? Math.min(10, uRaw / 10) : uRaw;
+      const mRaw = g.metacriticScore ? Number(g.metacriticScore) : 0;
+      const mRate = mRaw > 10 ? Math.min(10, mRaw / 10) : mRaw;
+      if (mRaw > 0) {
+        data.metacriticScore = Number(mRate.toFixed(1));
+      }
+      if (uRaw > 0) {
+        data.userRating = Number(uRate.toFixed(1));
+      }
+      const combined =
+        uRate > 0 && mRate > 0 ? (uRate + mRate) / 2 : uRate > 0 ? uRate : mRate;
+      data.effectiveScore = Number(combined.toFixed(1));
       return data;
     });
 

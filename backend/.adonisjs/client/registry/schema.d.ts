@@ -553,6 +553,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/hardware_controller').default['evaluateCompatibility']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'hardware.watchlist_advisor': {
+    methods: ["POST"]
+    pattern: '/api/v1/hardware/watchlist-advisor'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/hardware_validator').compatibilityCheckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/hardware_validator').compatibilityCheckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/hardware_controller').default['watchlistAdvisor']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/hardware_controller').default['watchlistAdvisor']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/hardware_controller').default['watchlistAdvisor']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'benchmarks.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/benchmarks'
@@ -1019,6 +1032,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['updateSettings']>>>
+    }
+  }
+  'user_portal.get_port_alerts': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/user/port-alerts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPortAlerts']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPortAlerts']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['getPortAlerts']>>>
+    }
+  }
+  'user_portal.toggle_port_alert': {
+    methods: ["POST"]
+    pattern: '/api/v1/user/port-alerts/:slug'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['togglePortAlert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['togglePortAlert']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_portal_controller').default['togglePortAlert']>>>
     }
   }
   'user_portal.get_subscribed_threads': {

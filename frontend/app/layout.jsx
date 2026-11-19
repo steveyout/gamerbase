@@ -19,6 +19,7 @@ import { SettingsDrawer, defaultSettings, SettingsProvider } from 'src/component
 import { WebSiteJsonLd, OrganizationJsonLd } from 'src/components/seo/schema-markup';
 
 import { AuthProvider } from 'src/auth/context/jwt';
+import { HardwareProbeProvider } from 'src/context/hardware-probe-context';
 
 // ----------------------------------------------------------------------
 
@@ -165,19 +166,21 @@ export default async function RootLayout({ children }) {
         <I18nProvider lang={CONFIG.isStaticExport ? undefined : lang}>
           <LocalizationProvider>
             <AuthProvider>
-              <SettingsProvider
-                settings={settings}
-                caches={CONFIG.isStaticExport ? 'localStorage' : 'cookie'}
-              >
-                <ThemeProvider>
-                  <MotionLazy>
-                    <Snackbar />
-                    <ProgressBar />
-                    <SettingsDrawer />
-                    {children}
-                  </MotionLazy>
-                </ThemeProvider>
-              </SettingsProvider>
+              <HardwareProbeProvider>
+                <SettingsProvider
+                  settings={settings}
+                  caches={CONFIG.isStaticExport ? 'localStorage' : 'cookie'}
+                >
+                  <ThemeProvider>
+                    <MotionLazy>
+                      <Snackbar />
+                      <ProgressBar />
+                      <SettingsDrawer />
+                      {children}
+                    </MotionLazy>
+                  </ThemeProvider>
+                </SettingsProvider>
+              </HardwareProbeProvider>
             </AuthProvider>
           </LocalizationProvider>
         </I18nProvider>

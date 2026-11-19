@@ -35,6 +35,8 @@ import { InteractiveCompatibilityCard } from './components/interactive-compatibi
 import { GameDiscussions } from './components/game-discussions';
 import { GameTrailersAndCast } from './components/game-trailers-cast';
 import { GameIntelHub } from 'src/components/games/game-intel-hub';
+import { OptimalSettingsBuilder } from 'src/components/games/optimal-settings-builder';
+import { PortHealthTimeline } from 'src/components/games/port-health-timeline';
 import { GameHeroImdbActions } from './components/game-hero-imdb-actions';
 import {
   GameWatchlistButton,
@@ -44,6 +46,20 @@ import {
   GameParentsGuide,
   GameTriviaDeck,
 } from 'src/components/imdb';
+
+function formatPlainDescription(raw?: string | null): string {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&rsquo;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function getCategoryLabel(site: { categoryName?: string; url: string }): string {
   if (site.categoryName && site.categoryName !== 'Store / Official' && site.categoryName !== 'Official Website') {
@@ -247,7 +263,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                 />
 
                 <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.85)', lineHeight: 1.6, maxWidth: 800 }}>
-                  {game.description}
+                  {formatPlainDescription(game.description)}
                 </Typography>
 
                 <Stack direction="row" spacing={3} sx={{ pt: 1 }} flexWrap="wrap" useFlexGap>
@@ -659,6 +675,12 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
 
         {/* Live Hardware Compatibility & Can I Run It Engine */}
         <InteractiveCompatibilityCard gameSlug={game.slug} gameTitle={game.title} />
+
+        {/* Interactive Optimal Graphics Settings & Upscaler Builder */}
+        <OptimalSettingsBuilder game={game} />
+
+        {/* PC Port Health & Patch Timeline + Watch Alerts */}
+        <PortHealthTimeline game={game} />
 
         <Divider sx={{ my: 4 }} />
 

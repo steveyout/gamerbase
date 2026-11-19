@@ -46,6 +46,7 @@ export type ScannedRoutes = {
     'hardware.search': { paramsTuple?: []; params?: {} }
     'hardware.probe_match': { paramsTuple?: []; params?: {} }
     'hardware.evaluate_compatibility': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'hardware.watchlist_advisor': { paramsTuple?: []; params?: {} }
     'benchmarks.index': { paramsTuple?: []; params?: {} }
     'benchmarks.game_aggregates': { paramsTuple: [ParamValue]; params: {'gameId': ParamValue} }
     'benchmarks.store': { paramsTuple?: []; params?: {} }
@@ -82,6 +83,8 @@ export type ScannedRoutes = {
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
     'user.watchlist': { paramsTuple?: []; params?: {} }
     'user_portal.update_settings': { paramsTuple?: []; params?: {} }
+    'user_portal.get_port_alerts': { paramsTuple?: []; params?: {} }
+    'user_portal.toggle_port_alert': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.store': { paramsTuple?: []; params?: {} }
@@ -225,6 +228,7 @@ export type ScannedRoutes = {
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
     'user.watchlist': { paramsTuple?: []; params?: {} }
+    'user_portal.get_port_alerts': { paramsTuple?: []; params?: {} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
     'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
@@ -300,6 +304,7 @@ export type ScannedRoutes = {
     'user_portal.get_notifications': { paramsTuple?: []; params?: {} }
     'user_portal.get_settings': { paramsTuple?: []; params?: {} }
     'user.watchlist': { paramsTuple?: []; params?: {} }
+    'user_portal.get_port_alerts': { paramsTuple?: []; params?: {} }
     'user_portal.get_subscribed_threads': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.index': { paramsTuple?: []; params?: {} }
     'public.crack_submissions.index': { paramsTuple?: []; params?: {} }
@@ -347,6 +352,7 @@ export type ScannedRoutes = {
     'games.sync_igdb': { paramsTuple: [ParamValue]; params: {'igdbId': ParamValue} }
     'hardware.probe_match': { paramsTuple?: []; params?: {} }
     'hardware.evaluate_compatibility': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'hardware.watchlist_advisor': { paramsTuple?: []; params?: {} }
     'benchmarks.store': { paramsTuple?: []; params?: {} }
     'community.check_and_polish_post': { paramsTuple?: []; params?: {} }
     'community.store_game_discussion': { paramsTuple: [ParamValue]; params: {'gameSlug': ParamValue} }
@@ -359,6 +365,7 @@ export type ScannedRoutes = {
     'calculators.psu': { paramsTuple?: []; params?: {} }
     'calculators.display_bandwidth': { paramsTuple?: []; params?: {} }
     'user_portal.change_password': { paramsTuple?: []; params?: {} }
+    'user_portal.toggle_port_alert': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'user.crack_submissions.store': { paramsTuple?: []; params?: {} }
     'user.crack_submissions.vote': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'squads.rooms.create': { paramsTuple?: []; params?: {} }

@@ -7,10 +7,19 @@ import { redisService } from '#services/redis_service'
 import { gameIntelService, CURATED_INTEL_SLUGS, type GameIntelProfile } from '#services/game_intel_service'
 import { getGamePlatformInfo } from '#utils/game_platform'
 
+const INTEL_STATUS_FILTERS = new Set([
+  'deck_verified',
+  'stutter_free',
+  'vram_safe',
+  'steamos_ready',
+  'anticheat_blocked',
+])
+
 export default class GamesController {
   private decorateGame(g: Game, customIntel?: GameIntelProfile) {
     const serialized = g.serialize()
     const platformInfo = getGamePlatformInfo(serialized)
+    const drmProtection = platformInfo.isPc ? serialized.crack?.drmProtection : null
     if (!platformInfo.isPc) {
       serialized.requirements = []
       serialized.crack = null
@@ -18,18 +27,50 @@ export default class GamesController {
     return {
       ...serialized,
       platformInfo,
-      intel: customIntel ?? gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc),
+      intel: customIntel ?? gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc, drmProtection),
     }
   }
+
+  private matchesIntelStatus(decorated: any, status: string): boolean {
+    if (!decorated?.platformInfo?.isPc) return false
+    const intel = decorated.intel || {}
+    switch (status) {
+      case 'deck_verified':
+        return intel.handheldIndex?.steamDeckStatus === 'Verified'
+      case 'stutter_free':
+        return (
+          intel.shaderRadar?.status === 'Pre-cached (Smooth)' ||
+          intel.shaderRadar?.status === 'Patch Fixed'
+        )
+      case 'vram_safe':
+        return intel.vramIndex?.safety8gb === 'Safe'
+      case 'steamos_ready':
+        return (
+          intel.antiCheat?.linuxVerdict === 'SteamOS Supported' ||
+          intel.antiCheat?.linuxVerdict === 'Single-Player Only' ||
+          intel.antiCheat?.linuxProtonStatus?.includes('Platinum') ||
+          intel.antiCheat?.linuxProtonStatus?.includes('Gold') ||
+          decorated.crack?.status === 'drm_free'
+        )
+      case 'anticheat_blocked':
+        return (
+          intel.antiCheat?.linuxVerdict === 'Blocked by Kernel Anti-Cheat' ||
+          intel.antiCheat?.linuxProtonStatus?.includes('Blocked')
+        )
+      default:
+        return true
+    }
+  }
+
   public async index({ request, response }: HttpContext) {
-    const page = request.input('page', 1)
-    const limit = request.input('limit', 24)
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+    const limit = Math.min(100, Math.max(1, Number(request.input('limit', 24)) || 24))
     const genre = request.input('genre')
     const query = request.input('q')
-    const status = request.input('status') // 'all', 'cracked', 'uncracked', 'drm_free'
+    const status = request.input('status') // 'all', 'cracked', 'uncracked', 'drm_free', or intel filters
     const sortBy = request.input('sortBy', 'rating') // 'rating', 'releaseDate', 'title'
 
-    const cacheKey = `games:list:v5:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
+    const cacheKey = `games:list:v6:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const gamesQuery = Game.query()
         .preload('requirements')
@@ -39,33 +80,37 @@ export default class GamesController {
         gamesQuery.whereILike('genre', `%${genre}%`)
       }
 
-      if (status && status !== 'all') {
+      const isIntelFilter = Boolean(status && INTEL_STATUS_FILTERS.has(status))
+      if (status && status !== 'all' && !isIntelFilter) {
         gamesQuery.whereHas('crack', (cq) => {
           cq.where('status', status)
         })
       }
 
       if (query) {
-        const hybrid = await igdbService.searchHybrid(query, limit)
-        if (hybrid.length > 0) {
-          return {
-            meta: {
-              total: hybrid.length,
-              perPage: limit,
-              currentPage: Number(page),
-              lastPage: 1,
-              firstPage: 1,
-            },
-            data: hybrid.map((g) => {
-              const platformInfo = g.platformInfo || getGamePlatformInfo(g)
-              return {
-                ...g,
-                crack: platformInfo.isPc ? g.crack : null,
-                requirements: platformInfo.isPc ? g.requirements : [],
-                platformInfo,
-                intel: gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc),
-              }
-            }),
+        if (!isIntelFilter && (!status || status === 'all')) {
+          const hybrid = await igdbService.searchHybrid(query, limit)
+          if (hybrid.length > 0) {
+            return {
+              meta: {
+                total: hybrid.length,
+                perPage: limit,
+                currentPage: page,
+                lastPage: 1,
+                firstPage: 1,
+              },
+              data: hybrid.map((g) => {
+                const platformInfo = g.platformInfo || getGamePlatformInfo(g)
+                const drmProtection = platformInfo.isPc ? g.crack?.drmProtection : null
+                return {
+                  ...g,
+                  crack: platformInfo.isPc ? g.crack : null,
+                  requirements: platformInfo.isPc ? g.requirements : [],
+                  platformInfo,
+                  intel: gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc, drmProtection),
+                }
+              }),
+            }
           }
         }
         gamesQuery.where((q) => {
@@ -80,7 +125,29 @@ export default class GamesController {
       } else if (sortBy === 'title') {
         gamesQuery.orderBy('title', 'asc')
       } else {
-        gamesQuery.orderBy('user_rating', 'desc').orderBy('metacritic_score', 'desc')
+        gamesQuery
+          .orderBy('user_rating', 'desc')
+          .orderByRaw('CASE WHEN COALESCE(metacritic_score, 0) > 10 THEN metacritic_score / 10.0 ELSE COALESCE(metacritic_score, 0) END DESC')
+      }
+
+      if (isIntelFilter && status) {
+        const allCandidates = await gamesQuery
+        const filtered = allCandidates
+          .map((g) => this.decorateGame(g))
+          .filter((d) => this.matchesIntelStatus(d, status))
+        const total = filtered.length
+        const lastPage = Math.max(1, Math.ceil(total / limit))
+        const start = (page - 1) * limit
+        return {
+          meta: {
+            total,
+            perPage: limit,
+            currentPage: page,
+            lastPage,
+            firstPage: 1,
+          },
+          data: filtered.slice(start, start + limit),
+        }
       }
 
       const paginated = await gamesQuery.paginate(page, limit)
@@ -99,7 +166,7 @@ export default class GamesController {
 
   public async show({ params, response }: HttpContext) {
     const rawSlug = (params.slug || '').trim().replace(/\/+$/, '')
-    const cacheKey = `games:slug:v5:${rawSlug}`
+    const cacheKey = `games:slug:v6:${rawSlug}`
 
     const cached = await redisService.get(cacheKey)
     if (cached) {
@@ -120,7 +187,8 @@ export default class GamesController {
     const customIntel = await gameIntelService.getIntelWithContributions(
       game.slug,
       game.genre,
-      platformInfo.isPc
+      platformInfo.isPc,
+      platformInfo.isPc ? game.crack?.drmProtection : null
     )
     const payload = this.decorateGame(game, customIntel)
 
@@ -129,7 +197,7 @@ export default class GamesController {
   }
 
   public async featured({ response }: HttpContext) {
-    const result = await redisService.remember('games:featured:v5', 300, async () => {
+    const result = await redisService.remember('games:featured:v6', 300, async () => {
       const curatedPool = await Game.query()
         .whereIn('slug', CURATED_INTEL_SLUGS)
         .preload('requirements')
@@ -401,8 +469,8 @@ export default class GamesController {
     })
 
     // Invalidate caches so the updated intel appears immediately
-    await redisService.del(`games:slug:v5:${slug}`)
-    await redisService.del(`games:slug:v5:${game.slug}`)
+    await redisService.del(`games:slug:v6:${slug}`)
+    await redisService.del(`games:slug:v6:${game.slug}`)
 
     return response.status(201).json({
       message: `Thank you! Your contribution has been verified and added to ${game.title}.`,

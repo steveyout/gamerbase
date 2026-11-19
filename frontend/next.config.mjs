@@ -11,6 +11,9 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   turbopack: {},
+  experimental: {
+    agentUpgrade: 'security',
+  },
   images: {
     remotePatterns: [
       {

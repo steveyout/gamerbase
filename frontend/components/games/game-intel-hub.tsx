@@ -261,13 +261,13 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
         </Box>
       )}
 
-      {/* Tab 2: Handheld PC (Steam Deck / ROG Ally) */}
+      {/* Tab 2: Handheld PC (Steam Deck / ROG Ally / Legion Go) */}
       {activeTab === 2 && handheldIndex && (
         <Box sx={{ p: 3 }}>
-          <Grid container spacing={3}>
+          <Grid container spacing={2.5}>
             {/* Steam Deck */}
-            <Grid item xs={12} sm={6}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral', height: '100%' }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>Steam Deck</Typography>
                   <Chip
@@ -296,18 +296,34 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
               </Paper>
             </Grid>
 
-            {/* ROG Ally / Legion Go */}
-            <Grid item xs={12} sm={6}>
-              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
+            {/* ROG Ally */}
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral', height: '100%' }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>ROG Ally / Legion Go</Typography>
-                  <Chip label="Z1 Extreme Tested" color="primary" size="small" sx={{ fontWeight: 900 }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>ASUS ROG Ally</Typography>
+                  <Chip label="Z1 Extreme" color="primary" size="small" sx={{ fontWeight: 900 }} />
                 </Stack>
                 <Typography variant="body2" sx={{ fontWeight: 800, color: 'secondary.main', mb: 1 }}>
                   {handheldIndex.rogAllyPreset}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
-                  Supports AFMF (AMD Fluid Motion Frames) & RSR 900p up-scaling.
+                  Supports AFMF (AMD Fluid Motion Frames) &amp; VRR smooth frame pacing at 900p/1080p.
+                </Typography>
+              </Paper>
+            </Grid>
+
+            {/* Lenovo Legion Go */}
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral', height: '100%' }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>Lenovo Legion Go</Typography>
+                  <Chip label="8.8&quot; QHD+ / 800p Int" color="info" size="small" sx={{ fontWeight: 900 }} />
+                </Stack>
+                <Typography variant="body2" sx={{ fontWeight: 800, color: 'info.main', mb: 1 }}>
+                  {handheldIndex.legionGoPreset || handheldIndex.rogAllyPreset}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
+                  {handheldIndex.handheldNotes || '800p Integer Scaling gives crisp sharpness across the 1600p panel.'}
                 </Typography>
               </Paper>
             </Grid>
@@ -322,7 +338,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, textTransform: 'uppercase' }}>
-                  Anti-Tamper & Security Engine
+                  Anti-Tamper &amp; Security Engine
                 </Typography>
                 <Typography variant="subtitle1" sx={{ fontWeight: 900, mb: 1 }}>
                   {antiCheat.type}
@@ -338,9 +354,25 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
 
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, textTransform: 'uppercase' }}>
-                  SteamOS / Linux Proton Compatibility
-                </Typography>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, textTransform: 'uppercase' }}>
+                    SteamOS / Linux Proton Verdict
+                  </Typography>
+                  {antiCheat.linuxVerdict && (
+                    <Chip
+                      label={antiCheat.linuxVerdict}
+                      size="small"
+                      color={
+                        antiCheat.linuxVerdict === 'Blocked by Kernel Anti-Cheat'
+                          ? 'error'
+                          : antiCheat.linuxVerdict === 'SteamOS Supported'
+                            ? 'success'
+                            : 'info'
+                      }
+                      sx={{ fontWeight: 800 }}
+                    />
+                  )}
+                </Stack>
                 <Typography variant="subtitle1" sx={{ fontWeight: 900, mb: 1 }}>
                   {antiCheat.linuxProtonStatus}
                 </Typography>

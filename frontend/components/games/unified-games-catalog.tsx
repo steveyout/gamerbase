@@ -53,6 +53,8 @@ import { api } from 'src/utils/api'
 import { getSafeGameCover } from 'src/utils/game-image'
 import { playNotificationSound } from 'src/utils/notification-sound'
 import { useAuthContext } from 'src/auth/hooks'
+import { useHardwareProbe } from 'src/hooks/use-hardware-probe'
+import { estimateGameForRig } from 'src/utils/rig-compatibility'
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete'
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar'
 
@@ -64,6 +66,8 @@ export type CatalogStatusFilter =
   | 'deck_verified'
   | 'stutter_free'
   | 'vram_safe'
+  | 'steamos_ready'
+  | 'anticheat_blocked'
 
 interface UnifiedGamesCatalogProps {
   initialGames?: any[]
@@ -104,7 +108,9 @@ export function UnifiedGamesCatalog({
   const initialGameParam = searchParams.get('game') || searchParams.get('q') || ''
   const [searchQuery, setSearchQuery] = useState<string>(initialGameParam.replace(/-/g, ' '))
   const [sortBy, setSortBy] = useState<string>('rating')
+  const [canRun60Only, setCanRun60Only] = useState<boolean>(false)
   const [liveNotice, setLiveNotice] = useState<string>('')
+  const { hardware, openRigModal } = useHardwareProbe()
 
   // Platform metrics counting (accurately reflects database totals: 154)
   const [queryTotal, setQueryTotal] = useState<number | null>(null)
@@ -225,7 +231,7 @@ export function UnifiedGamesCatalog({
       isFirstRender.current &&
       initialGames.length > 0 &&
       !searchQuery.trim() &&
-      statusFilter === 'all' &&
+      statusFilter === initialStatus &&
       genreFilter === 'All' &&
       sortBy === 'rating'
     ) {
@@ -311,6 +317,14 @@ export function UnifiedGamesCatalog({
     const vramSafe = games.filter((g) => g.intel?.vramIndex?.safety8gb === 'Safe').length
     return { total, cracked, uncracked, drmFree, deckVerified, stutterFree, vramSafe }
   }, [games, platformStats])
+
+  const displayedGames = useMemo(() => {
+    if (!canRun60Only) return games
+    return games.filter((g) => {
+      const est = estimateGameForRig(g, hardware)
+      return Boolean(est?.canRun60)
+    })
+  }, [games, canRun60Only, hardware])
 
   // Submit crack report handler
   const handleSubmitCrack = async () => {
@@ -535,8 +549,28 @@ export function UnifiedGamesCatalog({
             spacing={1.5}
             justifyContent="center"
             flexWrap="wrap"
+            useFlexGap
             sx={{ mt: 2.5 }}
           >
+            <Chip
+              icon={<SpeedIcon />}
+              label={
+                hardware.selectedGpuModel
+                  ? `Only Games My PC Can Run (60+ FPS • ${hardware.targetResolution.toUpperCase()})`
+                  : 'Only Games My PC Can Run (60+ FPS)'
+              }
+              variant={canRun60Only ? 'filled' : 'outlined'}
+              size="small"
+              onClick={() => {
+                if (!hardware.selectedGpuModel && !canRun60Only) {
+                  openRigModal()
+                  return
+                }
+                setCanRun60Only((prev) => !prev)
+              }}
+              color={canRun60Only ? 'success' : 'default'}
+              sx={{ fontWeight: 800, cursor: 'pointer' }}
+            />
             <Chip
               icon={<MemoryIcon />}
               label={`Steam Deck Verified: ${metrics.deckVerified}`}
@@ -544,6 +578,15 @@ export function UnifiedGamesCatalog({
               size="small"
               onClick={() => setStatusFilter(statusFilter === 'deck_verified' ? 'all' : 'deck_verified')}
               color={statusFilter === 'deck_verified' ? 'primary' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
+            />
+            <Chip
+              icon={<SecurityIcon />}
+              label="SteamOS / Linux Ready"
+              variant={statusFilter === 'steamos_ready' ? 'filled' : 'outlined'}
+              size="small"
+              onClick={() => setStatusFilter(statusFilter === 'steamos_ready' ? 'all' : 'steamos_ready')}
+              color={statusFilter === 'steamos_ready' ? 'info' : 'default'}
               sx={{ fontWeight: 700, cursor: 'pointer' }}
             />
             <Chip
@@ -606,6 +649,8 @@ export function UnifiedGamesCatalog({
                 <MenuItem value="uncracked">Anti-Tamper / Denuvo</MenuItem>
                 <MenuItem value="drm_free">DRM-Free</MenuItem>
                 <MenuItem value="deck_verified">Steam Deck Verified</MenuItem>
+                <MenuItem value="steamos_ready">SteamOS / Linux Ready</MenuItem>
+                <MenuItem value="anticheat_blocked">Blocked by Kernel Anti-Cheat</MenuItem>
                 <MenuItem value="stutter_free">Low Shader Stutter</MenuItem>
                 <MenuItem value="vram_safe">8GB VRAM Safe</MenuItem>
               </TextField>
@@ -667,7 +712,7 @@ export function UnifiedGamesCatalog({
 
         {/* Results Count */}
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
-          Loaded <strong>{games.length}</strong> items • Platform Total: <strong>{metrics.total}</strong>
+          Showing <strong>{displayedGames.length}</strong> of <strong>{games.length}</strong> loaded items • Platform Total: <strong>{queryTotal ?? metrics.total}</strong>
         </Typography>
 
         {/* 4. Games Display: Grid vs Table with Skeleton Loading States */}
@@ -701,6 +746,7 @@ export function UnifiedGamesCatalog({
                     <TableCell sx={{ fontWeight: 800 }}>DRM Tier</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Anti-Cheat</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Offline Mode</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>Shader Compilation</TableCell>
@@ -714,6 +760,7 @@ export function UnifiedGamesCatalog({
                       <TableCell><Skeleton variant="rounded" width={80} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={100} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={70} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="rounded" width={95} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={80} height={24} /></TableCell>
                       <TableCell><Skeleton variant="rounded" width={70} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={90} height={24} /></TableCell>
@@ -724,7 +771,7 @@ export function UnifiedGamesCatalog({
               </Table>
             </TableContainer>
           )
-        ) : games.length === 0 ? (
+        ) : displayedGames.length === 0 ? (
           <Paper
             variant="outlined"
             sx={{
@@ -738,30 +785,48 @@ export function UnifiedGamesCatalog({
               No games found matching your filters
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-              Try searching for a different game, clearing your DRM filter, or search via IGDB live sync.
+              {canRun60Only
+                ? 'None of the currently loaded titles meet 60+ FPS for your configured PC profile. Clear the 60+ FPS filter, adjust your My PC profile, or load more games.'
+                : 'Try searching for a different game, clearing your DRM filter, or search via IGDB live sync.'}
             </Typography>
-            <Button
-              variant="outlined"
-              onClick={() => {
-                setStatusFilter('all')
-                setGenreFilter('All')
-                setSearchQuery('')
-              }}
-            >
-              Reset All Filters
-            </Button>
+            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap" useFlexGap>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setStatusFilter('all')
+                  setGenreFilter('All')
+                  setSearchQuery('')
+                  setCanRun60Only(false)
+                }}
+              >
+                Reset All Filters
+              </Button>
+              {canRun60Only && hasMore && (
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    const nextPage = page + 1
+                    setPage(nextPage)
+                    fetchGamesPage(nextPage, true)
+                  }}
+                >
+                  Load More Games
+                </Button>
+              )}
+            </Stack>
           </Paper>
         ) : viewMode === 'grid' ? (
           /* Grid View */
           <>
             <Grid container spacing={3}>
-              {games.map((game) => {
+              {displayedGames.map((game) => {
                 const crack = game.crack
                 const intel = game.intel || {}
                 const platformInfo = getGamePlatformInfo(game)
                 const drmBadge = formatDrmBadge(crack)
                 const isStandard = drmBadge.status === 'standard'
                 const isProtected = drmBadge.status === 'denuvo' || drmBadge.status === 'restricted'
+                const rigEst = estimateGameForRig(game, hardware)
 
                 return (
                   <Grid item xs={12} sm={6} md={4} lg={3} key={game.slug}>
@@ -891,6 +956,15 @@ export function UnifiedGamesCatalog({
                         {/* Technical Intelligence Chips */}
                         {platformInfo.isPc ? (
                           <Stack spacing={0.75} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                            {rigEst && (
+                              <Chip
+                                size="small"
+                                color={rigEst.badgeColor}
+                                variant="outlined"
+                                label={`Your PC: ${rigEst.badgeLabel}`}
+                                sx={{ fontWeight: 800, fontSize: 11, alignSelf: 'flex-start', mb: 0.25 }}
+                              />
+                            )}
                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
                               <span>Protection:</span>
                               <strong style={{ color: isProtected ? '#F59E0B' : '#10B981' }}>
@@ -995,6 +1069,7 @@ export function UnifiedGamesCatalog({
                   <TableCell sx={{ fontWeight: 800 }}>DRM Tier</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Anti-Cheat</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Offline Mode</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Shader Radar</TableCell>
@@ -1002,13 +1077,15 @@ export function UnifiedGamesCatalog({
                 </TableRow>
               </TableHead>
               <TableBody>
-                {games.map((game) => {
+                {displayedGames.map((game) => {
                   const crack = game.crack
                   const intel = game.intel || {}
                   const platformInfo = getGamePlatformInfo(game)
                   const drmBadge = formatDrmBadge(crack)
                   const isProtected = drmBadge.status === 'denuvo' || drmBadge.status === 'restricted'
                   const isOfflineReady = drmBadge.status === 'drm_free' || drmBadge.status === 'standard'
+                  const rigEst = estimateGameForRig(game, hardware)
+                  const linuxVerdict = intel.antiCheat?.linuxVerdict || (drmBadge.status === 'drm_free' ? 'SteamOS Supported' : null)
 
                   return (
                     <TableRow key={game.slug} hover>
@@ -1028,9 +1105,20 @@ export function UnifiedGamesCatalog({
                                 {game.title}
                               </Typography>
                             </Link>
-                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                              {game.genre} • {platformInfo.primaryPlatform}
-                            </Typography>
+                            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                {game.genre} • {platformInfo.primaryPlatform}
+                              </Typography>
+                              {rigEst && (
+                                <Chip
+                                  size="small"
+                                  color={rigEst.badgeColor}
+                                  variant="outlined"
+                                  label={`~${rigEst.estimatedFps} FPS`}
+                                  sx={{ height: 18, fontSize: 10, fontWeight: 800 }}
+                                />
+                              )}
+                            </Stack>
                           </Box>
                         </Stack>
                       </TableCell>
@@ -1063,6 +1151,30 @@ export function UnifiedGamesCatalog({
                       </TableCell>
 
                       <TableCell>
+                        {platformInfo.isPc && linuxVerdict ? (
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            label={linuxVerdict}
+                            color={
+                              linuxVerdict === 'Blocked by Kernel Anti-Cheat'
+                                ? 'error'
+                                : linuxVerdict === 'SteamOS Supported'
+                                  ? 'success'
+                                  : linuxVerdict === 'Single-Player Only'
+                                    ? 'info'
+                                    : 'default'
+                            }
+                            sx={{ fontWeight: 700, fontSize: 11 }}
+                          />
+                        ) : (
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            {platformInfo.isPc ? 'Pending' : 'N/A'}
+                          </Typography>
+                        )}
+                      </TableCell>
+
+                      <TableCell>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           {platformInfo.isPc
                             ? drmBadge.status === 'drm_free'
@@ -1078,13 +1190,18 @@ export function UnifiedGamesCatalog({
 
                       <TableCell>
                         {platformInfo.isPc && intel.handheldIndex?.steamDeckStatus ? (
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            label={intel.handheldIndex.steamDeckStatus}
-                            color="primary"
-                            sx={{ fontWeight: 700 }}
-                          />
+                          <Tooltip
+                            title={`${intel.handheldIndex.deckPreset || ''} • ROG Ally: ${intel.handheldIndex.rogAllyPreset || 'N/A'}`}
+                            arrow
+                          >
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              label={`${intel.handheldIndex.steamDeckStatus}${intel.handheldIndex.deckTdpWatts ? ` (${intel.handheldIndex.deckTdpWatts}W)` : ''}`}
+                              color="primary"
+                              sx={{ fontWeight: 700 }}
+                            />
+                          </Tooltip>
                         ) : (
                           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                             —

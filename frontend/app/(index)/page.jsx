@@ -48,6 +48,8 @@ import {
   formatDrmBadge,
 } from 'src/utils/game-platform';
 import { useAuthContext } from 'src/auth/hooks';
+import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
+import { estimateGameForRig } from 'src/utils/rig-compatibility';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { api } from 'src/utils/api';
@@ -126,6 +128,10 @@ function mapGameToFeaturedCard(g) {
     crackBadgeColor: platformInfo.isPc ? drmBadge.color : 'default',
     crackRawStatus: drmBadge.status,
     isPc: platformInfo.isPc,
+    requirements: reqs,
+    igdbMeta: g.igdbMeta || null,
+    intel: g.intel || null,
+    platformInfo,
   };
 }
 
@@ -188,6 +194,7 @@ function mapCrackToTrackerRow(c) {
 
 export default function HomePage() {
   const { authenticated } = useAuthContext();
+  const { hardware } = useHardwareProbe();
   const [crackFilter, setCrackFilter] = useState('all');
   const [radarTab, setRadarTab] = useState('shader');
 
@@ -463,6 +470,7 @@ export default function HomePage() {
         <Grid container spacing={3}>
           {featuredGames.map((game) => {
             const tierStyle = getTierBadgeStyle(game.tier);
+            const rigEst = estimateGameForRig(game, hardware);
 
             return (
               <Grid item xs={12} sm={6} md={4} key={game.slug}>
@@ -655,11 +663,20 @@ export default function HomePage() {
                       {game.title}
                     </Typography>
 
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
                       <Rating value={game.ratingStars5} precision={0.1} size="small" readOnly sx={{ color: 'warning.main' }} />
                       <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                         {game.ratingLabel}
                       </Typography>
+                      {rigEst && (
+                        <Chip
+                          size="small"
+                          color={rigEst.badgeColor}
+                          variant="outlined"
+                          label={rigEst.badgeLabel}
+                          sx={{ ml: 'auto', fontWeight: 800, fontSize: 11, height: 22 }}
+                        />
+                      )}
                     </Stack>
 
                     {/* Recommended Hardware Spec Box */}

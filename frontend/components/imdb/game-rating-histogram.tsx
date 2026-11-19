@@ -12,6 +12,7 @@ import Divider from '@mui/material/Divider';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
+import { formatMetascore } from 'src/utils/game-platform';
 import { GameRatingDialog } from './game-rating-dialog';
 
 export interface StarDistributionItem {
@@ -73,6 +74,7 @@ export function GameRatingHistogram({
 
   const activeDistribution =
     Array.isArray(distribution) && distribution.length > 0 ? distribution : defaultDistribution;
+  const normalizedMetascore = formatMetascore(metacriticScore);
 
   return (
     <>
@@ -115,12 +117,12 @@ export function GameRatingHistogram({
           </Box>
 
           <Stack direction="row" spacing={1.5} alignItems="center">
-            {metacriticScore && (
+            {normalizedMetascore !== null && (
               <Chip
-                label={`Metascore: ${Math.round(Number(metacriticScore) * 10)}`}
+                label={`Metascore: ${normalizedMetascore}`}
                 sx={{
                   fontWeight: 900,
-                  bgcolor: Number(metacriticScore) >= 8 ? '#66CC33' : '#FFCC33',
+                  bgcolor: normalizedMetascore >= 80 ? '#66CC33' : '#FFCC33',
                   color: '#000000',
                   borderRadius: 1,
                   height: 28,

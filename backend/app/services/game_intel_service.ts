@@ -24,12 +24,15 @@ export interface HandheldIndex {
   deckTdpWatts: number
   deckBatteryHours: number
   rogAllyPreset: string
+  legionGoPreset?: string
+  handheldNotes?: string
 }
 
 export interface AntiCheatIntel {
   type: string
   ringLevel: 'Ring 0 (Kernel Driver)' | 'Ring 3 (User Space)' | 'None (Single Player)'
   linuxProtonStatus: 'Platinum Native' | 'Gold (Proton GE)' | 'Blocked (Kernel AC)'
+  linuxVerdict?: 'SteamOS Supported' | 'Single-Player Only' | 'Blocked by Kernel Anti-Cheat' | 'Pending Verification'
 }
 
 export interface PcFeatures {
@@ -38,6 +41,26 @@ export interface PcFeatures {
   frameGen: 'DLSS 3.7 + FSR 3.1' | 'FSR 3 Only' | 'DLSS 3 Only' | 'None'
   rayTracing: 'Full Path Tracing (RTXDI)' | 'Hardware RT' | 'Software Lumen' | 'None'
   hdrSupport: boolean
+}
+
+export interface PortPatchEvent {
+  version: string
+  date: string
+  headline: string
+  impact: 'launch' | 'improved' | 'mixed' | 'drm_update'
+  details: string
+}
+
+export interface PortHealthTimeline {
+  launchScore: number
+  currentScore: number
+  verdict:
+    | 'Buy Now (Well Optimized)'
+    | 'Patched & Ready'
+    | 'Mixed — Tweaks Recommended'
+    | 'Wait for Patches'
+  summary: string
+  patches: PortPatchEvent[]
 }
 
 export interface GameTrailer {
@@ -68,6 +91,7 @@ export interface GameIntelProfile {
   handheldIndex: HandheldIndex | null
   antiCheat: AntiCheatIntel | null
   pcFeatures: PcFeatures | null
+  portHealth: PortHealthTimeline | null
   trailers: GameTrailer[]
   voiceCast: VoiceCastMember[]
 }
@@ -1776,6 +1800,471 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
 
 export const CURATED_INTEL_SLUGS = Object.keys(CURATED_INTEL)
 
+const CURATED_PORT_HEALTH: Record<string, PortHealthTimeline> = {
+  'elden-ring': {
+    launchScore: 68,
+    currentScore: 86,
+    verdict: 'Patched & Ready',
+    summary:
+      'Early DX12 shader pipeline hitches from launch were substantially smoothed across post-release updates; Valve SteamOS Proton shader pre-caching also eliminates stutter.',
+    patches: [
+      {
+        version: 'Launch 1.02',
+        date: '2022-02',
+        headline: 'DX12 PSO Compilation Stutters',
+        impact: 'mixed',
+        details: 'Noticeable first-time traversal spikes entering Limgrave and boss arenas on Windows.',
+      },
+      {
+        version: 'Patch 1.08 - 1.10',
+        date: '2023-07',
+        headline: 'Ray Tracing & Frametime Pacing Updates',
+        impact: 'improved',
+        details: 'Improved CPU thread scheduling and reduced background asset streaming hitches.',
+      },
+      {
+        version: 'Shadow of the Erdtree 1.12',
+        date: '2024-06',
+        headline: 'EAC SteamOS Compatibility Maintained',
+        impact: 'improved',
+        details: 'Preserved native Steam Deck / Proton online co-op while updating Shadow Realm particle effects.',
+      },
+    ],
+  },
+  'cyberpunk-2077-phantom-liberty': {
+    launchScore: 52,
+    currentScore: 94,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Overhauled in Update 2.0+ into a benchmark PC port featuring startup PSO pre-caching, NVMe DirectStorage support, and native DLSS 3.7 / FSR 3.1 upscaling.',
+    patches: [
+      {
+        version: 'Launch 1.03',
+        date: '2020-12',
+        headline: 'Heavy Crowd CPU Load & Streaming Bugs',
+        impact: 'mixed',
+        details: 'Initial PC release required high VRAM headroom and struggled with SMT thread utilization on some CPUs.',
+      },
+      {
+        version: 'Update 2.0 / 2.1',
+        date: '2023-12',
+        headline: 'REDengine PC Overhaul & Ray Reconstruction',
+        impact: 'improved',
+        details: 'Rebuilt crowd/AI multithreading, fixed AMD SMT utilization, and added Path Tracing denoiser.',
+      },
+      {
+        version: 'Patch 2.13',
+        date: '2024-09',
+        headline: 'AMD FSR 3 Frame Generation & Intel XeSS 1.3',
+        impact: 'improved',
+        details: 'Expanded Frame Generation and sharper upscaling presets across non-RTX 40 GPUs.',
+      },
+    ],
+  },
+  'black-myth-wukong': {
+    launchScore: 84,
+    currentScore: 89,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Ships with full startup shader compilation and clean frame pacing; heavy UE5 Lumen & Volumetric Fog settings scale smoothly when tuned.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-08',
+        headline: 'Startup Shader Pre-Compile & Benchmark Tool',
+        impact: 'launch',
+        details: 'Avoided real-time PSO stutter via mandatory initial shader cache pass and standalone benchmark tool.',
+      },
+      {
+        version: 'Patch 1.0.9+',
+        date: '2024-09',
+        headline: 'FSR & Memory Allocation Refinements',
+        impact: 'improved',
+        details: 'Reduced rare VRAM allocation spikes in late-game chapters on 8GB graphics cards.',
+      },
+    ],
+  },
+  'baldurs-gate-3': {
+    launchScore: 80,
+    currentScore: 93,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Act 3 Lower City CPU bottlenecks and save-bloat hitches from launch have been heavily optimized across Patches 4–7.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2023-08',
+        headline: 'Act 3 High NPC Density CPU Load',
+        impact: 'mixed',
+        details: 'Acts 1–2 ran smoothly, while dense Baldur’s Gate crowds stressed single-thread CPU limits.',
+      },
+      {
+        version: 'Patch 5 – Patch 7',
+        date: '2024-09',
+        headline: 'Memory & Crowd Simulation Optimization',
+        impact: 'improved',
+        details: 'Significantly lowered Act 3 RAM footprint and improved Vulkan / DX11 frame stability.',
+      },
+    ],
+  },
+  'dragons-dogma-2': {
+    launchScore: 54,
+    currentScore: 76,
+    verdict: 'Mixed — Tweaks Recommended',
+    summary:
+      'Post-launch patches cut Vernworth town CPU bottlenecks notably, though dense city hubs remain CPU-bound and 1% lows benefit from Frame Generation.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-03',
+        headline: 'Severe City NPC CPU Bottlenecks',
+        impact: 'mixed',
+        details: 'High Vernworth NPC simulation cost dropped mid-range CPUs below 40 FPS regardless of GPU resolution.',
+      },
+      {
+        version: 'Title Update (Sept 2024)',
+        date: '2024-09',
+        headline: 'CPU Overhead Reduction in Towns',
+        impact: 'improved',
+        details: 'Streamlined NPC physics/AI updates in major settlements, raising town 1% lows by 25–40%.',
+      },
+    ],
+  },
+  'ghost-of-tsushima': {
+    launchScore: 92,
+    currentScore: 95,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Nixxes Software gold-standard PC port with rock-solid frametimes, full Ultrawide support, and simultaneous DLSS 3 / FSR 3.1 / XeSS support from day one.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-05',
+        headline: 'Nixxes PC Port Launch',
+        impact: 'launch',
+        details: 'Clean background shader compilation, zero traversal stutter, and native DualSense PC haptics.',
+      },
+      {
+        version: 'Patch 3 - Patch 6',
+        date: '2024-07',
+        headline: 'Legends Co-Op Stability & FSR 3.1',
+        impact: 'improved',
+        details: 'Decoupled FSR 3.1 Frame Generation and patched PlayStation PC overlay frame pacing.',
+      },
+    ],
+  },
+  'resident-evil-4-remake': {
+    launchScore: 89,
+    currentScore: 94,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Highly scalable RE Engine build delivering strong 1080p/1440p framerates across older GPUs when texture cache size matches card VRAM.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2023-03',
+        headline: 'High VRAM Texture Pool Defaults',
+        impact: 'launch',
+        details: '8GB GPUs required lowering Texture Quality to High (2GB-3GB) to prevent RT driver crashes.',
+      },
+      {
+        version: 'Separate Ways Update',
+        date: '2023-09',
+        headline: 'DLSS/FSR Refinements & Crash Fixes',
+        impact: 'improved',
+        details: 'Improved RT VRAM allocation stability and hair-strand GPU cost scaling.',
+      },
+    ],
+  },
+  'warhammer-40k-space-marine-2': {
+    launchScore: 82,
+    currentScore: 88,
+    verdict: 'Patched & Ready',
+    summary:
+      'Upfront Swarm Engine shader pre-compile prevents PSO stutter; ultrawide 21:9 support and private PvE lobbies arrived quickly post-launch.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-09',
+        headline: 'CPU-Heavy Tyranid Swarm Simulation',
+        impact: 'launch',
+        details: 'Horde waves heavily test 6-core CPUs while maintaining predictable frame pacing.',
+      },
+      {
+        version: 'Patch 3.0 & 4.0',
+        date: '2024-10',
+        headline: 'Native Ultrawide & Texture Streaming Fixes',
+        impact: 'improved',
+        details: 'Added true 21:9 Hor+ FOV scaling and reduced multiplayer shader hiccups.',
+      },
+    ],
+  },
+  'silent-hill-2-remake': {
+    launchScore: 70,
+    currentScore: 82,
+    verdict: 'Mixed — Tweaks Recommended',
+    summary:
+      'Fixes improved DLSS/FSR stability and reflection ghosting, though typical UE5 Nanite/Lumen traversal micro-stutters can still appear.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-10',
+        headline: 'UE5 Traversal Stutter & Fog Cost',
+        impact: 'mixed',
+        details: 'Hardware Lumen reflections and level streaming boundaries caused occasional frame-time spikes.',
+      },
+      {
+        version: 'Patch 1.04 - 1.06',
+        date: '2024-11',
+        headline: 'Animation Smoothing & Frametime Tweaks',
+        impact: 'improved',
+        details: 'Resolved several level-transition hitches and improved FSR 3.1 visual clarity in dense fog.',
+      },
+    ],
+  },
+  'alan-wake-2': {
+    launchScore: 86,
+    currentScore: 91,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Northlight Engine remains remarkably stutter-free on PC, later patched to relax strict Mesh Shader requirements on GTX 10/16 GPUs.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2023-10',
+        headline: 'Mesh Shader Baseline & Path Tracing Benchmark',
+        impact: 'launch',
+        details: 'Virtually zero shader stutter out of the box, though demanding on mid-range GPUs without upscaling.',
+      },
+      {
+        version: 'Update 1.0.16+',
+        date: '2024-03',
+        headline: 'Expanded Older GPU Compatibility',
+        impact: 'improved',
+        details: 'Significantly raised framerates on non-Mesh-Shader GTX architectures.',
+      },
+    ],
+  },
+  'god-of-war-ragnarok': {
+    launchScore: 86,
+    currentScore: 91,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Polished Jetpack Interactive PC conversion; post-launch updates lifted strict 6GB VRAM hard-locks and smoothed PSN overlay edge cases.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-09',
+        headline: 'Full Multi-Upscaler Launch + 6GB VRAM Lock',
+        impact: 'launch',
+        details: 'Shipped with DLSS 3.7, FSR 3.1, and XeSS, initially blocking 4GB GPUs at startup.',
+      },
+      {
+        version: 'Patch 2 - Patch 6',
+        date: '2024-10',
+        headline: 'VRAM Threshold Lifted & Frame Gen Fixes',
+        impact: 'improved',
+        details: 'Removed forced 6GB VRAM startup block and fixed mouse input sensitivity glitches.',
+      },
+    ],
+  },
+  'red-dead-redemption-2': {
+    launchScore: 58,
+    currentScore: 92,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Years of Rockstar updates transformed a rocky 2019 launch into a smooth Vulkan/DX12 classic supporting DLSS and high-refresh monitors.',
+    patches: [
+      {
+        version: 'Launch (Nov 2019)',
+        date: '2019-11',
+        headline: 'Launcher Crashes & CPU Freeze Stutters',
+        impact: 'mixed',
+        details: 'Early PC release had launcher startup crashes and frame stalls on 4-core/6-core CPUs.',
+      },
+      {
+        version: 'Blood Money / DLSS Update',
+        date: '2021-07',
+        headline: 'NVIDIA DLSS & Vulkan Stabilization',
+        impact: 'improved',
+        details: 'Added DLSS Super Resolution plus years of Vulkan pipeline optimizations.',
+      },
+    ],
+  },
+  'hogwarts-legacy': {
+    launchScore: 60,
+    currentScore: 84,
+    verdict: 'Patched & Ready',
+    summary:
+      'Severe 8GB VRAM spills and shader hitches inside Hogwarts Castle were substantially mitigated via streaming pool updates.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2023-02',
+        headline: '8GB VRAM Texture Thrashing & Door Stutters',
+        impact: 'mixed',
+        details: 'Hogsmeade and Castle door transitions spilled past 8GB VRAM and stuttered on 16GB RAM PCs.',
+      },
+      {
+        version: 'Summer 2024 Patch',
+        date: '2024-06',
+        headline: 'Texture Pool Tuning & Memory Reduction',
+        impact: 'improved',
+        details: 'Improved streaming budgets on 8GB cards and reduced Hogsmeade CPU/RAM hitching.',
+      },
+    ],
+  },
+  'batman-arkham-collection': {
+    launchScore: 45,
+    currentScore: 94,
+    verdict: 'Buy Now (Well Optimized)',
+    summary:
+      'Arkham Knight recovered completely from its infamous 2015 PC recall and now runs effortlessly at 120+ FPS on modern GPUs.',
+    patches: [
+      {
+        version: '2015 Launch & Re-Release',
+        date: '2015-10',
+        headline: 'VRAM Streaming Overhaul After Sales Suspension',
+        impact: 'mixed',
+        details: 'Rebuilt memory management, 30 FPS lock removal, and Windows 10 paging behavior.',
+      },
+      {
+        version: 'Modern Hardware Baseline',
+        date: '2024-01',
+        headline: 'High-FPS Ready (Disable Interactive Smoke)',
+        impact: 'improved',
+        details: 'Runs locked 120+ FPS cleanly; disable legacy NVIDIA GameWorks debris for max 1% lows.',
+      },
+    ],
+  },
+  'final-fantasy-xvi': {
+    launchScore: 76,
+    currentScore: 84,
+    verdict: 'Patched & Ready',
+    summary:
+      'Good visual scalability with DLSS 3/FSR 3 support; post-launch updates smoothed 30 FPS cutscene transitions and memory leaks.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-09',
+        headline: 'VRAM Memory Leak in Long Sessions',
+        impact: 'mixed',
+        details: 'Extended gameplay caused gradual VRAM creep across Rosaria open zones on 8GB cards.',
+      },
+      {
+        version: 'Patch 1.01 - 1.02',
+        date: '2024-10',
+        headline: 'Shader Pre-Compile & Frametime Stability',
+        impact: 'improved',
+        details: 'Addressed cut-scene hitching and stabilized upscaler frame pacing.',
+      },
+    ],
+  },
+  'star-wars-outlaws': {
+    launchScore: 74,
+    currentScore: 86,
+    verdict: 'Patched & Ready',
+    summary:
+      'Title Update 1.4 dramatically cleaned up VRAM streaming stalls and added smoother DLSS Frame Gen frame pacing on Snowdrop Engine.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-08',
+        headline: 'Heavy RTGI VRAM Demand',
+        impact: 'mixed',
+        details: 'Required careful RTXDI/VRAM tuning on 8GB GPUs to avoid texture pop-in.',
+      },
+      {
+        version: 'Title Update 1.4',
+        date: '2024-11',
+        headline: 'Major PC Performance & Frame Pacing Overhaul',
+        impact: 'improved',
+        details: 'Cut VRAM footprint and improved 1% low stability across dense Mirogana settlements.',
+      },
+    ],
+  },
+  'stalker-2-heart-of-chornobyl': {
+    launchScore: 62,
+    currentScore: 81,
+    verdict: 'Mixed — Tweaks Recommended',
+    summary:
+      'Rapid post-launch patches fixed Rostok memory leaks and A-Life CPU hitches; UE5 compilation still benefits from FSR/DLSS Frame Generation.',
+    patches: [
+      {
+        version: 'Launch 1.0',
+        date: '2024-11',
+        headline: 'Hub Town CPU Drops & Shader Stalls',
+        impact: 'mixed',
+        details: 'Zalissya and Rostok NPC hubs heavily taxed CPUs with occasional memory-leak freezes.',
+      },
+      {
+        version: 'Patches 1.0.1 – 1.1.3',
+        date: '2024-12',
+        headline: 'A-Life & Memory Leak Stabilization',
+        impact: 'improved',
+        details: 'Patched major Rostok memory leaks, improved controller deadzones, and smoothed hub CPU utilization.',
+      },
+    ],
+  },
+}
+
+function enrichHandheldIndex(handheld: HandheldIndex): HandheldIndex {
+  if (handheld.legionGoPreset) return handheld
+  const isTurnBased = /30|40/i.test(handheld.deckPreset) && !/60/i.test(handheld.rogAllyPreset)
+  const legionGoPreset = isTurnBased
+    ? '1200p Integer Scaled • 45–60 FPS • 20W Performance'
+    : '1200p FSR Balanced / 800p Integer • 55–60 FPS • 20W Performance'
+  return {
+    ...handheld,
+    legionGoPreset,
+    handheldNotes:
+      handheld.handheldNotes ||
+      'Use 800p Integer Scaling on Legion Go (1600p native panel) for sharp text and crisp pixel scaling.',
+  }
+}
+
+function enrichAntiCheat(antiCheat: AntiCheatIntel): AntiCheatIntel {
+  if (antiCheat.linuxVerdict) return antiCheat
+  let linuxVerdict: AntiCheatIntel['linuxVerdict'] = 'Pending Verification'
+  if (antiCheat.linuxProtonStatus?.toLowerCase().includes('blocked')) {
+    linuxVerdict = 'Blocked by Kernel Anti-Cheat'
+  } else if (antiCheat.ringLevel === 'None (Single Player)') {
+    linuxVerdict = 'Single-Player Only'
+  } else if (
+    antiCheat.linuxProtonStatus?.includes('Platinum') ||
+    antiCheat.linuxProtonStatus?.includes('Gold')
+  ) {
+    linuxVerdict = 'SteamOS Supported'
+  }
+  return {
+    ...antiCheat,
+    linuxVerdict,
+  }
+}
+
+function deriveAntiCheatFromDrm(drmProtection?: string | null): AntiCheatIntel | null {
+  if (!drmProtection || !drmProtection.trim()) return null
+  const text = drmProtection.toLowerCase()
+  if (/vanguard|ricochet|javelin|ea anti-cheat|easy anti-cheat|eac|battleye/i.test(text)) {
+    const hardBlocked = /vanguard|ricochet|javelin|ea anti-cheat/i.test(text)
+    return {
+      type: drmProtection.trim(),
+      ringLevel: 'Ring 0 (Kernel Driver)',
+      linuxProtonStatus: hardBlocked ? 'Blocked (Kernel AC)' : 'Gold (Proton GE)',
+      linuxVerdict: hardBlocked ? 'Blocked by Kernel Anti-Cheat' : 'Pending Verification',
+    }
+  }
+  if (/drm[- ]?free|gog|none/i.test(text)) {
+    return {
+      type: 'None (DRM-Free)',
+      ringLevel: 'None (Single Player)',
+      linuxProtonStatus: 'Platinum Native',
+      linuxVerdict: 'SteamOS Supported',
+    }
+  }
+  return null
+}
+
 export class GameIntelService {
   private buildFallbackTrailers(_slug: string): GameTrailer[] {
     return []
@@ -1785,7 +2274,12 @@ export class GameIntelService {
     return []
   }
 
-  public getIntel(slug: string, _genre?: string | null, isPc = true): GameIntelProfile {
+  public getIntel(
+    slug: string,
+    _genre?: string | null,
+    isPc = true,
+    drmProtection?: string | null
+  ): GameIntelProfile {
     const normalizedSlug = slug === 'cyberpunk-2077' ? 'cyberpunk-2077-phantom-liberty' : slug
     const curated = CURATED_INTEL[normalizedSlug] || CURATED_INTEL[slug]
 
@@ -1798,6 +2292,7 @@ export class GameIntelService {
         handheldIndex: null,
         antiCheat: null,
         pcFeatures: null,
+        portHealth: null,
         trailers: curated?.trailers || [],
         voiceCast: curated?.voiceCast || [],
       }
@@ -1809,9 +2304,11 @@ export class GameIntelService {
         isCurated: true,
         shaderRadar: curated.shaderRadar || null,
         vramIndex: curated.vramIndex || null,
-        handheldIndex: curated.handheldIndex || null,
-        antiCheat: curated.antiCheat || null,
+        handheldIndex: curated.handheldIndex ? enrichHandheldIndex(curated.handheldIndex) : null,
+        antiCheat: curated.antiCheat ? enrichAntiCheat(curated.antiCheat) : deriveAntiCheatFromDrm(drmProtection),
         pcFeatures: curated.pcFeatures || null,
+        portHealth:
+          curated.portHealth || CURATED_PORT_HEALTH[normalizedSlug] || CURATED_PORT_HEALTH[slug] || null,
         trailers: curated.trailers || this.buildFallbackTrailers(slug),
         voiceCast: curated.voiceCast || this.buildFallbackVoiceCast(slug),
       }
@@ -1823,8 +2320,9 @@ export class GameIntelService {
       shaderRadar: null,
       vramIndex: null,
       handheldIndex: null,
-      antiCheat: null,
+      antiCheat: deriveAntiCheatFromDrm(drmProtection),
       pcFeatures: null,
+      portHealth: null,
       trailers: [],
       voiceCast: [],
     }
@@ -1833,10 +2331,11 @@ export class GameIntelService {
   public async getIntelWithContributions(
     slug: string,
     genre?: string | null,
-    isPc = true
+    isPc = true,
+    drmProtection?: string | null
   ): Promise<GameIntelProfile> {
     const normalizedSlug = slug === 'cyberpunk-2077' ? 'cyberpunk-2077-phantom-liberty' : slug
-    const baseIntel = this.getIntel(slug, genre, isPc)
+    const baseIntel = this.getIntel(slug, genre, isPc, drmProtection)
 
     try {
       const contributions = await IntelContribution.query()

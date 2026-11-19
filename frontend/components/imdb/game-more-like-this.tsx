@@ -16,6 +16,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { Iconify } from 'src/components/iconify';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
+import { formatMetascore } from 'src/utils/game-platform';
 import { GameWatchlistButton } from './game-watchlist-button';
 
 export interface SimilarGameItem {
@@ -126,6 +127,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
             ))
           : games.map((item) => {
               const rating = Number(item.userRating || 0);
+              const metascore = formatMetascore(item.metacriticScore);
               const releaseYear = item.releaseDate ? new Date(item.releaseDate).getFullYear() : null;
 
               return (
@@ -169,9 +171,9 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                     <GameWatchlistButton gameSlug={item.slug} gameTitle={item.title} variant="ribbon" />
 
                     {/* Metascore Chip on Top Right if available */}
-                    {item.metacriticScore && (
+                    {metascore !== null && (
                       <Chip
-                        label={Math.round(Number(item.metacriticScore) * 10)}
+                        label={metascore}
                         size="small"
                         sx={{
                           position: 'absolute',
@@ -180,7 +182,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                           height: 22,
                           fontSize: 11,
                           fontWeight: 900,
-                          bgcolor: Number(item.metacriticScore) >= 8 ? '#66CC33' : '#FFCC33',
+                          bgcolor: metascore >= 80 ? '#66CC33' : '#FFCC33',
                           color: '#000',
                           borderRadius: 0.75,
                           zIndex: 2,

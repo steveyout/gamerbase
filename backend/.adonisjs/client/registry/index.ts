@@ -258,6 +258,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"hardware"],[0,"compatibility"],[1,"slug"]],
     types: placeholder as Registry['hardware.evaluate_compatibility']['types'],
   },
+  'hardware.watchlist_advisor': {
+    methods: ["POST"],
+    pattern: '/api/v1/hardware/watchlist-advisor',
+    tokens: [[0,"api"],[0,"v1"],[0,"hardware"],[0,"watchlist-advisor"]],
+    types: placeholder as Registry['hardware.watchlist_advisor']['types'],
+  },
   'benchmarks.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/benchmarks',
@@ -473,6 +479,18 @@ const routes = {
     pattern: '/api/v1/user/settings',
     tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"settings"]],
     types: placeholder as Registry['user_portal.update_settings']['types'],
+  },
+  'user_portal.get_port_alerts': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/user/port-alerts',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"port-alerts"]],
+    types: placeholder as Registry['user_portal.get_port_alerts']['types'],
+  },
+  'user_portal.toggle_port_alert': {
+    methods: ["POST"],
+    pattern: '/api/v1/user/port-alerts/:slug',
+    tokens: [[0,"api"],[0,"v1"],[0,"user"],[0,"port-alerts"],[1,"slug"]],
+    types: placeholder as Registry['user_portal.toggle_port_alert']['types'],
   },
   'user_portal.get_subscribed_threads': {
     methods: ["GET","HEAD"],

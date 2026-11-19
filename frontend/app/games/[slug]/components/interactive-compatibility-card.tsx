@@ -47,6 +47,22 @@ interface CompatibilityVerdict {
     priceTier: string
     affiliateUrl: string
   }[]
+  upgradePaths?: {
+    limitingFactor: 'GPU' | 'CPU' | 'RAM' | 'VRAM' | 'BALANCED'
+    summary: string
+    tiers: {
+      tier: 'Budget' | 'Sweet Spot' | 'Enthusiast'
+      component: 'GPU' | 'CPU' | 'RAM'
+      currentModel: string
+      suggestedModel: string
+      vramGb?: number
+      projectedFps: number
+      estimatedFpsGain: number
+      priceTier: string
+      reason: string
+      affiliateUrl: string
+    }[]
+  }
 }
 
 export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug: string; gameTitle: string }) {
@@ -246,8 +262,114 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
         ))}
       </Grid>
 
-      {/* Contextual Affiliate Upgrade Recommendations */}
-      {verdict.upgradeRecommendations.length > 0 && (
+      {/* Cheapest Upgrade Path Advisor (Budget / Sweet Spot / Enthusiast) */}
+      {verdict.upgradePaths && verdict.upgradePaths.tiers?.length > 0 ? (
+        <Box sx={{ mt: 3.5 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ sm: 'center' }}
+            spacing={1}
+            sx={{ mb: 1.5 }}
+          >
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                Upgrade Path Advisor
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {verdict.upgradePaths.summary}
+              </Typography>
+            </Box>
+            <Chip
+              label={`Bottleneck: ${verdict.upgradePaths.limitingFactor}`}
+              size="small"
+              color={verdict.upgradePaths.limitingFactor === 'BALANCED' ? 'success' : 'warning'}
+              sx={{ fontWeight: 800, alignSelf: 'flex-start' }}
+            />
+          </Stack>
+
+          <Grid container spacing={2}>
+            {verdict.upgradePaths.tiers.map((tierItem, idx) => (
+              <Grid item xs={12} md={4} key={`${tierItem.tier}-${idx}`}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2.25,
+                    borderRadius: 2.5,
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderColor: tierItem.tier === 'Sweet Spot' ? 'primary.main' : 'divider',
+                    bgcolor: tierItem.tier === 'Sweet Spot' ? 'rgba(0, 167, 111, 0.05)' : 'background.paper',
+                  }}
+                >
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                    <Chip
+                      label={tierItem.tier}
+                      size="small"
+                      color={
+                        tierItem.tier === 'Sweet Spot'
+                          ? 'primary'
+                          : tierItem.tier === 'Budget'
+                            ? 'info'
+                            : 'secondary'
+                      }
+                      sx={{ fontWeight: 800, fontSize: 11 }}
+                    />
+                    <Chip
+                      label={`+${tierItem.estimatedFpsGain} FPS`}
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      sx={{ fontWeight: 800, fontSize: 11 }}
+                    />
+                  </Stack>
+
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                    Upgrade {tierItem.component} from {tierItem.currentModel}
+                  </Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 900, my: 0.5 }}>
+                    {tierItem.suggestedModel}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5, mb: 1.5 }}>
+                    {tierItem.reason}
+                  </Typography>
+
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mt: 'auto', mb: 1.5 }}>
+                    <Chip
+                      label={`Est. ${tierItem.projectedFps} FPS`}
+                      size="small"
+                      sx={{ fontWeight: 800, bgcolor: 'background.neutral' }}
+                    />
+                    {tierItem.vramGb ? (
+                      <Chip label={`${tierItem.vramGb}GB VRAM`} size="small" variant="outlined" sx={{ fontWeight: 700 }} />
+                    ) : null}
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, ml: 'auto' }}>
+                      {tierItem.priceTier}
+                    </Typography>
+                  </Stack>
+
+                  <Button
+                    fullWidth
+                    size="small"
+                    variant={tierItem.tier === 'Sweet Spot' ? 'contained' : 'outlined'}
+                    color="warning"
+                    href={tierItem.affiliateUrl}
+                    target="_blank"
+                    rel="noopener sponsored"
+                    sx={{ fontWeight: 800, textTransform: 'none', minHeight: 36 }}
+                  >
+                    Check {tierItem.component} Deals
+                  </Button>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 1 }}>
+            Affiliate links • Supports GamerBase at zero extra cost
+          </Typography>
+        </Box>
+      ) : verdict.upgradeRecommendations.length > 0 ? (
         <Box sx={{ mt: 3 }}>
           {verdict.upgradeRecommendations.map((rec, index) => (
             <AffiliateUpgradeCard
@@ -257,7 +379,7 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
             />
           ))}
         </Box>
-      )}
+      ) : null}
     </Box>
   )
 }

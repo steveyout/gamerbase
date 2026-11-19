@@ -133,6 +133,7 @@ export default class User extends compose(BaseModel, withAuthFinder(hash)) {
     threadReplyAlerts?: boolean
     crackAlerts?: boolean
     benchmarkVerificationAlerts?: boolean
+    portHealthAlertSlugs?: string[]
   } | null
 
   @column()

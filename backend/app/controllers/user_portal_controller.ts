@@ -415,6 +415,7 @@ export default class UserPortalController {
     const { emailNotifications, threadReplyAlerts, crackAlerts, benchmarkVerificationAlerts } = request.all()
 
     user.notificationSettings = {
+      ...(user.notificationSettings || {}),
       emailNotifications: Boolean(emailNotifications),
       threadReplyAlerts: Boolean(threadReplyAlerts),
       crackAlerts: Boolean(crackAlerts),
@@ -426,6 +427,52 @@ export default class UserPortalController {
     return response.ok({
       message: 'Notification preferences saved successfully!',
       settings: user.notificationSettings,
+    })
+  }
+
+  /**
+   * List Game Slugs Subscribed for PC Port Health / Performance Improvement Alerts
+   * GET /api/v1/user/port-alerts
+   */
+  async getPortAlerts({ auth, response }: HttpContext) {
+    const user = auth.user!
+    const slugs = Array.isArray(user.notificationSettings?.portHealthAlertSlugs)
+      ? user.notificationSettings!.portHealthAlertSlugs!
+      : []
+    return response.ok({ slugs })
+  }
+
+  /**
+   * Toggle Subscription for PC Port Health / Performance Improvement Alerts
+   * POST /api/v1/user/port-alerts/:slug
+   */
+  async togglePortAlert({ auth, params, response }: HttpContext) {
+    const user = auth.user!
+    const slug = String(params.slug || '').trim().toLowerCase()
+    if (!slug) {
+      return response.badRequest({ error: 'Game slug is required' })
+    }
+
+    const currentSettings = user.notificationSettings || {}
+    const existing = Array.isArray(currentSettings.portHealthAlertSlugs)
+      ? currentSettings.portHealthAlertSlugs.map((s) => String(s).toLowerCase())
+      : []
+
+    const hasSlug = existing.includes(slug)
+    const nextSlugs = hasSlug ? existing.filter((s) => s !== slug) : [...existing, slug]
+
+    user.notificationSettings = {
+      ...currentSettings,
+      portHealthAlertSlugs: nextSlugs,
+    }
+    await user.save()
+
+    return response.ok({
+      subscribed: !hasSlug,
+      slugs: nextSlugs,
+      message: !hasSlug
+        ? 'Port health & patch improvement alerts enabled.'
+        : 'Port health alerts disabled for this title.',
     })
   }
 

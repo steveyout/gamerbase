@@ -74,7 +74,7 @@ export interface AiScrapeRewriteResult {
       releaseDate: string
       genres: string[]
       platforms: string[]
-      coverImageUrl: string
+      coverImageUrl: string | null
       minimumRequirements: {
         cpu: string
         gpu: string
@@ -1099,9 +1099,7 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
         releaseDate: new Date().toISOString().slice(0, 10),
         genres: ['Action', 'RPG', 'PC'],
         platforms: ['PC (Steam)', 'PlayStation 5', 'Xbox Series X|S'],
-        coverImageUrl:
-          extracted.ogImage ||
-          'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1000&q=80',
+        coverImageUrl: extracted.ogImage || null,
         minimumRequirements: {
           cpu: extracted.detectedHardwareMentions.find((h) => /ryzen|core/i.test(h)) || 'AMD Ryzen 5 5600X / Intel Core i5-12400F',
           gpu: extracted.detectedHardwareMentions.find((h) => /rtx|gtx|rx/i.test(h)) || 'NVIDIA GeForce RTX 3060 12GB / AMD Radeon RX 6700 XT',

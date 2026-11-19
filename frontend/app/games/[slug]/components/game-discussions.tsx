@@ -854,11 +854,11 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                   </MenuItem>
                 ))
               ) : (
-                <>
-                  <MenuItem value="pc-gaming">PC Gaming & Hardware</MenuItem>
-                  <MenuItem value="stutter-fixes">Shader Stutter & Crash Fixes</MenuItem>
-                  <MenuItem value="game-optimizations">Game Optimization Deck</MenuItem>
-                </>
+                [
+                  <MenuItem key="pc-gaming" value="pc-gaming">PC Gaming &amp; Hardware</MenuItem>,
+                  <MenuItem key="stutter-fixes" value="stutter-fixes">Shader Stutter &amp; Crash Fixes</MenuItem>,
+                  <MenuItem key="game-optimizations" value="game-optimizations">Game Optimization Deck</MenuItem>,
+                ]
               )}
             </TextField>
 

@@ -197,24 +197,34 @@ class IgdbService {
       return this.getMockResults<T>(endpoint, query)
     }
 
-    try {
-      const response = await axios.post<T[]>(
-        `${this.IGDB_API_URL}/${endpoint}`,
-        query,
-        {
-          headers: {
-            'Client-ID': this.clientId,
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-            'Content-Type': 'text/plain',
-          },
+    const backoffDelays = [500, 1200]
+    for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+      try {
+        const response = await axios.post<T[]>(
+          `${this.IGDB_API_URL}/${endpoint}`,
+          query,
+          {
+            headers: {
+              'Client-ID': this.clientId,
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json',
+              'Content-Type': 'text/plain',
+            },
+          }
+        )
+        return response.data
+      } catch (err: any) {
+        const status = err?.response?.status
+        if (status === 429 && attempt < backoffDelays.length) {
+          await new Promise((resolve) => setTimeout(resolve, backoffDelays[attempt]))
+          continue
         }
-      )
-      return response.data
-    } catch (err: any) {
-      console.warn(`[IGDB] API call to /${endpoint} failed: ${err.message}`)
-      return this.getMockResults<T>(endpoint, query)
+        console.warn(`[IGDB] API call to /${endpoint} failed (${status || err.message})`)
+        return []
+      }
     }
+
+    return []
   }
 
   /**
@@ -828,6 +838,41 @@ class IgdbService {
     return catalog as unknown as T[]
   }
 
+  public isPlaceholderArtwork(url?: string | null): boolean {
+    if (!url || typeof url !== 'string') return true
+    const trimmed = url.trim()
+    if (trimmed.length < 8) return true
+    return /unsplash|placeholder|placehold\.co|via\.placeholder|ar5w9\.jpg/i.test(trimmed)
+  }
+
+  private expandFranchiseAliases(title: string, slug?: string): string {
+    const combined = `${title || ''} ${slug || ''}`.toLowerCase()
+    if (/\bgta[\s-]*(?:6|vi)\b|grand-theft-auto-6\b/.test(combined)) return 'Grand Theft Auto VI'
+    if (/\bgta[\s-]*(?:5|v)\b|grand-theft-auto-5\b/.test(combined)) return 'Grand Theft Auto V'
+    if (/\bgta[\s-]*(?:4|iv)\b|grand-theft-auto-4\b/.test(combined)) return 'Grand Theft Auto IV'
+    if (/\brdr[\s-]*2\b/.test(combined)) return 'Red Dead Redemption 2'
+    if (/\bbg[\s-]*3\b/.test(combined)) return "Baldur's Gate 3"
+    if (/\bre[\s-]*4\b/.test(combined)) return 'Resident Evil 4'
+    if (/\bff[\s-]*(?:16|xvi)\b/.test(combined)) return 'Final Fantasy XVI'
+    if (/\btlou\b/.test(combined)) return 'The Last of Us'
+    return (title || '').replace(/[:'-]/g, ' ').replace(/"/g, '').trim()
+  }
+
+  private extractIgdbMeta(igdbGame: IgdbGameResult) {
+    return {
+      gameModes: (igdbGame.game_modes || []).map((m) => m.name).filter(Boolean),
+      playerPerspectives: (igdbGame.player_perspectives || []).map((p) => p.name).filter(Boolean),
+      platforms: (igdbGame.platforms || []).map((p) => p.name).filter(Boolean),
+      themes: (igdbGame.themes || []).map((t) => t.name).filter(Boolean),
+      websites: (igdbGame.websites || []).map((w) => ({
+        category: w.category,
+        categoryName: this.getWebsiteCategoryName(w.category, w.url),
+        url: w.url,
+      })),
+      franchise: igdbGame.collection?.name || null,
+    }
+  }
+
   /**
    * Fetch matching artwork, banner, and metadata from IGDB for a given game title
    */
@@ -840,41 +885,134 @@ class IgdbService {
     publisher?: string
     genres?: string[]
     releaseDate?: DateTime
+    igdbMeta?: Record<string, any>
   } | null> {
     const cleanTitle = (title || '').replace(/[:'-]/g, ' ').replace(/"/g, '').trim()
-    if (!cleanTitle) return null
+    const expandedTitle = this.expandFranchiseAliases(title, slug)
+    if (!expandedTitle && !cleanTitle) return null
 
     try {
-      let searchResults = await this.searchGames(cleanTitle, 10)
+      const cosmeticDlcRe = /\b(costume|skin|outfit|cosmetic|soundtrack|artbook|season\s*pass|bundle)\b/i
+      const requesterWantsCosmetic = cosmeticDlcRe.test(title || '')
+      const hasRemakeKeyword = /\bremake\b/i.test(title || '')
+      const remakeStripped = hasRemakeKeyword
+        ? (title || '').replace(/\bremake\b/gi, '').replace(/[:'-]/g, ' ').replace(/\s+/g, ' ').trim()
+        : ''
 
-      if ((!searchResults || !searchResults.some((g) => g.cover?.image_id)) && (title.includes(':') || title.includes('-') || title.toLowerCase().includes('edition') || title.toLowerCase().includes('expansion'))) {
-        const baseTitle = title.split(/[:\-|–]/)[0].replace(/\b(deluxe|standard|gold|ultimate|definitive|collectors?|expansion|edition)\b/gi, '').trim()
+      const stopwords = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'to', 'for', 'on', 'at', 'by', 'with'])
+      const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const tokenize = (s: string) =>
+        (s || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter((t) => t && !stopwords.has(t))
+      const isBaseEdition = (name: string) =>
+        !/\b(ultimate|deluxe|gold|collector|vintage|pack|bundle|soundtrack|artbook|dlc|demo|season\s*pass|upgrade|costume|skin|outfit|cosmetic)\b/i.test(
+          name || ''
+        )
+
+      const compareLabels = [expandedTitle || title, remakeStripped].filter((v) => v && v.length >= 2)
+      const isTitleMatch = (candidateName: string) => {
+        const candNorm = norm(candidateName)
+        if (!candNorm) return false
+        const candTokens = new Set(tokenize(candidateName))
+        return compareLabels.some((label) => {
+          const targetNorm = norm(label)
+          const targetTokens = tokenize(label)
+          if (!targetNorm) return false
+          if (candNorm === targetNorm) return true
+          if (
+            Math.min(candNorm.length, targetNorm.length) >= 4 &&
+            (candNorm.includes(targetNorm) || targetNorm.includes(candNorm))
+          ) {
+            return true
+          }
+          if (targetTokens.length === 0) return false
+          const matchedCount = targetTokens.filter((t) => candTokens.has(t)).length
+          if (targetTokens.length === 1) return matchedCount === 1
+          return matchedCount >= 1 && matchedCount / targetTokens.length >= 0.5
+        })
+      }
+
+      const filterMatches = (results: IgdbGameResult[]) =>
+        (results || []).filter(
+          (g) => g.cover?.image_id && (requesterWantsCosmetic || !cosmeticDlcRe.test(g.name || '')) && isTitleMatch(g.name)
+        )
+
+      let searchResults = await this.searchGames(expandedTitle || cleanTitle, 10)
+      let matchedCandidates = filterMatches(searchResults)
+
+      if (matchedCandidates.length === 0 && expandedTitle !== cleanTitle && cleanTitle) {
+        const directResults = await this.searchGames(cleanTitle, 10)
+        if (directResults && directResults.length > 0) {
+          searchResults = directResults
+          matchedCandidates = filterMatches(searchResults)
+        }
+      }
+
+      if (matchedCandidates.length === 0 && remakeStripped) {
+        const remakeResults = await this.searchGames(remakeStripped, 10)
+        if (remakeResults && remakeResults.length > 0) {
+          searchResults = remakeResults
+          matchedCandidates = filterMatches(searchResults)
+        }
+      }
+
+      if (
+        matchedCandidates.length === 0 &&
+        (title.includes(':') ||
+          title.includes('-') ||
+          title.toLowerCase().includes('edition') ||
+          title.toLowerCase().includes('expansion'))
+      ) {
+        const baseTitle = title
+          .split(/[:\-|–]/)[0]
+          .replace(/\b(deluxe|standard|gold|ultimate|definitive|collectors?|expansion|edition)\b/gi, '')
+          .trim()
         if (baseTitle && baseTitle.length >= 2) {
           const baseResults = await this.searchGames(baseTitle, 10)
           if (baseResults && baseResults.length > 0) {
             searchResults = baseResults
+            matchedCandidates = filterMatches(searchResults)
           }
         }
       }
 
-      if ((!searchResults || !searchResults.some((g) => g.cover?.image_id)) && slug) {
+      if (matchedCandidates.length === 0 && slug) {
         const slugQuery = slug.replace(/-/g, ' ')
         const slugResults = await this.searchGames(slugQuery, 10)
         if (slugResults && slugResults.length > 0) {
           searchResults = slugResults
+          matchedCandidates = filterMatches(searchResults)
         }
       }
 
-      if (searchResults && searchResults.length > 0) {
-        const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-        const targetNorm = norm(title)
+      if (matchedCandidates.length > 0) {
+        const targetNorm = norm(expandedTitle || title)
+        const remakeNorm = remakeStripped ? norm(remakeStripped) : ''
 
-        let best = searchResults.find((g) => g.cover?.image_id && norm(g.name) === targetNorm)
-        if (!best) {
-          best = searchResults.find((g) => g.cover?.image_id && (norm(g.name).includes(targetNorm) || targetNorm.includes(norm(g.name))))
+        if (hasRemakeKeyword) {
+          matchedCandidates = [...matchedCandidates].sort(
+            (a, b) => (b.first_release_date || 0) - (a.first_release_date || 0)
+          )
+        }
+
+        let best = matchedCandidates.find((g) => norm(g.name) === targetNorm)
+        if (!best && remakeNorm) {
+          best = matchedCandidates.find((g) => norm(g.name) === remakeNorm)
         }
         if (!best) {
-          best = searchResults.find((g) => g.cover?.image_id) || searchResults[0]
+          best = matchedCandidates.find(
+            (g) => isBaseEdition(g.name) && (norm(g.name).includes(targetNorm) || targetNorm.includes(norm(g.name)))
+          )
+        }
+        if (!best) {
+          best = matchedCandidates.find((g) => isBaseEdition(g.name))
+        }
+        if (!best) {
+          best = matchedCandidates[0]
         }
 
         const coverUrl = this.formatImageUrl(best.cover?.image_id, 'cover_big')
@@ -892,6 +1030,7 @@ class IgdbService {
           publisher: best.involved_companies?.find((c) => c.publisher)?.company.name,
           genres: best.genres?.map((g) => g.name),
           releaseDate: best.first_release_date ? DateTime.fromSeconds(best.first_release_date) : undefined,
+          igdbMeta: this.extractIgdbMeta(best),
         }
       }
     } catch (err: any) {
@@ -1424,26 +1563,88 @@ class IgdbService {
     }
 
     if (game) {
-      if (!game.igdbMeta || Object.keys(game.igdbMeta).length === 0) {
+      const needsMetadata =
+        !game.igdbMeta ||
+        Object.keys(game.igdbMeta).length === 0 ||
+        this.isPlaceholderArtwork(game.coverUrl) ||
+        this.isPlaceholderArtwork(game.bannerUrl) ||
+        !game.igdbId
+
+      if (needsMetadata) {
         try {
-          const igdbData = game.igdbId ? await this.getGameById(game.igdbId) : await this.getGameBySlug(game.slug)
-          if (igdbData) {
-            game.igdbMeta = {
-              gameModes: (igdbData.game_modes || []).map((m) => m.name).filter(Boolean),
-              playerPerspectives: (igdbData.player_perspectives || []).map((p) => p.name).filter(Boolean),
-              platforms: (igdbData.platforms || []).map((p) => p.name).filter(Boolean),
-              themes: (igdbData.themes || []).map((t) => t.name).filter(Boolean),
-              websites: (igdbData.websites || []).map((w) => ({
-                category: w.category,
-                categoryName: this.getWebsiteCategoryName(w.category, w.url),
-                url: w.url,
-              })),
-              franchise: igdbData.collection?.name || null,
+          let igdbData = game.igdbId
+            ? await this.getGameById(game.igdbId)
+            : await this.getGameBySlug(game.slug)
+
+          let artwork: Awaited<ReturnType<IgdbService['fetchArtworkForGame']>> = null
+          if (!igdbData || !igdbData.cover?.image_id) {
+            artwork = await this.fetchArtworkForGame(game.title, game.slug)
+            if (artwork?.igdbId && !igdbData) {
+              igdbData = await this.getGameById(artwork.igdbId)
             }
+          }
+
+          let changed = false
+          const resolvedCover = igdbData?.cover?.image_id
+            ? this.formatImageUrl(igdbData.cover.image_id, 'cover_big')
+            : artwork?.coverUrl
+          const resolvedBanner =
+            (igdbData?.artworks?.[0]?.image_id
+              ? this.formatImageUrl(igdbData.artworks[0].image_id, '1080p')
+              : igdbData?.screenshots?.[0]?.image_id
+                ? this.formatImageUrl(igdbData.screenshots[0].image_id, '1080p')
+                : artwork?.bannerUrl) || resolvedCover
+
+          if (this.isPlaceholderArtwork(game.coverUrl) && resolvedCover) {
+            game.coverUrl = resolvedCover
+            changed = true
+          }
+          if (this.isPlaceholderArtwork(game.bannerUrl) && resolvedBanner) {
+            game.bannerUrl = resolvedBanner
+            changed = true
+          }
+
+          const resolvedDev =
+            igdbData?.involved_companies?.find((c) => c.developer)?.company.name || artwork?.developer
+          if (resolvedDev && (!game.developer || game.developer === 'Studio Developer' || game.developer === 'Unknown')) {
+            game.developer = resolvedDev
+            changed = true
+          }
+
+          const resolvedPub =
+            igdbData?.involved_companies?.find((c) => c.publisher)?.company.name || artwork?.publisher
+          if (resolvedPub && (!game.publisher || game.publisher === 'Game Publisher' || game.publisher === 'Unknown')) {
+            game.publisher = resolvedPub
+            changed = true
+          }
+
+          if (!game.igdbMeta || Object.keys(game.igdbMeta).length === 0) {
+            if (igdbData) {
+              game.igdbMeta = this.extractIgdbMeta(igdbData)
+              changed = true
+            } else if (artwork?.igdbMeta) {
+              game.igdbMeta = artwork.igdbMeta
+              changed = true
+            }
+          }
+
+          const candidateIgdbId = igdbData?.id || artwork?.igdbId
+          if (!game.igdbId && candidateIgdbId) {
+            const conflict = await Game.query()
+              .where('igdb_id', candidateIgdbId)
+              .whereNot('id', game.id)
+              .first()
+            if (!conflict) {
+              game.igdbId = candidateIgdbId
+              changed = true
+            }
+          }
+
+          if (changed) {
             await game.save()
-            if (igdbData.videos && igdbData.videos.length > 0) {
-              await this.syncGameTrailersFromIgdb(game)
-            }
+          }
+          if (igdbData?.videos && igdbData.videos.length > 0) {
+            await this.syncGameTrailersFromIgdb(game)
           }
         } catch {}
       }
@@ -1452,6 +1653,7 @@ class IgdbService {
         await game.load('crack')
       }
       await game.load('requirements')
+      await redisService.del(`games:slug:v6:${game.slug}`)
       await redisService.delPattern('games:*')
       await redisService.delPattern('cracks:*')
     }
@@ -1531,8 +1733,8 @@ class IgdbService {
             publisher: ig.involved_companies?.find((c) => c.publisher)?.company.name || 'Publisher',
             releaseDate: ig.first_release_date ? new Date(ig.first_release_date * 1000).toISOString() : null,
             genre: ig.genres?.map((g) => g.name).join(', ') || 'Action',
-            coverUrl: coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co836x.jpg',
-            bannerUrl: bannerUrl || coverUrl || 'https://images.igdb.com/igdb/image/upload/t_1080p/ar5w9.jpg',
+            coverUrl: coverUrl || null,
+            bannerUrl: bannerUrl || coverUrl || null,
             metacriticScore: ig.aggregated_rating ? Math.round(ig.aggregated_rating) / 10 : null,
             userRating: ig.rating ? Math.round(ig.rating) / 10 : 8.5,
             ratingCount: 150,
@@ -1562,54 +1764,136 @@ class IgdbService {
   }
 
   /**
-   * Repairs all games currently using duplicate Unsplash fallback covers
-   * by querying IGDB and replacing with authentic covers.
+   * Repairs all games currently using placeholder Unsplash/ar5w9 artwork
+   * by querying IGDB and replacing with authentic covers, or clearing to null if unmatched.
    */
   public async repairAllUnsplashCovers(): Promise<{ fixed: number; totalChecked: number }> {
     const games = await Game.query().where((q) => {
       q.whereILike('cover_url', '%unsplash%')
         .orWhereNull('cover_url')
         .orWhere('cover_url', '')
+        .orWhereILike('banner_url', '%unsplash%')
+        .orWhereILike('banner_url', '%ar5w9%')
     })
-
-    const FALLBACK_COVERS = [
-      'co836x', 'co6qj3', 'co899f', 'co644w', 'co670h', 'co6s8k',
-      'co7k5x', 'co215n', 'co5vMG', 'co6jar', 'co811s', 'co5s5v'
-    ]
 
     let fixed = 0
     for (const game of games) {
       try {
         const artwork = await this.fetchArtworkForGame(game.title, game.slug)
+        let changed = false
+
         if (artwork?.coverUrl) {
-          game.coverUrl = artwork.coverUrl
-          if (artwork.bannerUrl) game.bannerUrl = artwork.bannerUrl
-          if (artwork.igdbId) game.igdbId = artwork.igdbId
+          if (this.isPlaceholderArtwork(game.coverUrl)) {
+            game.coverUrl = artwork.coverUrl
+            changed = true
+          }
+          if (this.isPlaceholderArtwork(game.bannerUrl)) {
+            game.bannerUrl = artwork.bannerUrl || artwork.coverUrl
+            changed = true
+          }
+          if (artwork.igdbId && !game.igdbId) {
+            const conflict = await Game.query()
+              .where('igdb_id', artwork.igdbId)
+              .whereNot('id', game.id)
+              .first()
+            if (!conflict) {
+              game.igdbId = artwork.igdbId
+              changed = true
+            }
+          }
           if (artwork.developer && (!game.developer || game.developer === 'Studio Developer')) {
             game.developer = artwork.developer
+            changed = true
           }
           if (artwork.publisher && (!game.publisher || game.publisher === 'Game Publisher')) {
             game.publisher = artwork.publisher
+            changed = true
           }
-          await game.save()
-          fixed++
         } else {
-          const hash = Math.abs((game.slug || game.title).split('').reduce((acc, c) => acc + c.charCodeAt(0), 0))
-          const fallbackId = FALLBACK_COVERS[hash % FALLBACK_COVERS.length]
-          game.coverUrl = `https://images.igdb.com/igdb/image/upload/t_cover_big/${fallbackId}.jpg`
-          game.bannerUrl = `https://images.igdb.com/igdb/image/upload/t_1080p/ar5w9.jpg`
+          if (this.isPlaceholderArtwork(game.coverUrl) && game.coverUrl !== null) {
+            game.coverUrl = null
+            changed = true
+          }
+          if (this.isPlaceholderArtwork(game.bannerUrl) && game.bannerUrl !== null) {
+            game.bannerUrl = null
+            changed = true
+          }
+        }
+
+        if (changed) {
           await game.save()
           fixed++
         }
-        await this.findCrackForGame(game)
       } catch (err: any) {
         console.warn(`[Cover Repair] Failed for ${game.title}: ${err.message}`)
       }
+      await new Promise((resolve) => setTimeout(resolve, 300))
     }
 
     await redisService.delPattern('games:*')
     await redisService.delPattern('cracks:*')
     return { fixed, totalChecked: games.length }
+  }
+
+  /**
+   * Resolves authentic IGDB artwork and metadata before persisting a scraped Game row,
+   * never writing placeholder URLs or synthetic scores, and guarding unique igdb_id collisions.
+   */
+  public async createScrapedGameWithArtwork(input: {
+    title: string
+    slug: string
+    lookupSlug?: string
+    description?: string | null
+    fallbackDescription?: string
+    developer?: string | null
+    fallbackDeveloper?: string
+    publisher?: string | null
+    fallbackPublisher?: string
+    releaseDateIso?: string | null
+    genre?: string | null
+    externalCoverUrl?: string | null
+    externalBannerUrl?: string | null
+  }): Promise<Game> {
+    const igdbArtwork = await this.fetchArtworkForGame(input.title, input.lookupSlug || input.slug).catch(() => null)
+    const safeCover =
+      input.externalCoverUrl && !this.isPlaceholderArtwork(input.externalCoverUrl) ? input.externalCoverUrl : null
+    const safeBanner =
+      input.externalBannerUrl && !this.isPlaceholderArtwork(input.externalBannerUrl) ? input.externalBannerUrl : null
+    const resolvedCoverUrl = igdbArtwork?.coverUrl || safeCover
+    const resolvedBannerUrl = igdbArtwork?.bannerUrl || safeBanner || safeCover || resolvedCoverUrl
+
+    let safeIgdbId: number | null = null
+    if (igdbArtwork?.igdbId) {
+      const conflict = await Game.query().where('igdb_id', igdbArtwork.igdbId).first()
+      if (!conflict) {
+        safeIgdbId = igdbArtwork.igdbId
+      }
+    }
+
+    const parsedDate = input.releaseDateIso ? DateTime.fromISO(input.releaseDateIso) : null
+    const releaseDate =
+      parsedDate && parsedDate.isValid ? parsedDate : igdbArtwork?.releaseDate || DateTime.now()
+
+    return Game.create({
+      title: input.title,
+      slug: input.slug,
+      description:
+        input.description ||
+        igdbArtwork?.summary ||
+        input.fallbackDescription ||
+        'AI-curated PC gaming release and performance telemetry profile.',
+      developer: input.developer || igdbArtwork?.developer || input.fallbackDeveloper || 'Studio Developer',
+      publisher: input.publisher || igdbArtwork?.publisher || input.fallbackPublisher || 'Game Publisher',
+      releaseDate,
+      genre: input.genre || igdbArtwork?.genres?.join(', ') || 'Action, Adventure',
+      coverUrl: resolvedCoverUrl,
+      bannerUrl: resolvedBannerUrl,
+      metacriticScore: null,
+      userRating: 0,
+      ratingCount: 0,
+      igdbId: safeIgdbId,
+      igdbMeta: igdbArtwork?.igdbMeta || null,
+    })
   }
 
 

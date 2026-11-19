@@ -23,6 +23,7 @@ import ForumIcon from '@mui/icons-material/Forum';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
+import { OptimalSettingsBuilder } from 'src/components/games/optimal-settings-builder';
 import { fRelativeOrDate } from 'src/utils/format-time';
 import { getGamePlatformInfo } from 'src/utils/game-platform';
 
@@ -36,11 +37,21 @@ interface Props {
 
 async function getStutterData(slug: string) {
   try {
-    const res = await fetch(`${API_URL}/games/${slug}/stutter-fix`, {
-      next: { revalidate: 86400 },
-    });
-    if (!res.ok) return null;
-    return await res.json();
+    const [stutterRes, gameRes] = await Promise.all([
+      fetch(`${API_URL}/games/${slug}/stutter-fix`, {
+        next: { revalidate: 86400 },
+      }),
+      fetch(`${API_URL}/games/${slug}`, {
+        next: { revalidate: 3600 },
+      }),
+    ]);
+    if (!stutterRes.ok) return null;
+    const stutterData = await stutterRes.json();
+    const fullGame = gameRes.ok ? await gameRes.json() : null;
+    return {
+      ...stutterData,
+      fullGame,
+    };
   } catch (e) {
     return null;
   }
@@ -86,8 +97,9 @@ export default async function GameStutterFixPage({ params }: Props) {
     notFound();
   }
 
-  const { game, verifiedFixes, optimalGpus } = data;
-  const platformInfo = getGamePlatformInfo(game);
+  const { game, verifiedFixes, optimalGpus, fullGame } = data;
+  const resolvedGame = fullGame || game;
+  const platformInfo = getGamePlatformInfo(resolvedGame);
 
   if (!platformInfo.isPc) {
     return (
@@ -188,6 +200,8 @@ export default async function GameStutterFixPage({ params }: Props) {
         <Grid container spacing={3.5}>
           {/* Main Fixes Column */}
           <Grid item xs={12} md={8}>
+            <OptimalSettingsBuilder game={resolvedGame} />
+
             <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
               Confirmed Solutions & Engine Tweaks
             </Typography>

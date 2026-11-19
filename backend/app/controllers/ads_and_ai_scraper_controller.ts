@@ -835,28 +835,22 @@ export default class AdsAndAiScraperController {
         .replace(/(^-|-$)+/g, '')
       const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`
 
-      const genresList = Array.isArray(gData.genres) ? gData.genres.join(', ') : 'Action, RPG'
+      const genresList = Array.isArray(gData.genres) ? gData.genres.join(', ') : null
 
-      const game = await Game.create({
+      const game = await igdbService.createScrapedGameWithArtwork({
         title,
         slug,
-        description:
-          gData.description ||
-          rewritten?.postContent ||
-          'AI-curated PC gaming release and performance telemetry profile.',
-        developer: gData.developer || 'Studio Team',
-        publisher: gData.publisher || 'PC Publishing',
-        releaseDate: gData.releaseDate ? DateTime.fromISO(gData.releaseDate) : DateTime.now(),
-        genre: genresList,
-        coverUrl:
-          gData.coverImageUrl ||
-          'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1000&q=80',
-        bannerUrl:
-          gData.coverImageUrl ||
-          'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80',
-        metacriticScore: 84,
-        userRating: 8.6,
-        ratingCount: 12,
+        lookupSlug: baseSlug,
+        description: gData.description || rewritten?.postContent,
+        fallbackDescription: 'AI-curated PC gaming release and performance telemetry profile.',
+        developer: gData.developer,
+        fallbackDeveloper: 'Studio Team',
+        publisher: gData.publisher,
+        fallbackPublisher: 'PC Publishing',
+        releaseDateIso: gData.releaseDate,
+        genre: genresList || 'Action, RPG',
+        externalCoverUrl: gData.coverImageUrl,
+        externalBannerUrl: gData.coverImageUrl,
       })
 
       if (gData.minimumRequirements) {
@@ -942,19 +936,14 @@ export default class AdsAndAiScraperController {
         }
 
         if (!matchingGame) {
-          matchingGame = await Game.create({
+          matchingGame = await igdbService.createScrapedGameWithArtwork({
             title: gameTitle,
             slug,
-            description: item.notes || `PC video game release tracked for DRM anti-tamper and scene updates.`,
-            developer: 'Studio Developer',
-            publisher: 'Game Publisher',
-            releaseDate: item.releaseDate ? DateTime.fromISO(item.releaseDate) : (item.crackDate ? DateTime.fromISO(item.crackDate) : DateTime.now()),
-            genre: 'Action, Adventure',
-            coverUrl: item.coverUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1000&q=80',
-            bannerUrl: item.headerUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80',
-            metacriticScore: 82,
-            userRating: 8.5,
-            ratingCount: 15,
+            description: item.notes,
+            fallbackDescription: 'PC video game release tracked for DRM anti-tamper and scene updates.',
+            releaseDateIso: item.releaseDate || item.crackDate,
+            externalCoverUrl: item.coverUrl,
+            externalBannerUrl: item.headerUrl,
           })
         }
 

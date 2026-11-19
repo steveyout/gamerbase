@@ -109,3 +109,48 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 0;
   -webkit-appearance: none;
 }
+
+/** **************************************
+* Native Top-Layer Modal Dialogs & Copy Live Regions
+*************************************** */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.gb-copy-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.gb-copy-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  transform: translate(-50%, 4px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  z-index: 20;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.gb-copy-btn[data-copied] + .gb-copy-tip,
+.gb-copy-btn[data-failed] + .gb-copy-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-copy-tip {
+    transition: opacity 0.15s ease;
+    transform: translate(-50%, 0);
+  }
+}

@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import HardwareCpu from '#models/hardware_cpu'
 import HardwareGpu from '#models/hardware_gpu'
 import Game from '#models/game'
+import GameWatchlist from '#models/game_watchlist'
 import { HardwareCompatibilityService } from '#services/hardware_compatibility_service'
 import { HardwareDetectorService, type EnhancedProbeInput } from '#services/hardware_detector_service'
 import { redisService } from '#services/redis_service'
@@ -144,6 +145,57 @@ export default class HardwareController {
       return await HardwareCompatibilityService.evaluate(game!, payload)
     })
 
+    return response.json(result)
+  }
+
+  public async watchlistAdvisor({ auth, request, response }: HttpContext) {
+    const rawRes = String(request.input('targetResolution') || request.input('resolution') || '1080p').toLowerCase()
+    const targetResolution = (['1080p', '1440p', '4k'].includes(rawRes) ? rawRes : '1080p') as
+      | '1080p'
+      | '1440p'
+      | '4k'
+
+    const payload = await compatibilityCheckValidator.validate({
+      cpuId: request.input('cpuId') ? Number(request.input('cpuId')) : undefined,
+      cpuModel: request.input('cpuModel') || request.input('cpu'),
+      cpuCores: request.input('cpuCores') ? Number(request.input('cpuCores')) : undefined,
+      gpuId: request.input('gpuId') ? Number(request.input('gpuId')) : undefined,
+      gpuModel: request.input('gpuModel') || request.input('gpu'),
+      ramGb: Number(request.input('ramGb') || 16),
+      vramMb: request.input('vramMb') ? Number(request.input('vramMb')) : undefined,
+      targetResolution,
+    })
+
+    const rawSlugs = request.input('slugs')
+    const rawGameIds = request.input('gameIds')
+    const slugs = Array.isArray(rawSlugs) ? rawSlugs.map((s) => String(s).trim()).filter(Boolean) : []
+    const gameIds = Array.isArray(rawGameIds)
+      ? rawGameIds.map((id) => Number(id)).filter((id) => !isNaN(id) && id > 0)
+      : []
+
+    let games: Game[] = []
+    if (gameIds.length > 0) {
+      games = await Game.query().whereIn('id', gameIds).preload('requirements').preload('crack')
+    } else if (slugs.length > 0) {
+      games = await Game.query().whereIn('slug', slugs).preload('requirements').preload('crack')
+    } else {
+      let user = null
+      try {
+        user = await auth.use('api').authenticate()
+      } catch {}
+      if (user) {
+        const watchlistItems = await GameWatchlist.query()
+          .where('userId', user.id)
+          .preload('game', (gq) => {
+            gq.preload('requirements').preload('crack')
+          })
+        games = watchlistItems.map((w) => w.game as unknown as Game).filter(Boolean)
+      } else {
+        games = await Game.query().preload('requirements').preload('crack').orderBy('user_rating', 'desc').limit(10)
+      }
+    }
+
+    const result = await HardwareCompatibilityService.evaluateWatchlist(games, payload)
     return response.json(result)
   }
 }

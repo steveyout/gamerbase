@@ -32,6 +32,8 @@ import { useAuthContext } from 'src/auth/hooks';
 import { getAuthToken } from 'src/utils/api';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
+import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
+import { getGamePlatformInfo } from 'src/utils/game-platform';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 import { STATUS_MAP } from 'src/components/imdb/game-watchlist-button';
 
@@ -64,6 +66,7 @@ export interface WatchlistEntry {
 
 export function WatchlistView() {
   const theme = useTheme();
+  const { hardware, openRigModal } = useHardwareProbe();
 
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +74,8 @@ export function WatchlistView() {
   const [items, setItems] = useState<WatchlistEntry[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [advisor, setAdvisor] = useState<any>(null);
+  const [advisorLoading, setAdvisorLoading] = useState(false);
 
   // Quick edit details dialog
   const [editItem, setEditItem] = useState<WatchlistEntry | null>(null);
@@ -112,6 +117,40 @@ export function WatchlistView() {
   useEffect(() => {
     fetchWatchlist();
   }, [fetchWatchlist]);
+
+  useEffect(() => {
+    if (hardware.isProbing || items.length === 0) {
+      setAdvisor(null);
+      return;
+    }
+    const gameIds = items.map((it) => it.game?.id).filter(Boolean);
+    if (gameIds.length === 0) return;
+
+    let mounted = true;
+    setAdvisorLoading(true);
+    api
+      .post('/hardware/watchlist-advisor', {
+        gameIds,
+        cpuId: hardware.selectedCpuId,
+        cpuModel: hardware.selectedCpuModel,
+        cpuCores: hardware.cpuCores,
+        gpuId: hardware.selectedGpuId,
+        gpuModel: hardware.selectedGpuModel,
+        ramGb: hardware.ramGb || 16,
+        targetResolution: hardware.targetResolution || '1080p',
+      })
+      .then((res) => {
+        if (mounted) setAdvisor(res.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setAdvisorLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [items, hardware.isProbing, hardware.selectedCpuId, hardware.selectedCpuModel, hardware.selectedGpuId, hardware.selectedGpuModel, hardware.ramGb, hardware.targetResolution, hardware.cpuCores]);
 
   const handleUpdateStatus = async (item: WatchlistEntry, newStatus: string) => {
     setStatusMenuAnchor(null);
@@ -244,6 +283,127 @@ export function WatchlistView() {
           </Button>
         </Stack>
       </Stack>
+
+      {/* Watchlist PC Readiness & Upgrade Advisor Banner */}
+      {items.length > 0 && (
+        <Card
+          variant="outlined"
+          sx={{
+            p: { xs: 2, sm: 2.5 },
+            mb: 3,
+            borderRadius: 2.5,
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+          }}
+        >
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ md: 'center' }}
+            spacing={2}
+            sx={{ mb: advisor?.upgradeTiers?.length > 0 ? 2 : 0 }}
+          >
+            <Box>
+              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 0.5 }}>
+                <Chip
+                  label="WATCHLIST HARDWARE ADVISOR"
+                  color="primary"
+                  size="small"
+                  sx={{ fontWeight: 800, fontSize: 11 }}
+                />
+                {advisor && (
+                  <Chip
+                    label={`${advisor.smooth60Count} / ${advisor.pcGamesCount} PC Titles Ready (60+ FPS)`}
+                    color={advisor.smooth60Count === advisor.pcGamesCount ? 'success' : 'warning'}
+                    size="small"
+                    variant="outlined"
+                    sx={{ fontWeight: 800 }}
+                  />
+                )}
+                {advisor?.consoleGamesCount > 0 && (
+                  <Chip
+                    label={`${advisor.consoleGamesCount} Console Only`}
+                    size="small"
+                    variant="outlined"
+                    sx={{ fontWeight: 700 }}
+                  />
+                )}
+              </Stack>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                Active Rig: {hardware.selectedGpuModel || 'Detecting GPU...'} • {hardware.ramGb || 16}GB RAM @ {(hardware.targetResolution || '1080p').toUpperCase()}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {advisorLoading
+                  ? 'Scanning backlog requirements against your PC specs...'
+                  : advisor
+                    ? advisor.primaryBottleneck === 'BALANCED'
+                      ? 'Your PC handles your PC backlog well. Optional GPU tiers below boost high-refresh headroom.'
+                      : `Primary backlog bottleneck: ${advisor.primaryBottleneck}. Compare budget-to-enthusiast upgrade wins below.`
+                    : 'Configure your PC profile to see how your rig handles your saved backlog.'}
+              </Typography>
+            </Box>
+
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              onClick={openRigModal}
+              sx={{ fontWeight: 800, textTransform: 'none', minHeight: 36, flexShrink: 0 }}
+            >
+              Change My PC
+            </Button>
+          </Stack>
+
+          {advisor?.upgradeTiers?.length > 0 && (
+            <Grid container spacing={1.5}>
+              {advisor.upgradeTiers.map((tier: any, idx: number) => (
+                <Grid item xs={12} md={4} key={`${tier.tier}-${idx}`}>
+                  <Box
+                    sx={{
+                      p: 1.75,
+                      borderRadius: 2,
+                      bgcolor: 'background.neutral',
+                      border: '1px solid',
+                      borderColor: tier.tier === 'Sweet Spot' ? 'primary.main' : 'divider',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                    }}
+                  >
+                    <Box>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                        <Chip label={`${tier.tier} ${tier.component}`} size="small" color={tier.tier === 'Sweet Spot' ? 'primary' : 'default'} sx={{ fontWeight: 800, fontSize: 10.5 }} />
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'success.main' }}>
+                          {tier.gamesUnlockedCount > 0 ? `+${tier.gamesUnlockedCount} games unlocked` : `+${tier.estimatedFpsGain} avg FPS`}
+                        </Typography>
+                      </Stack>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                        {tier.suggestedModel}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                        {tier.priceTier} • {tier.reason}
+                      </Typography>
+                    </Box>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="warning"
+                      href={tier.affiliateUrl}
+                      target="_blank"
+                      rel="noopener sponsored"
+                      sx={{ fontWeight: 700, textTransform: 'none', alignSelf: 'flex-start', mt: 0.5 }}
+                    >
+                      View {tier.component} Deals
+                    </Button>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          )}
+        </Card>
+      )}
 
       {/* Status Filter Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
@@ -411,6 +571,8 @@ export function WatchlistView() {
             const statusConfig = STATUS_MAP[item.status] || STATUS_MAP.plan_to_play;
             const gameRating = Number(item.game?.userRating || 0);
             const releaseYear = item.game?.releaseDate ? new Date(item.game.releaseDate).getFullYear() : null;
+            const gamePerf = item.game?.slug ? advisor?.perGame?.[item.game.slug] : null;
+            const isPcItem = item.game ? getGamePlatformInfo(item.game).isPc : true;
 
             return (
               <Grid item xs={12} sm={6} md={4} lg={3} key={item.id}>
@@ -488,21 +650,32 @@ export function WatchlistView() {
                     {/* Card Content */}
                     <Box sx={{ p: 2 }}>
                       {/* Status Chip (Clickable for quick switch) */}
-                      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }}>
-                        <Chip
-                          icon={<Iconify icon={statusConfig.icon} width={14} />}
-                          label={statusConfig.label}
-                          size="small"
-                          onClick={(e) => setStatusMenuAnchor({ el: e.currentTarget, item })}
-                          sx={{
-                            fontWeight: 800,
-                            fontSize: 11,
-                            bgcolor: statusConfig.bg,
-                            color: statusConfig.color,
-                            cursor: 'pointer',
-                            '&:hover': { opacity: 0.85 },
-                          }}
-                        />
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mb: 1.5 }}>
+                        <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                          <Chip
+                            icon={<Iconify icon={statusConfig.icon} width={14} />}
+                            label={statusConfig.label}
+                            size="small"
+                            onClick={(e) => setStatusMenuAnchor({ el: e.currentTarget, item })}
+                            sx={{
+                              fontWeight: 800,
+                              fontSize: 11,
+                              bgcolor: statusConfig.bg,
+                              color: statusConfig.color,
+                              cursor: 'pointer',
+                              '&:hover': { opacity: 0.85 },
+                            }}
+                          />
+                          {isPcItem && gamePerf && (
+                            <Chip
+                              label={`~${gamePerf.estimatedFps} FPS`}
+                              size="small"
+                              variant="outlined"
+                              color={gamePerf.canRun60 ? 'success' : gamePerf.canRunMinimum ? 'warning' : 'error'}
+                              sx={{ fontWeight: 800, fontSize: 10.5, height: 22 }}
+                            />
+                          )}
+                        </Stack>
 
                         {/* Remove button */}
                         <Tooltip title="Remove from Watchlist">

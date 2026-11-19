@@ -120,6 +120,7 @@ router
         router.get('search', [HardwareController, 'search'])
         router.post('probe-match', [HardwareController, 'probeMatch'])
         router.post('compatibility/:slug', [HardwareController, 'evaluateCompatibility'])
+        router.post('watchlist-advisor', [HardwareController, 'watchlistAdvisor'])
       })
       .prefix('hardware')
 
@@ -202,6 +203,8 @@ router
         router.get('settings', [UserPortalController, 'getSettings'])
         router.get('watchlist', [GameImdbController, 'getMyWatchlist']).as('user.watchlist')
         router.put('settings', [UserPortalController, 'updateSettings'])
+        router.get('port-alerts', [UserPortalController, 'getPortAlerts'])
+        router.post('port-alerts/:slug', [UserPortalController, 'togglePortAlert'])
         router.get('subscribed-threads', [UserPortalController, 'getSubscribedThreads'])
 
         // Crack Submissions & Peer Validation for authenticated users

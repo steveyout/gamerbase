@@ -704,11 +704,11 @@ export default function CommunityFeedPage() {
                         </MenuItem>
                       ))
                     ) : (
-                      <>
-                        <MenuItem value="pc-gaming">g/pc-gaming — PC Gaming & Hardware</MenuItem>
-                        <MenuItem value="stutter-fixes">g/stutter-fixes — Shader Stutter Fixes</MenuItem>
-                        <MenuItem value="gpu-benchmarks">g/gpu-benchmarks — GPU Benchmarks</MenuItem>
-                      </>
+                      [
+                        <MenuItem key="pc-gaming" value="pc-gaming">g/pc-gaming — PC Gaming &amp; Hardware</MenuItem>,
+                        <MenuItem key="stutter-fixes" value="stutter-fixes">g/stutter-fixes — Shader Stutter Fixes</MenuItem>,
+                        <MenuItem key="gpu-benchmarks" value="gpu-benchmarks">g/gpu-benchmarks — GPU Benchmarks</MenuItem>,
+                      ]
                     )}
                   </TextField>
                 </Grid>
@@ -1503,11 +1503,11 @@ export default function CommunityFeedPage() {
                   </MenuItem>
                 ))
               ) : (
-                <>
-                  <MenuItem value="pc-gaming">PC Gaming & Hardware</MenuItem>
-                  <MenuItem value="stutter-fixes">Shader Stutter & Crash Fixes</MenuItem>
-                  <MenuItem value="gpu-benchmarks">GPU & Hardware Benchmarks</MenuItem>
-                </>
+                [
+                  <MenuItem key="pc-gaming" value="pc-gaming">PC Gaming &amp; Hardware</MenuItem>,
+                  <MenuItem key="stutter-fixes" value="stutter-fixes">Shader Stutter &amp; Crash Fixes</MenuItem>,
+                  <MenuItem key="gpu-benchmarks" value="gpu-benchmarks">GPU &amp; Hardware Benchmarks</MenuItem>,
+                ]
               )}
             </TextField>
 

@@ -28,6 +28,7 @@ import SpeedIcon from '@mui/icons-material/Speed';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { BreadcrumbJsonLd, GpuProductJsonLd } from 'src/components/seo/schema-markup';
+import { ShareMatchupButton } from 'src/components/compare/share-matchup-button';
 
 export const revalidate = 86400;
 
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const nameA = data.gpuA.model;
   const nameB = data.gpuB.model;
   const canonicalUrl = `https://gamerbase.co/compare/${comparison}`;
+  const ogImage = `/api/og/compare?matchup=${encodeURIComponent(comparison)}`;
 
   return {
     title: `${nameA} vs ${nameB}: Gaming Benchmarks & FPS Comparison`,
@@ -74,6 +76,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: `${nameA} vs ${nameB} - PC Gaming Benchmark Comparison`,
       description: data.comparisonVerdict,
       url: canonicalUrl,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: `${nameA} vs ${nameB} Benchmark Card`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${nameA} vs ${nameB} Benchmark Comparison`,
+      description: data.comparisonVerdict,
+      images: [ogImage],
     },
   };
 }
@@ -116,17 +132,23 @@ export default async function GpuComparisonPage({ params }: Props) {
             </Typography>
           </Stack>
 
-          <Chip
-            icon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
-            label="HARDWARE COMPARISON"
-            color="primary"
-            size="small"
-            sx={{ fontWeight: 900, mb: 1.5, letterSpacing: 1 }}
-          />
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 1.5 }}>
+            <Box>
+              <Chip
+                icon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
+                label="HARDWARE COMPARISON"
+                color="primary"
+                size="small"
+                sx={{ fontWeight: 900, mb: 1.5, letterSpacing: 1 }}
+              />
 
-          <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 1.5 }}>
-            {gpuA.model} <Box component="span" sx={{ color: 'primary.main' }}>vs</Box> {gpuB.model}
-          </Typography>
+              <Typography variant="h3" component="h1" sx={{ fontWeight: 900 }}>
+                {gpuA.model} <Box component="span" sx={{ color: 'primary.main' }}>vs</Box> {gpuB.model}
+              </Typography>
+            </Box>
+
+            <ShareMatchupButton comparison={comparison} />
+          </Stack>
 
           <Paper
             variant="outlined"

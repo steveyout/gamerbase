@@ -18,6 +18,7 @@ import { useTheme } from '@mui/material/styles';
 import { Iconify } from 'src/components/iconify';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
+import { formatMetascore, formatUserRating10 } from 'src/utils/game-platform';
 import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 
@@ -257,7 +258,8 @@ export function TopRatedView() {
       ) : (
         <Stack spacing={1.5}>
           {filteredGames.map((game) => {
-            const scoreVal = Number(game.userRating || game.metacriticScore || 0);
+            const ratingInfo = formatUserRating10(game.effectiveScore ?? game.userRating ?? game.metacriticScore);
+            const metascore = formatMetascore(game.metacriticScore);
             const releaseYear = game.releaseDate ? new Date(game.releaseDate).getFullYear() : null;
 
             return (
@@ -365,14 +367,14 @@ export function TopRatedView() {
                     sx={{ width: { xs: '100%', sm: 'auto' }, justifyContent: { xs: 'space-between', sm: 'flex-end' } }}
                   >
                     {/* Metascore if present */}
-                    {game.metacriticScore && (
-                      <Tooltip title={`Metascore: ${Math.round(Number(game.metacriticScore) * 10)}/100`}>
+                    {metascore !== null && (
+                      <Tooltip title={`Metascore: ${metascore}/100`}>
                         <Chip
-                          label={Math.round(Number(game.metacriticScore) * 10)}
+                          label={metascore}
                           size="small"
                           sx={{
                             fontWeight: 900,
-                            bgcolor: Number(game.metacriticScore) >= 8 ? '#66CC33' : '#FFCC33',
+                            bgcolor: metascore >= 80 ? '#66CC33' : '#FFCC33',
                             color: '#000',
                             borderRadius: 1,
                             height: 24,
@@ -387,14 +389,14 @@ export function TopRatedView() {
                       <Box>
                         <Stack direction="row" alignItems="baseline" spacing={0.25}>
                           <Typography variant="h6" sx={{ fontWeight: 900, lineHeight: 1 }}>
-                            {scoreVal.toFixed(1)}
+                            {ratingInfo.value10 !== null ? ratingInfo.value10.toFixed(1) : '—'}
                           </Typography>
                           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                             /10
                           </Typography>
                         </Stack>
                         <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 10, display: 'block' }}>
-                          {(game.ratingCount || 100).toLocaleString()} votes
+                          {(game.ratingCount || 0).toLocaleString()} votes
                         </Typography>
                       </Box>
                     </Stack>

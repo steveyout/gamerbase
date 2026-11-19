@@ -79,6 +79,7 @@ export interface ApiDefinition {
     search: typeof routes['hardware.search']
     probeMatch: typeof routes['hardware.probe_match']
     evaluateCompatibility: typeof routes['hardware.evaluate_compatibility']
+    watchlistAdvisor: typeof routes['hardware.watchlist_advisor']
   }
   benchmarks: {
     index: typeof routes['benchmarks.index']
@@ -123,6 +124,8 @@ export interface ApiDefinition {
     changePassword: typeof routes['user_portal.change_password']
     getSettings: typeof routes['user_portal.get_settings']
     updateSettings: typeof routes['user_portal.update_settings']
+    getPortAlerts: typeof routes['user_portal.get_port_alerts']
+    togglePortAlert: typeof routes['user_portal.toggle_port_alert']
     getSubscribedThreads: typeof routes['user_portal.get_subscribed_threads']
   }
   user: {
