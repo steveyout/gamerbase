@@ -14,7 +14,6 @@ import Divider from '@mui/material/Divider';
 import TextField from '@mui/material/TextField';
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import Alert from '@mui/material/Alert';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -116,8 +115,13 @@ export function UserSettingsView() {
   }, [loadData]);
 
   const showToast = (message, severity = 'success') => {
-    setToast({ open: true, message, severity });
-    setTimeout(() => setToast({ open: false, message: '', severity: 'success' }), 4000);
+    if (severity === 'warning') {
+      toast.warning(message);
+    } else if (severity === 'error') {
+      toast.error(message);
+    } else {
+      toast.success(message);
+    }
   };
 
   // 1. Save Profile
@@ -226,13 +230,6 @@ export function UserSettingsView() {
           </Typography>
         </Box>
 
-        {/* Global Toast Alert */}
-        {toast.open && (
-          <Alert severity={toast.severity} sx={{ fontWeight: 800 }}>
-            {toast.message}
-          </Alert>
-        )}
-
         {/* Settings Navigation Tabs */}
         <Card sx={{ borderRadius: 2 }}>
           <Tabs
@@ -285,7 +282,6 @@ export function UserSettingsView() {
                         height: 120,
                         mx: 'auto',
                         mb: 2,
-                        boxShadow: '0 8px 24px rgba(0, 240, 255, 0.25)',
                         border: '3px solid',
                         borderColor: 'primary.main',
                       }}
@@ -371,8 +367,8 @@ export function UserSettingsView() {
                         fullWidth
                         multiline
                         rows={3}
-                        label="Gamer Bio / Rig Signature"
-                        placeholder="Share your favorite gaming genres, rig build philosophy, or competitive history..."
+                        label="Bio"
+                        placeholder="Tell the community about the games you play or your PC build..."
                         value={profile.bio}
                         onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
                       />
@@ -488,7 +484,7 @@ export function UserSettingsView() {
                 <Grid xs={12} md={5}>
                   <Card sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="h6" sx={{ fontWeight: 900, mb: 1.5 }}>
-                      Session & Security Telemetry
+                      Security & Session
                     </Typography>
 
                     <Stack spacing={2}>
@@ -497,7 +493,7 @@ export function UserSettingsView() {
                           SECURITY & ENCRYPTION STANDARD
                         </Typography>
                         <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'success.main' }}>
-                          Enterprise Military-Grade Salted Hashing
+                          Salted Password Hashing
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
                           Multi-pass key derivation defends against offline unauthorized access.
@@ -575,10 +571,10 @@ export function UserSettingsView() {
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Box sx={{ pr: 2 }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                        Crack & DRM Removal Watch Alerts
+                        DRM &amp; Patch Watch Alerts
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Receive alerts when game DRM status changes (e.g. Denuvo removed or cracked).
+                        Receive alerts when game DRM protection changes (e.g. Denuvo removed in an official patch).
                       </Typography>
                     </Box>
                     <Switch

@@ -28,7 +28,7 @@ const DEFAULT_CREATIVES: CreativeItem[] = [
   {
     title: 'NVIDIA RTX 50-Series DLSS 4 Showcase',
     sponsorName: 'NVIDIA GeForce',
-    subtitle: 'Compare real-world 4K frame times, 1% lows, and ray reconstruction benchmarks from verified GamerBase rigs.',
+    subtitle: 'Compare real-world 4K frame times, 1% lows, and ray reconstruction benchmarks from verified GamerBase contributors.',
     cta: 'Explore GPU Benchmarks',
     url: 'https://www.nvidia.com/en-us/geforce/',
     badge: 'FEATURED PARTNER',
@@ -85,7 +85,7 @@ export function AdSlot({
           url: ad.targetUrl || 'https://gamerbase.co',
           imageUrl: ad.imageUrl || null,
           badge: ad.badgeText || 'SPONSORED',
-          color: ad.accentColor || '#00F0FF',
+          color: ad.accentColor || '#00A76F',
         }))
         setCreatives(mapped)
       })
@@ -143,7 +143,7 @@ export function AdSlot({
           Advertisement • {creative.sponsorName ? `Sponsored by ${creative.sponsorName}` : 'Sponsored Placement'}
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 10 }}>
-          Live Ad Telemetry ({refreshIntervalSeconds}s)
+          Sponsored Rotation ({refreshIntervalSeconds}s)
         </Typography>
       </Box>
 

@@ -52,6 +52,7 @@ export interface ApiDefinition {
       delete: typeof routes['games.reviews.delete']
     }
     watchlist: {
+      get: typeof routes['games.watchlist.get']
       status: typeof routes['games.watchlist.status']
       set: typeof routes['games.watchlist.set']
       remove: typeof routes['games.watchlist.remove']
@@ -70,6 +71,9 @@ export interface ApiDefinition {
   watchlist: {
     me: typeof routes['watchlist.me']
     index: typeof routes['watchlist.index']
+    status: typeof routes['watchlist.status']
+    set: typeof routes['watchlist.set']
+    delete: typeof routes['watchlist.delete']
   }
   hardware: {
     search: typeof routes['hardware.search']

@@ -207,9 +207,9 @@ export function InteractiveCompatibilityCard({ gameSlug, gameTitle }: { gameSlug
         </Grid>
       </Paper>
 
-      {/* Component Clearance Breakdown */}
+      {/* Component Breakdown */}
       <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.5 }}>
-        Hardware Clearance Meter
+        Component Breakdown
       </Typography>
 
       <Grid container spacing={2}>

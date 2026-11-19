@@ -68,7 +68,6 @@ export function PlaymateCard({ profile }: PlaymateCardProps) {
               height: 46,
               border: '2px solid',
               borderColor: 'primary.main',
-              boxShadow: `0 0 12px ${alpha(theme.palette.primary.main, 0.3)}`,
             }}
           >
             {profile.displayName?.charAt(0) || 'G'}

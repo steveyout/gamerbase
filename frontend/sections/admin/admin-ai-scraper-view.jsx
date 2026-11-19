@@ -66,7 +66,7 @@ const TARGET_TYPES = [
   },
   {
     value: 'benchmark',
-    label: 'Verified Crowdsourced Rig Benchmark',
+    label: 'Verified Community Benchmark',
     icon: 'solar:chart-square-bold',
   },
 ];
@@ -78,7 +78,7 @@ const AI_PERSONAS = [
   },
   {
     value: 'rig_benchmarker',
-    label: 'PC Rig & FPS Benchmarker (1% Lows, VRAM, Frame-Time Focus)',
+    label: 'PC Hardware & FPS Benchmarker (1% Lows, VRAM, Frame-Time Focus)',
   },
   {
     value: 'stutter_fixer',
@@ -685,7 +685,7 @@ export function AdminAiScraperView({ embedded = false }) {
               </Card>
             </Grid>
 
-            {/* Pipeline 2: IsItCracked.com Live Telemetry */}
+            {/* Pipeline 2: IsItCracked.com Live Feed */}
             <Grid item xs={12} md={6}>
               <Card
                 variant="outlined"
@@ -721,7 +721,7 @@ export function AdminAiScraperView({ embedded = false }) {
                           IsItCracked Live DRM & Crack Tracker
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                          Direct Live Telemetry (isitcracked.com)
+                          Direct Live Feed (isitcracked.com)
                         </Typography>
                       </Box>
                     </Stack>
@@ -729,7 +729,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   </Stack>
 
                   <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.84rem', mb: 2 }}>
-                    Pulls 50+ real-time releases directly from IsItCracked telemetry. Updates status (cracked, uncracked, drm_free), anti-tamper (Denuvo, Steam, EA App), scene groups (FLT, RUNE), and automatically matches or persists game records.
+                    Pulls 50+ recent releases directly from IsItCracked. Updates status (cracked, uncracked, drm_free), anti-tamper (Denuvo, Steam, EA App), scene groups (FLT, RUNE), and automatically matches or persists game records.
                   </Typography>
 
                   <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
@@ -766,7 +766,7 @@ export function AdminAiScraperView({ embedded = false }) {
       <Card sx={{ p: 2, bgcolor: alpha(theme.palette.info.main, 0.06), border: `1px solid ${alpha(theme.palette.info.main, 0.25)}` }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ xs: 'flex-start', md: 'center' }}>
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'info.main', textTransform: 'uppercase' }}>
-            ⚡ Quick Test Presets:
+            Quick Test Presets:
           </Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {QUICK_SAMPLE_SOURCES.map((sample) => (
@@ -1106,7 +1106,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   ? 'Scraping & Synthesizing Intel...'
                   : autoPublish
                     ? 'Ingest, Format & Publish Now'
-                    : 'Ingest & Curate Intel (Preview)'}
+                    : 'Fetch & Preview Content'}
               </Button>
             </Stack>
           </Card>
@@ -1123,7 +1123,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 <Chip
                   size="small"
                   color="success"
-                  label="Intel Ready to Ingest"
+                  label="Ready to Import"
                   sx={{ fontWeight: 800 }}
                 />
               )}
@@ -1145,7 +1145,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   sx={{ color: 'text.disabled', mb: 1.5 }}
                 />
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                  Ready to Scrape & Ingest External Intel
+                  Ready to Fetch External Content
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                   Enter a URL or click one of the Quick Test Presets above, then click &ldquo;Ingest & Curate Intel&rdquo; to preview extracted voice cast, trailers, crack status, or benchmarks before committing.
@@ -1169,7 +1169,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   </Alert>
                 )}
 
-                {/* Media Intel Preview (Voice Cast & Trailers) */}
+                {/* Media Preview (Voice Cast & Trailers) */}
                 {editableRewrite.mediaIntelData && (
                   <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(theme.palette.secondary.main, 0.08), border: `1px solid ${alpha(theme.palette.secondary.main, 0.2)}` }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'secondary.main', mb: 1 }}>
@@ -1210,7 +1210,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   </Box>
                 )}
 
-                                {/* Crack Status Intel Preview */}
+                                {/* Crack Status Preview */}
                 {editableRewrite.crackData && (
                   <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(theme.palette.error.main, 0.08), border: `1px solid ${alpha(theme.palette.error.main, 0.2)}` }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'error.main', mb: 1 }}>
@@ -1315,7 +1315,7 @@ export function AdminAiScraperView({ embedded = false }) {
                   sx={{ fontWeight: 900, py: 1.5 }}
                 >
                   {publishing
-                    ? 'Publishing Intel to GamerBase...'
+                    ? 'Publishing to GamerBase...'
                     : `Publish Curated ${targetType.replace(/_/g, ' ').toUpperCase()} to Platform`}
                 </Button>
               </Stack>
@@ -1450,9 +1450,9 @@ export function AdminAiScraperView({ embedded = false }) {
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Target Intel Type (Where to Feed)</InputLabel>
+                    <InputLabel>Target Content Type</InputLabel>
                     <Select
-                      label="Target Intel Type (Where to Feed)"
+                      label="Target Content Type"
                       value={editingJob.targetType}
                       onChange={(e) => setEditingJob({ ...editingJob, targetType: e.target.value })}
                     >
@@ -1500,7 +1500,7 @@ export function AdminAiScraperView({ embedded = false }) {
                 fullWidth
                 multiline
                 rows={5}
-                label="Synthesized Content / Intel Data"
+                label="Generated Content"
                 value={editingJob.content}
                 onChange={(e) => setEditingJob({ ...editingJob, content: e.target.value })}
               />
@@ -1559,9 +1559,9 @@ export function AdminAiScraperView({ embedded = false }) {
             />
 
             <FormControl fullWidth>
-              <InputLabel>Target Intel Type</InputLabel>
+              <InputLabel>Target Content Type</InputLabel>
               <Select
-                label="Target Intel Type"
+                label="Target Content Type"
                 value={newFeed.targetType}
                 onChange={(e) => setNewFeed({ ...newFeed, targetType: e.target.value })}
               >

@@ -5,7 +5,7 @@ import { AuthGuard } from 'src/auth/guard';
 // ----------------------------------------------------------------------
 
 export const metadata = {
-  title: `Admin Command Center - ${CONFIG.site.name}`,
+  title: `Admin - ${CONFIG.site.name}`,
 };
 
 export default function Layout({ children }) {

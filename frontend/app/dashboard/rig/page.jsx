@@ -81,7 +81,7 @@ export default function UserRigProfilePage() {
         ramGb: Number(ramGb),
       });
       await checkUserSession?.();
-      setStatusNotice('Gaming Rig Profile successfully saved and synchronized!');
+      setStatusNotice('PC specifications saved.');
       setTimeout(() => setStatusNotice(''), 4000);
     } catch (e) {
       console.error(e);
@@ -97,18 +97,19 @@ export default function UserRigProfilePage() {
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 900 }}>
-            Hardware Profile & Gaming Rig HUD
+            PC Specifications
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Configure your active PC specifications for automated &quot;Can I Run It&quot; compatibility clearance and benchmark tagging.
+            Save your PC hardware specifications for automatic &quot;Can I Run It?&quot; checks and benchmark tagging.
           </Typography>
         </Box>
 
         <Button
-          variant="contained"
           onClick={handleWebGLProbe}
           startIcon={<Iconify icon="solar:cpu-bolt-bold" />}
-          sx={{ fontWeight: 800, bgcolor: '#00F0FF', color: '#000', '&:hover': { bgcolor: '#00C8D6' } }}
+          variant="contained"
+          color="primary"
+          sx={{ fontWeight: 600 }}
         >
           Auto-Detect via WebGL
         </Button>
@@ -197,7 +198,7 @@ export default function UserRigProfilePage() {
                   disabled={saving}
                   sx={{ fontWeight: 800, py: 1.25 }}
                 >
-                  {saving ? <CircularProgress size={22} /> : 'Save & Sync Rig Profile'}
+                  {saving ? <CircularProgress size={22} /> : 'Save PC Specs'}
                 </Button>
               </Stack>
             </Card>
@@ -206,10 +207,10 @@ export default function UserRigProfilePage() {
           <Grid xs={12} md={5}>
             <Card sx={{ p: 3, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', mb: 3 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 900, mb: 1.5 }}>
-                Rig Clearance Preview
+                Compatibility Summary
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-                Your rig configuration is used across the platform to calculate 1% low frame consistency and compatibility tags.
+                Your saved PC specs are used to estimate game compatibility and tag your benchmarks.
               </Typography>
 
               <Stack spacing={1.5}>

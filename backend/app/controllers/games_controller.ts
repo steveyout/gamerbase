@@ -4,9 +4,23 @@ import Game from '#models/game'
 import GameCrack from '#models/game_crack'
 import { igdbService } from '#services/igdb_service'
 import { redisService } from '#services/redis_service'
-import { gameIntelService } from '#services/game_intel_service'
+import { gameIntelService, CURATED_INTEL_SLUGS, type GameIntelProfile } from '#services/game_intel_service'
+import { getGamePlatformInfo } from '#utils/game_platform'
 
 export default class GamesController {
+  private decorateGame(g: Game, customIntel?: GameIntelProfile) {
+    const serialized = g.serialize()
+    const platformInfo = getGamePlatformInfo(serialized)
+    if (!platformInfo.isPc) {
+      serialized.requirements = []
+      serialized.crack = null
+    }
+    return {
+      ...serialized,
+      platformInfo,
+      intel: customIntel ?? gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc),
+    }
+  }
   public async index({ request, response }: HttpContext) {
     const page = request.input('page', 1)
     const limit = request.input('limit', 24)
@@ -15,7 +29,7 @@ export default class GamesController {
     const status = request.input('status') // 'all', 'cracked', 'uncracked', 'drm_free'
     const sortBy = request.input('sortBy', 'rating') // 'rating', 'releaseDate', 'title'
 
-    const cacheKey = `games:list:v4:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
+    const cacheKey = `games:list:v5:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const gamesQuery = Game.query()
         .preload('requirements')
@@ -42,10 +56,16 @@ export default class GamesController {
               lastPage: 1,
               firstPage: 1,
             },
-            data: hybrid.map((g) => ({
-              ...g,
-              intel: gameIntelService.getIntel(g.slug, g.genre),
-            })),
+            data: hybrid.map((g) => {
+              const platformInfo = g.platformInfo || getGamePlatformInfo(g)
+              return {
+                ...g,
+                crack: platformInfo.isPc ? g.crack : null,
+                requirements: platformInfo.isPc ? g.requirements : [],
+                platformInfo,
+                intel: gameIntelService.getIntel(g.slug, g.genre, platformInfo.isPc),
+              }
+            }),
           }
         }
         gamesQuery.where((q) => {
@@ -69,10 +89,7 @@ export default class GamesController {
       // NOTE: paginator.toJSON() returns raw model instances in `data`; spreading them
       // leaks Lucid internals ($attributes, etc.) and drops fields like `title`.
       // Serialize each model explicitly before decorating it.
-      const data = paginated.all().map((g) => ({
-        ...g.serialize(),
-        intel: gameIntelService.getIntel(g.slug, g.genre),
-      }))
+      const data = paginated.all().map((g) => this.decorateGame(g))
 
       return { meta, data }
     })
@@ -82,7 +99,7 @@ export default class GamesController {
 
   public async show({ params, response }: HttpContext) {
     const rawSlug = (params.slug || '').trim().replace(/\/+$/, '')
-    const cacheKey = `games:slug:v4:${rawSlug}`
+    const cacheKey = `games:slug:v5:${rawSlug}`
 
     const cached = await redisService.get(cacheKey)
     if (cached) {
@@ -99,36 +116,63 @@ export default class GamesController {
       return response.status(404).json({ error: 'Game not found', code: 'E_NOT_FOUND' })
     }
 
-    const payload = game.toJSON()
-    ;(payload as any).intel = await gameIntelService.getIntelWithContributions(game.slug, game.genre)
+    const platformInfo = getGamePlatformInfo(game)
+    const customIntel = await gameIntelService.getIntelWithContributions(
+      game.slug,
+      game.genre,
+      platformInfo.isPc
+    )
+    const payload = this.decorateGame(game, customIntel)
 
     await redisService.set(cacheKey, JSON.stringify(payload), 600)
     return response.json(payload)
   }
 
   public async featured({ response }: HttpContext) {
-    const result = await redisService.remember('games:featured:v4', 300, async () => {
-      const featuredGames = await Game.query()
+    const result = await redisService.remember('games:featured:v5', 300, async () => {
+      const curatedPool = await Game.query()
+        .whereIn('slug', CURATED_INTEL_SLUGS)
         .preload('requirements')
         .preload('crack')
         .orderBy('user_rating', 'desc')
-        .limit(6)
 
-      const trending = await Game.query()
+      const curatedPc = curatedPool.filter((g) => getGamePlatformInfo(g).isPc)
+      const featuredGames = curatedPc.slice(0, 6)
+
+      if (featuredGames.length < 6) {
+        const existingIds = new Set(featuredGames.map((g) => g.id))
+        const topRatedPool = await Game.query()
+          .preload('requirements')
+          .preload('crack')
+          .orderBy('user_rating', 'desc')
+          .limit(30)
+        for (const candidate of topRatedPool) {
+          if (featuredGames.length >= 6) break
+          if (existingIds.has(candidate.id)) continue
+          if (!getGamePlatformInfo(candidate).isPc) continue
+          existingIds.add(candidate.id)
+          featuredGames.push(candidate)
+        }
+      }
+
+      const featuredIds = new Set(featuredGames.map((g) => g.id))
+      const distinctPortNotes = curatedPc.filter((g) => !featuredIds.has(g.id)).slice(0, 4)
+      const portNotes =
+        distinctPortNotes.length >= 4
+          ? distinctPortNotes
+          : [...distinctPortNotes, ...curatedPc.filter((g) => !distinctPortNotes.some((p) => p.id === g.id))].slice(0, 4)
+
+      const trendingPool = await Game.query()
         .preload('requirements')
         .preload('crack')
         .orderBy('release_date', 'desc')
-        .limit(8)
+        .limit(20)
+      const trending = trendingPool.filter((g) => getGamePlatformInfo(g).isPc).slice(0, 8)
 
       return {
-        featured: featuredGames.map((g) => ({
-          ...g.serialize(),
-          intel: gameIntelService.getIntel(g.slug, g.genre),
-        })),
-        trending: trending.map((g) => ({
-          ...g.serialize(),
-          intel: gameIntelService.getIntel(g.slug, g.genre),
-        })),
+        featured: featuredGames.map((g) => this.decorateGame(g)),
+        portNotes: portNotes.map((g) => this.decorateGame(g)),
+        trending: trending.map((g) => this.decorateGame(g)),
       }
     })
 
@@ -143,12 +187,33 @@ export default class GamesController {
     const search = request.input('q')
     const page = request.input('page', 1)
     const limit = request.input('limit', 20)
+    const pcOnlyRaw = request.input('pcOnly')
+    const pcOnly =
+      pcOnlyRaw === undefined || pcOnlyRaw === ''
+        ? true
+        : pcOnlyRaw === true || pcOnlyRaw === 'true' || pcOnlyRaw === '1'
 
-    const cacheKey = `cracks:list:v2:${status || 'all'}:${search || ''}:${page}:${limit}`
+    const cacheKey = `cracks:list:v3:${status || 'all'}:${search || ''}:${page}:${limit}:${pcOnly ? 'pc' : 'all'}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const query = GameCrack.query().preload('game', (gq) => {
         gq.preload('requirements')
       })
+
+      if (pcOnly) {
+        const allGames = await Game.query().select('id', 'slug', 'title', 'developer', 'publisher', 'igdbMeta')
+        const nonPcIds = allGames.filter((g) => !getGamePlatformInfo(g).isPc).map((g) => g.id)
+        if (nonPcIds.length > 0) {
+          query.where((q) => {
+            q.whereNull('game_id').orWhereNotIn('game_id', nonPcIds)
+          })
+        }
+        query.whereNot((q) => {
+          q.whereILike('drm_protection', '%Nintendo%')
+            .orWhereILike('drm_protection', '%PlayStation Exclusive%')
+            .orWhereILike('drm_protection', '%Console ROM%')
+            .orWhereILike('drm_protection', '%Proprietary Emulator%')
+        })
+      }
 
       if (status && status !== 'all') {
         query.where('status', status)
@@ -336,8 +401,8 @@ export default class GamesController {
     })
 
     // Invalidate caches so the updated intel appears immediately
-    await redisService.del(`games:slug:v4:${slug}`)
-    await redisService.del(`games:slug:v4:${game.slug}`)
+    await redisService.del(`games:slug:v5:${slug}`)
+    await redisService.del(`games:slug:v5:${game.slug}`)
 
     return response.status(201).json({
       message: `Thank you! Your contribution has been verified and added to ${game.title}.`,

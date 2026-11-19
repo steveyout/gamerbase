@@ -27,6 +27,7 @@ import { AdSlot } from 'src/components/monetization/ad-slot';
 import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { InteractiveCompatibilityCard } from '../components/interactive-compatibility-card';
+import { getGamePlatformInfo } from 'src/utils/game-platform';
 
 export const revalidate = 86400;
 
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `Can I Run ${game.title}? System Requirements & PC FPS Check`,
-    description: `Check if your PC can run ${game.title}. Instant WebGL browser hardware probe, minimum vs recommended requirements, and target resolution clearance scores.`,
+    description: `Check if your PC can run ${game.title}. Browser hardware detection, minimum vs recommended requirements, and expected frame rates.`,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -89,9 +90,11 @@ export default async function CanIRunItGamePage({ params }: Props) {
     notFound();
   }
 
-  const minReq = game.requirements?.find((r: any) => r.tier === 'minimum');
-  const recReq = game.requirements?.find((r: any) => r.tier === 'recommended');
-  const ultraReq = game.requirements?.find((r: any) => r.tier === 'ultra');
+  const platformInfo = getGamePlatformInfo(game);
+  const requirementsList = Array.isArray(game.requirements) ? game.requirements : [];
+  const minReq = requirementsList.find((r: any) => r.tier === 'minimum');
+  const recReq = requirementsList.find((r: any) => r.tier === 'recommended');
+  const ultraReq = requirementsList.find((r: any) => r.tier === 'ultra');
 
   const breadcrumbs = [
     { name: 'Home', url: 'https://gamerbase.co' },
@@ -132,7 +135,7 @@ export default async function CanIRunItGamePage({ params }: Props) {
                 Can I Run {game.title}?
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 750 }}>
-                Automatic WebGL GPU detection tests your PC against official developer requirements to predict 1080p, 1440p, and 4K performance clearance.
+                Browser GPU detection compares your PC against official requirements to estimate 1080p, 1440p, and 4K performance.
               </Typography>
             </Box>
 
@@ -146,14 +149,14 @@ export default async function CanIRunItGamePage({ params }: Props) {
                   textTransform: 'none',
                   color: 'primary.main',
                   borderColor: 'primary.main',
-                  bgcolor: 'rgba(0, 240, 255, 0.05)',
+                  bgcolor: 'rgba(0, 167, 111, 0.06)',
                   px: 2.5,
                   py: 1,
                   borderRadius: 1.5,
                   '&:hover': {
                     borderColor: 'primary.light',
-                    bgcolor: 'rgba(0, 240, 255, 0.15)',
-                    boxShadow: '0 0 12px rgba(0, 240, 255, 0.3)',
+                    bgcolor: 'rgba(0, 167, 111, 0.14)',
+                    
                   },
                 }}
               >
@@ -167,106 +170,141 @@ export default async function CanIRunItGamePage({ params }: Props) {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <AdSlot placement="leaderboard_top" slotId="can_i_run_it_top" refreshIntervalSeconds={30} />
 
-        {/* Dynamic Hardware Probe Bar */}
-        <HardwareProbeBar />
-
-        {/* Interactive Compatibility Engine */}
-        <InteractiveCompatibilityCard gameSlug={slug} gameTitle={game.title} />
-
-        {/* Requirements Table */}
-        <Box sx={{ mt: 5, mb: 5 }}>
-          <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
-            {game.title} Official System Specifications
-          </Typography>
-
-          <Paper variant="outlined" sx={{ borderRadius: 2 }}>
-            <TableContainer>
-              <Table>
-                <TableHead sx={{ bgcolor: 'background.neutral' }}>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Spec Tier</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Minimum (1080p 30 FPS)</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Recommended (1080p 60 FPS)</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Ultra 4K</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
-                    <TableCell>{minReq?.cpuLabel || 'Core i5-6600K / Ryzen 5 1600'}</TableCell>
-                    <TableCell>{recReq?.cpuLabel || 'Core i7-12700 / Ryzen 7 7800X3D'}</TableCell>
-                    <TableCell>{ultraReq?.cpuLabel || 'Core i9-13900K / Ryzen 7 7800X3D'}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
-                    <TableCell>{minReq?.gpuLabel || 'GeForce GTX 1060 / Radeon RX 580'}</TableCell>
-                    <TableCell>{recReq?.gpuLabel || 'GeForce RTX 2060 SUPER / RX 5700 XT'}</TableCell>
-                    <TableCell>{ultraReq?.gpuLabel || 'GeForce RTX 4080 / RTX 4090'}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
-                    <TableCell>{minReq?.minRamGb || 8} GB RAM</TableCell>
-                    <TableCell>{recReq?.minRamGb || 16} GB RAM</TableCell>
-                    <TableCell>{ultraReq?.minRamGb || 32} GB RAM</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
-                    <TableCell>{minReq?.storageGb || 70} GB</TableCell>
-                    <TableCell>{recReq?.storageGb || 70} GB SSD</TableCell>
-                    <TableCell>{ultraReq?.storageGb || 70} GB NVMe SSD</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </TableContainer>
+        {!platformInfo.isPc ? (
+          <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 2.5, mt: 2 }}>
+            <Chip
+              label={`CONSOLE RELEASE • ${platformInfo.platformLabel.toUpperCase()}`}
+              color="info"
+              size="small"
+              sx={{ fontWeight: 800, mb: 1.5 }}
+            />
+            <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
+              Not Released on PC ({platformInfo.platformLabel})
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, maxWidth: 680 }}>
+              {game.title} is a {platformInfo.platformLabel} title with no native Windows PC release. PC hardware compatibility checks, system requirement tables, and discrete GPU benchmarks do not apply.
+            </Typography>
+            <Link href={`/games/${slug}`} style={{ textDecoration: 'none' }}>
+              <Button variant="contained" color="primary" startIcon={<ArrowForwardIcon />} sx={{ fontWeight: 800, textTransform: 'none' }}>
+                Back to {game.title} Overview
+              </Button>
+            </Link>
           </Paper>
-        </Box>
+        ) : (
+          <>
+            {/* Dynamic Hardware Probe Bar */}
+            <HardwareProbeBar />
 
-        {/* Cross-linking GPU Telemetry */}
-        <Typography variant="h6" sx={{ fontWeight: 900, mb: 1.5 }}>
-          Real-world GPU Benchmarks for {game.title}
-        </Typography>
-        <Grid container spacing={2}>
-          {popularGpuSlugs.map((item) => (
-            <Grid item xs={12} sm={6} md={3} key={item.slug}>
-              <Paper
-                variant="outlined"
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  textAlign: 'center',
-                  transition: 'border-color 0.2s',
-                  '&:hover': { borderColor: 'primary.main' },
-                }}
-              >
-                <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 1 }}>
-                  {item.name}
-                </Typography>
-                <Link href={`/games/${slug}/benchmarks/${item.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
-                  <Button
-                    size="small"
+            {/* Interactive Compatibility Engine */}
+            <InteractiveCompatibilityCard gameSlug={slug} gameTitle={game.title} />
+
+            {/* Requirements Table */}
+            <Box sx={{ mt: 5, mb: 5 }}>
+              <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>
+                {game.title} Official System Specifications
+              </Typography>
+
+              {requirementsList.length > 0 ? (
+                <Paper variant="outlined" sx={{ borderRadius: 2 }}>
+                  <TableContainer>
+                    <Table>
+                      <TableHead sx={{ bgcolor: 'background.neutral' }}>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 800 }}>Spec Tier</TableCell>
+                          <TableCell sx={{ fontWeight: 800 }}>Minimum (1080p 30 FPS)</TableCell>
+                          <TableCell sx={{ fontWeight: 800 }}>Recommended (1080p 60 FPS)</TableCell>
+                          <TableCell sx={{ fontWeight: 800 }}>Ultra 4K</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 700 }}>Processor (CPU)</TableCell>
+                          <TableCell>{minReq?.cpuLabel || 'Not specified'}</TableCell>
+                          <TableCell>{recReq?.cpuLabel || 'Not specified'}</TableCell>
+                          <TableCell>{ultraReq?.cpuLabel || 'Not specified'}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 700 }}>Graphics (GPU)</TableCell>
+                          <TableCell>{minReq?.gpuLabel || 'Not specified'}</TableCell>
+                          <TableCell>{recReq?.gpuLabel || 'Not specified'}</TableCell>
+                          <TableCell>{ultraReq?.gpuLabel || 'Not specified'}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 700 }}>Memory (RAM)</TableCell>
+                          <TableCell>{minReq?.minRamGb ? `${minReq.minRamGb} GB RAM` : 'Not specified'}</TableCell>
+                          <TableCell>{recReq?.minRamGb ? `${recReq.minRamGb} GB RAM` : 'Not specified'}</TableCell>
+                          <TableCell>{ultraReq?.minRamGb ? `${ultraReq.minRamGb} GB RAM` : 'Not specified'}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 700 }}>Storage Space</TableCell>
+                          <TableCell>{minReq?.storageGb ? `${minReq.storageGb} GB` : 'Not specified'}</TableCell>
+                          <TableCell>{recReq?.storageGb ? `${recReq.storageGb} GB` : 'Not specified'}</TableCell>
+                          <TableCell>{ultraReq?.storageGb ? `${ultraReq.storageGb} GB` : 'Not specified'}</TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </Paper>
+              ) : (
+                <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.5 }}>
+                    PC System Requirements Pending Verification
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    Official minimum and recommended PC hardware specifications for {game.title} have not been published or verified yet.
+                  </Typography>
+                </Paper>
+              )}
+            </Box>
+
+            {/* Popular GPU Benchmarks */}
+            <Typography variant="h6" sx={{ fontWeight: 900, mb: 1.5 }}>
+              Real-world GPU Benchmarks for {game.title}
+            </Typography>
+            <Grid container spacing={2}>
+              {popularGpuSlugs.map((item) => (
+                <Grid item xs={12} sm={6} md={3} key={item.slug}>
+                  <Paper
                     variant="outlined"
-                    color="primary"
-                    fullWidth
-                    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
                     sx={{
-                      textTransform: 'none',
-                      fontWeight: 800,
-                      color: 'primary.main',
-                      borderColor: 'primary.main',
-                      bgcolor: 'rgba(0, 240, 255, 0.04)',
-                      '&:hover': {
-                        borderColor: 'primary.light',
-                        bgcolor: 'rgba(0, 240, 255, 0.12)',
-                      },
+                      p: 2,
+                      borderRadius: 2,
+                      textAlign: 'center',
+                      transition: 'border-color 0.2s',
+                      '&:hover': { borderColor: 'primary.main' },
                     }}
                   >
-                    View Telemetry
-                  </Button>
-                </Link>
-              </Paper>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 1 }}>
+                      {item.name}
+                    </Typography>
+                    <Link href={`/games/${slug}/benchmarks/${item.slug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="primary"
+                        fullWidth
+                        endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+                        sx={{
+                          textTransform: 'none',
+                          fontWeight: 800,
+                          color: 'primary.main',
+                          borderColor: 'primary.main',
+                          bgcolor: 'background.neutral',
+                          '&:hover': {
+                            borderColor: 'primary.light',
+                            bgcolor: 'rgba(0, 167, 111, 0.08)',
+                          },
+                        }}
+                      >
+                        View Benchmarks
+                      </Button>
+                    </Link>
+                  </Paper>
+                </Grid>
+              ))}
             </Grid>
-          ))}
-        </Grid>
+          </>
+        )}
       </Container>
     </MainLayout>
   );

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -30,6 +30,14 @@ import { api } from 'src/utils/api'
 
 export default function CalculatorsPage() {
   const [activeTab, setActiveTab] = useState(0)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const tabParam = Number(new URLSearchParams(window.location.search).get('tab'))
+    if (Number.isInteger(tabParam) && tabParam >= 0 && tabParam <= 2) {
+      setActiveTab(tabParam)
+    }
+  }, [])
 
   // ---------------- BOTTLENECK CALCULATOR STATE ----------------
   const [cpuId, setCpuId] = useState(1) // Ryzen 7 7800X3D
@@ -149,10 +157,10 @@ export default function CalculatorsPage() {
       <Box sx={{ bgcolor: 'background.neutral', py: { xs: 3, md: 5 } }}>
         <Container maxWidth="lg">
           <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 0.5 }}>
-            Hardware Engineering Multi-Tools
+            PC Hardware Calculators
           </Typography>
           <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-            Precision calculators for hardware pairing, electrical power budgeting, and high-refresh video transport bandwidth.
+            Estimate CPU/GPU balance, PSU wattage headroom, and HDMI 2.1 / DisplayPort bandwidth for your build.
           </Typography>
         </Container>
       </Box>

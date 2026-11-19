@@ -21,7 +21,7 @@ import { SignOutButton } from './sign-out-button';
 
 const GAMER_OPTIONS = [
   {
-    label: 'Gamer Rig HUD',
+    label: 'Dashboard',
     href: paths.dashboard.root,
     icon: <Iconify icon="solar:shield-user-bold-duotone" />,
   },
@@ -36,7 +36,7 @@ const GAMER_OPTIONS = [
     icon: <Iconify icon="solar:chat-round-dots-bold-duotone" />,
   },
   {
-    label: 'Hardware Profile',
+    label: 'PC Specs',
     href: paths.dashboard.rig,
     icon: <Iconify icon="solar:cpu-bolt-bold-duotone" />,
   },
@@ -94,21 +94,20 @@ export function AccountPopover({ sx, ...other }) {
 
           <Stack direction="row" spacing={0.75} sx={{ mt: 1 }}>
             <Chip
-              label={user?.rankTier || 'Rig Builder'}
+              label={user?.rankTier || 'Contributor'}
               size="small"
+              variant="soft"
+              color="primary"
               sx={{
-                height: 20,
                 fontSize: 10,
-                fontWeight: 800,
-                bgcolor: 'rgba(0, 240, 255, 0.15)',
-                color: '#00F0FF',
+                fontWeight: 600,
               }}
             />
             <Chip
               label={`${user?.karma || 0} Rep`}
               size="small"
               color="primary"
-              sx={{ height: 20, fontSize: 10, fontWeight: 800 }}
+              sx={{ fontSize: 10, fontWeight: 600 }}
             />
           </Stack>
         </Box>
@@ -122,9 +121,9 @@ export function AccountPopover({ sx, ...other }) {
               color="error"
               startIcon={<Iconify icon="solar:shield-warning-bold" />}
               onClick={() => handleClickItem(paths.admin.root)}
-              sx={{ fontWeight: 800, fontSize: 11 }}
+              sx={{ fontWeight: 600, fontSize: 11 }}
             >
-              Admin Command Center
+              Admin Panel
             </Button>
           </Box>
         )}

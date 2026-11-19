@@ -43,7 +43,7 @@ export default function UserDiscussionsPage() {
             My Discussions & Shader Fixes
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Intel threads, shader compilation fixes, and performance guides you published.
+            Discussion threads, shader stutter fixes, and performance guides you published.
           </Typography>
         </Box>
 
@@ -55,7 +55,7 @@ export default function UserDiscussionsPage() {
           startIcon={<Iconify icon="solar:chat-round-dots-bold" />}
           sx={{ fontWeight: 800 }}
         >
-          Post New Intel
+          New Post
         </Button>
       </Stack>
 
@@ -94,7 +94,7 @@ export default function UserDiscussionsPage() {
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Chip
-                    label={post.board?.name || 'General Intel'}
+                    label={post.board?.name || 'General'}
                     size="small"
                     color="primary"
                     sx={{ fontWeight: 800, fontSize: 10 }}
@@ -114,7 +114,7 @@ export default function UserDiscussionsPage() {
                 </Stack>
 
                 <Chip
-                  icon={<Iconify icon="solar:bolt-bold" sx={{ color: '#00F0FF' }} />}
+                  icon={<Iconify icon="solar:bolt-bold" sx={{ color: 'primary.main' }} />}
                   label={`${post.helpfulReactionsCount || post.score || 0} Helpful Upvotes`}
                   size="small"
                   variant="outlined"
@@ -144,7 +144,7 @@ export default function UserDiscussionsPage() {
 
               <Stack direction="row" spacing={2} sx={{ pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-                  💬 {post.commentsCount || 0} Replies
+                  {post.commentsCount || 0} Replies
                 </Typography>
               </Stack>
             </Card>

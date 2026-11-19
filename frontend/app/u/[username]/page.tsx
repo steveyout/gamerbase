@@ -160,7 +160,7 @@ export default function UserPublicProfilePage() {
 
   return (
     <MainLayout>
-      <Box sx={{ bgcolor: '#0b0f19', color: '#fff', minHeight: '100vh', py: { xs: 4, md: 6 } }}>
+      <Box sx={{ bgcolor: 'background.default', color: 'text.primary', minHeight: '100vh', py: { xs: 4, md: 6 } }}>
         <Container maxWidth="lg">
           {/* Back button */}
           <Button
@@ -169,7 +169,7 @@ export default function UserPublicProfilePage() {
             sx={{
               color: 'text.secondary',
               mb: 3,
-              '&:hover': { color: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.05)' },
+              '&:hover': { color: 'primary.main', bgcolor: 'rgba(0, 167, 111, 0.08)' },
             }}
           >
             Back
@@ -177,9 +177,9 @@ export default function UserPublicProfilePage() {
 
           {loading && (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 12 }}>
-              <CircularProgress sx={{ color: '#00F0FF', mb: 2 }} />
+              <CircularProgress sx={{ color: 'primary.main', mb: 2 }} />
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                Querying GamerBase Telemetry for u/{normalizedSlug}...
+                Loading profile for u/{normalizedSlug}...
               </Typography>
             </Box>
           )}
@@ -189,25 +189,26 @@ export default function UserPublicProfilePage() {
               sx={{
                 p: 5,
                 textAlign: 'center',
-                bgcolor: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid rgba(255, 0, 85, 0.3)',
+                bgcolor: 'background.paper',
+                border: '1px solid',
+                borderColor: 'divider',
                 borderRadius: 2,
               }}
             >
-              <Typography variant="h4" sx={{ color: '#FF0055', fontWeight: 800, mb: 1 }}>
-                Gamer Not Found
+              <Typography variant="h4" sx={{ color: 'error.main', fontWeight: 700, mb: 1 }}>
+                Profile Not Found
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3 }}>
-                We could not locate any public gaming telemetry or rig profile for &quot;u/{normalizedSlug}&quot;.
+                No public profile found for &quot;u/{normalizedSlug}&quot;.
               </Typography>
               <Button
                 variant="outlined"
                 component={Link}
                 href="/community"
                 sx={{
-                  color: '#00F0FF',
-                  borderColor: '#00F0FF',
-                  '&:hover': { borderColor: '#fff', bgcolor: 'rgba(0, 240, 255, 0.1)' },
+                  color: 'primary.main',
+                  borderColor: 'primary.main',
+                  '&:hover': { borderColor: 'primary.dark', bgcolor: 'rgba(0, 167, 111, 0.08)' },
                 }}
               >
                 Return to Community
@@ -225,10 +226,10 @@ export default function UserPublicProfilePage() {
                   borderRadius: 3,
                   position: 'relative',
                   overflow: 'hidden',
-                  bgcolor: 'rgba(18, 26, 43, 0.85)',
-                  border: '1px solid rgba(0, 240, 255, 0.2)',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-                  backgroundImage: 'radial-gradient(circle at top right, rgba(0, 240, 255, 0.08), transparent 70%)',
+                  bgcolor: 'background.paper',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  boxShadow: 1,
                 }}
               >
                 <Grid container spacing={3} alignItems="center">
@@ -240,9 +241,8 @@ export default function UserPublicProfilePage() {
                         sx={{
                           width: { xs: 88, md: 108 },
                           height: { xs: 88, md: 108 },
-                          border: `3px solid ${profile.rank.rankColor || '#00F0FF'}`,
-                          boxShadow: `0 0 20px ${profile.rank.rankColor}44`,
-                          bgcolor: '#1e293b',
+                          border: `3px solid ${profile.rank.rankColor || '#00A76F'}`,
+                          bgcolor: 'background.neutral',
                           fontSize: 36,
                           fontWeight: 800,
                         }}
@@ -258,7 +258,7 @@ export default function UserPublicProfilePage() {
                           width: 16,
                           height: 16,
                           borderRadius: '50%',
-                          border: '2px solid #0b0f19',
+                          border: '2px solid', borderColor: 'background.paper',
                         }}
                       />
                     </Box>
@@ -272,7 +272,7 @@ export default function UserPublicProfilePage() {
                       {profile.role === 'admin' && (
                         <Chip
                           icon={<SecurityIcon style={{ color: '#fff', fontSize: 16 }} />}
-                          label="Platform Architect"
+                          label="Admin"
                           size="small"
                           sx={{ bgcolor: '#EF4444', color: '#fff', fontWeight: 800 }}
                         />
@@ -280,7 +280,7 @@ export default function UserPublicProfilePage() {
                       {profile.role === 'moderator' && (
                         <Chip
                           icon={<VerifiedUserIcon style={{ color: '#fff', fontSize: 16 }} />}
-                          label="Apex Moderator"
+                          label="Moderator"
                           size="small"
                           sx={{ bgcolor: '#8B5CF6', color: '#fff', fontWeight: 800 }}
                         />
@@ -300,7 +300,7 @@ export default function UserPublicProfilePage() {
 
                     <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                       GamerBase Member since {fRelativeOrDate(profile.createdAt)} • Contribution Score:{' '}
-                      <Box component="span" sx={{ color: '#00F0FF', fontWeight: 700 }}>
+                      <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
                         {profile.rank.points} XP
                       </Box>
                     </Typography>
@@ -308,28 +308,28 @@ export default function UserPublicProfilePage() {
                     {/* Quick Stat Chips */}
                     <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
                       <Chip
-                        icon={<SpeedIcon style={{ fontSize: 16, color: '#00F0FF' }} />}
+                        icon={<SpeedIcon style={{ fontSize: 16, color: '#00A76F' }} />}
                         label={`${profile.stats.benchmarksCount} Benchmarks`}
                         size="small"
-                        sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)', color: '#fff' }}
+                        sx={{ bgcolor: 'background.neutral', color: 'text.primary', border: '1px solid', borderColor: 'divider' }}
                       />
                       <Chip
                         icon={<CheckCircleIcon style={{ fontSize: 16, color: '#10B981' }} />}
                         label={`${profile.stats.solutionsCount} Solutions`}
                         size="small"
-                        sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)', color: '#fff' }}
+                        sx={{ bgcolor: 'background.neutral', color: 'text.primary', border: '1px solid', borderColor: 'divider' }}
                       />
                       <Chip
                         icon={<ForumIcon style={{ fontSize: 16, color: '#F59E0B' }} />}
                         label={`${profile.stats.postsCount} Discussions`}
                         size="small"
-                        sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)', color: '#fff' }}
+                        sx={{ bgcolor: 'background.neutral', color: 'text.primary', border: '1px solid', borderColor: 'divider' }}
                       />
                       <Chip
                         icon={<BoltIcon style={{ fontSize: 16, color: '#EC4899' }} />}
                         label={`${profile.stats.helpfulReactions} Helpful Upvotes`}
                         size="small"
-                        sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)', color: '#fff' }}
+                        sx={{ bgcolor: 'background.neutral', color: 'text.primary', border: '1px solid', borderColor: 'divider' }}
                       />
                     </Stack>
                   </Grid>
@@ -341,9 +341,9 @@ export default function UserPublicProfilePage() {
                         startIcon={copied ? <CheckCircleIcon sx={{ color: '#10B981' }} /> : <ContentCopyIcon />}
                         onClick={handleCopyLink}
                         sx={{
-                          color: copied ? '#10B981' : '#00F0FF',
-                          borderColor: copied ? '#10B981' : 'rgba(0, 240, 255, 0.4)',
-                          '&:hover': { borderColor: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.08)' },
+                          color: copied ? 'success.main' : 'primary.main',
+                          borderColor: copied ? 'success.main' : 'primary.main',
+                          '&:hover': { borderColor: 'primary.dark', bgcolor: 'rgba(0, 167, 111, 0.08)' },
                         }}
                       >
                         {copied ? 'Copied Link!' : 'Share Profile'}
@@ -353,14 +353,14 @@ export default function UserPublicProfilePage() {
                 </Grid>
               </Paper>
 
-              {/* Rig Rank & Progression Card */}
+              {/* Contributor Rank & Progression Card */}
               <Paper
                 sx={{
                   p: 3,
                   borderRadius: 3,
-                  bgcolor: 'rgba(18, 26, 43, 0.65)',
-                  border: `1px solid ${profile.rank.rankColor}44`,
-                  background: `linear-gradient(135deg, rgba(18, 26, 43, 0.8) 0%, ${profile.rank.rankColor}11 100%)`,
+                  bgcolor: 'background.paper',
+                  border: '1px solid',
+                  borderColor: 'divider',
                 }}
               >
                 <Grid container spacing={3} alignItems="center">
@@ -370,7 +370,7 @@ export default function UserPublicProfilePage() {
                         <EmojiEventsIcon sx={{ color: profile.rank.rankColor, fontSize: 32 }} />
                         <Box>
                           <Typography variant="caption" sx={{ color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 1 }}>
-                            Current Rig Rank Tier
+                            Contributor Rank
                           </Typography>
                           <Typography variant="h5" sx={{ fontWeight: 900, color: profile.rank.rankColor }}>
                             {profile.rank.rankTier}
@@ -388,10 +388,11 @@ export default function UserPublicProfilePage() {
                             label={`✓ ${perk}`}
                             size="small"
                             sx={{
-                              bgcolor: 'rgba(255, 255, 255, 0.04)',
-                              color: '#cbd5e1',
+                              bgcolor: 'background.neutral',
+                              color: 'text.secondary',
                               fontSize: 11,
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
+                              border: '1px solid',
+                              borderColor: 'divider',
                             }}
                           />
                         ))}
@@ -404,12 +405,13 @@ export default function UserPublicProfilePage() {
                       sx={{
                         p: 2.5,
                         borderRadius: 2,
-                        bgcolor: 'rgba(0, 0, 0, 0.25)',
-                        border: '1px solid rgba(255, 255, 255, 0.05)',
+                        bgcolor: 'background.neutral',
+                        border: '1px solid',
+                        borderColor: 'divider',
                       }}
                     >
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#fff' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                           Tier Progression ({profile.rank.points} / {profile.rank.nextTierThreshold || 'MAX'} XP)
                         </Typography>
                         <Typography variant="caption" sx={{ color: profile.rank.rankColor, fontWeight: 800 }}>
@@ -423,17 +425,17 @@ export default function UserPublicProfilePage() {
                         sx={{
                           height: 10,
                           borderRadius: 5,
-                          bgcolor: 'rgba(255, 255, 255, 0.08)',
+                          bgcolor: 'action.hover',
                           '& .MuiLinearProgress-bar': {
                             borderRadius: 5,
-                            bgcolor: profile.rank.rankColor || '#00F0FF',
+                            bgcolor: profile.rank.rankColor || '#00A76F',
                           },
                           mb: 1.5,
                         }}
                       />
 
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Earn XP by submitting verified frame telemetry (+25 XP), authoring accepted fixes (+20 XP), starting discussions (+15 XP), and community karma upvotes.
+                        Earn XP by submitting verified FPS benchmarks (+25 XP), writing accepted fixes (+20 XP), starting discussions (+15 XP), and receiving helpful votes.
                       </Typography>
                     </Box>
                   </Grid>
@@ -443,7 +445,7 @@ export default function UserPublicProfilePage() {
               {/* Hardware Battlestation Specs Showcase */}
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 800, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <MemoryIcon sx={{ color: '#00F0FF' }} /> Verified Battlestation Hardware Rig
+                  <MemoryIcon sx={{ color: 'primary.main' }} /> PC Specifications
                 </Typography>
 
                 <Grid container spacing={2}>
@@ -452,12 +454,13 @@ export default function UserPublicProfilePage() {
                       sx={{
                         p: 2.5,
                         borderRadius: 2,
-                        bgcolor: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
                         height: '100%',
                       }}
                     >
-                      <Typography variant="caption" sx={{ color: '#00F0FF', fontWeight: 800, textTransform: 'uppercase' }}>
+                      <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, textTransform: 'uppercase' }}>
                         Graphics Processing Unit
                       </Typography>
                       <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5, mb: 0.5, wordBreak: 'break-word' }}>
@@ -474,8 +477,9 @@ export default function UserPublicProfilePage() {
                       sx={{
                         p: 2.5,
                         borderRadius: 2,
-                        bgcolor: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
                         height: '100%',
                       }}
                     >
@@ -486,7 +490,7 @@ export default function UserPublicProfilePage() {
                         {profile.hardwareProfile?.cpuModel || 'Ryzen 7 7800X3D'}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        Multi-Core Gaming Architecture
+                        Processor
                       </Typography>
                     </Paper>
                   </Grid>
@@ -496,8 +500,9 @@ export default function UserPublicProfilePage() {
                       sx={{
                         p: 2.5,
                         borderRadius: 2,
-                        bgcolor: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
                         height: '100%',
                       }}
                     >
@@ -518,8 +523,9 @@ export default function UserPublicProfilePage() {
                       sx={{
                         p: 2.5,
                         borderRadius: 2,
-                        bgcolor: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
                         height: '100%',
                       }}
                     >
@@ -551,14 +557,14 @@ export default function UserPublicProfilePage() {
                           sx={{
                             p: 2,
                             borderRadius: 2,
-                            bgcolor: 'rgba(255, 255, 255, 0.02)',
+                            bgcolor: 'background.paper',
                             border: `1px solid ${b.color}33`,
                             display: 'flex',
                             alignItems: 'center',
                             gap: 2,
                             transition: 'all 0.2s',
                             '&:hover': {
-                              bgcolor: 'rgba(255, 255, 255, 0.04)',
+                              bgcolor: 'background.neutral',
                               borderColor: b.color,
                               transform: 'translateY(-2px)',
                             },
@@ -602,26 +608,26 @@ export default function UserPublicProfilePage() {
                   onChange={(_, val) => setActiveTab(val)}
                   sx={{
                     mb: 3,
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderBottom: '1px solid', borderColor: 'divider',
                     '& .MuiTab-root': {
                       color: 'text.secondary',
                       fontWeight: 700,
                       textTransform: 'none',
                       fontSize: 15,
-                      '&.Mui-selected': { color: '#00F0FF' },
+                      '&.Mui-selected': { color: 'primary.main' },
                     },
-                    '& .MuiTabs-indicator': { bgcolor: '#00F0FF' },
+                    '& .MuiTabs-indicator': { bgcolor: 'primary.main' },
                   }}
                 >
                   <Tab label={`Verified Benchmarks (${profile.recentBenchmarks.length})`} />
                   <Tab label={`Discussions & Fixes (${profile.recentPosts.length})`} />
                 </Tabs>
 
-                {/* Tab 0: Telemetry Benchmarks */}
+                {/* Tab 0: Benchmarks */}
                 {activeTab === 0 && (
                   <Stack spacing={2}>
                     {profile.recentBenchmarks.length === 0 ? (
-                      <Paper sx={{ p: 4, textAlign: 'center', bgcolor: 'rgba(255, 255, 255, 0.02)', borderRadius: 2 }}>
+                      <Paper sx={{ p: 4, textAlign: 'center', bgcolor: 'background.paper', borderRadius: 2 }}>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           No public benchmark runs recorded for this gamer yet.
                         </Typography>
@@ -633,8 +639,8 @@ export default function UserPublicProfilePage() {
                           sx={{
                             p: 2.5,
                             borderRadius: 2,
-                            bgcolor: 'rgba(255, 255, 255, 0.02)',
-                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            bgcolor: 'background.paper',
+                            border: '1px solid', borderColor: 'divider',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
@@ -642,8 +648,8 @@ export default function UserPublicProfilePage() {
                             gap: 2,
                             transition: 'all 0.2s',
                             '&:hover': {
-                              borderColor: 'rgba(0, 240, 255, 0.4)',
-                              bgcolor: 'rgba(0, 240, 255, 0.03)',
+                              borderColor: 'primary.main',
+                              bgcolor: 'rgba(0, 167, 111, 0.04)',
                             },
                           }}
                         >
@@ -653,10 +659,10 @@ export default function UserPublicProfilePage() {
                               href={`/games/${b.gameSlug}`}
                               variant="subtitle1"
                               sx={{
-                                fontWeight: 800,
-                                color: '#fff',
+                                fontWeight: 700,
+                                color: 'text.primary',
                                 textDecoration: 'none',
-                                '&:hover': { color: '#00F0FF' },
+                                '&:hover': { color: 'primary.main' },
                               }}
                             >
                               {b.gameTitle}
@@ -668,7 +674,7 @@ export default function UserPublicProfilePage() {
 
                           <Stack direction="row" spacing={3} alignItems="center">
                             <Box sx={{ textAlign: 'right' }}>
-                              <Typography variant="h6" sx={{ fontWeight: 900, color: '#00F0FF', lineHeight: 1 }}>
+                              <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                                 {Math.round(Number(b.avgFps))} FPS
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -679,10 +685,10 @@ export default function UserPublicProfilePage() {
                               label={b.resolution.toUpperCase()}
                               size="small"
                               sx={{
-                                bgcolor: 'rgba(0, 240, 255, 0.1)',
-                                color: '#00F0FF',
-                                fontWeight: 800,
-                                border: '1px solid rgba(0, 240, 255, 0.3)',
+                                bgcolor: 'rgba(0, 167, 111, 0.1)',
+                                color: 'primary.main',
+                                fontWeight: 600,
+                                border: '1px solid rgba(0, 167, 111, 0.3)',
                               }}
                             />
                           </Stack>
@@ -696,7 +702,7 @@ export default function UserPublicProfilePage() {
                 {activeTab === 1 && (
                   <Stack spacing={2}>
                     {profile.recentPosts.length === 0 ? (
-                      <Paper sx={{ p: 4, textAlign: 'center', bgcolor: 'rgba(255, 255, 255, 0.02)', borderRadius: 2 }}>
+                      <Paper sx={{ p: 4, textAlign: 'center', bgcolor: 'background.paper', borderRadius: 2 }}>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           No community discussion threads authored yet.
                         </Typography>
@@ -708,12 +714,12 @@ export default function UserPublicProfilePage() {
                           sx={{
                             p: 2.5,
                             borderRadius: 2,
-                            bgcolor: 'rgba(255, 255, 255, 0.02)',
-                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            bgcolor: 'background.paper',
+                            border: '1px solid', borderColor: 'divider',
                             transition: 'all 0.2s',
                             '&:hover': {
-                              borderColor: 'rgba(0, 240, 255, 0.4)',
-                              bgcolor: 'rgba(0, 240, 255, 0.03)',
+                              borderColor: 'primary.main',
+                              bgcolor: 'rgba(0, 167, 111, 0.04)',
                             },
                           }}
                         >
@@ -721,20 +727,20 @@ export default function UserPublicProfilePage() {
                             <Chip
                               label={`g/${p.boardSlug || p.boardName}`}
                               size="small"
-                              sx={{ bgcolor: 'rgba(255, 255, 255, 0.08)', color: '#94a3b8', fontSize: 11, fontWeight: 700 }}
+                              sx={{ bgcolor: 'background.neutral', color: 'text.secondary', fontSize: 11, fontWeight: 600 }}
                             />
                             {p.game && (
                               <Chip
                                 component={Link}
                                 href={`/games/${p.game.slug}`}
                                 clickable
-                                icon={<SportsEsportsIcon style={{ fontSize: 14, color: '#00F0FF' }} />}
+                                icon={<SportsEsportsIcon style={{ fontSize: 14, color: '#00A76F' }} />}
                                 label={p.game.title}
                                 size="small"
                                 sx={{
-                                  bgcolor: 'rgba(0, 240, 255, 0.12)',
-                                  color: '#00F0FF',
-                                  border: '1px solid rgba(0, 240, 255, 0.35)',
+                                  bgcolor: 'rgba(0, 167, 111, 0.1)',
+                                  color: 'primary.main',
+                                  border: '1px solid rgba(0, 167, 111, 0.3)',
                                   fontWeight: 800,
                                   fontSize: 11,
                                   textDecoration: 'none',
@@ -759,23 +765,23 @@ export default function UserPublicProfilePage() {
                             href={`/community/${p.boardSlug}/${p.slug}`}
                             variant="subtitle1"
                             sx={{
-                              fontWeight: 800,
-                              color: '#fff',
+                              fontWeight: 700,
+                              color: 'text.primary',
                               textDecoration: 'none',
                               display: 'block',
                               mb: 1,
-                              '&:hover': { color: '#00F0FF' },
+                              '&:hover': { color: 'primary.main' },
                             }}
                           >
                             {p.title}
                           </Typography>
 
                           <Stack direction="row" spacing={2} alignItems="center">
-                            <Typography variant="caption" sx={{ color: '#00F0FF', fontWeight: 700 }}>
-                              ▲ {p.score} Upvotes
+                            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                              {p.score} Upvotes
                             </Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                              💬 {p.commentsCount} Comments
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                              {p.commentsCount} Comments
                             </Typography>
                           </Stack>
                         </Paper>
@@ -790,14 +796,14 @@ export default function UserPublicProfilePage() {
                 severity="info"
                 icon={<SecurityIcon fontSize="inherit" />}
                 sx={{
-                  bgcolor: 'rgba(0, 240, 255, 0.05)',
-                  color: '#94a3b8',
-                  border: '1px solid rgba(0, 240, 255, 0.2)',
+                  bgcolor: 'rgba(0, 167, 111, 0.06)',
+                  color: 'text.secondary',
+                  border: '1px solid rgba(0, 167, 111, 0.25)',
                   borderRadius: 2,
-                  '& .MuiAlert-icon': { color: '#00F0FF' },
+                  '& .MuiAlert-icon': { color: 'primary.main' },
                 }}
               >
-                GamerBase Public Identity Protection: This page strictly exhibits verified hardware telemetry, community karma, and gaming discussion contributions. Personal contact details, account settings, and sensitive credentials remain securely protected.
+                Public Profile Privacy: This page displays verified PC benchmarks, community reputation, and public forum contributions. Account details and credentials remain private.
               </Alert>
             </Stack>
           )}

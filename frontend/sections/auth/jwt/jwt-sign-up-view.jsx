@@ -98,7 +98,7 @@ export function JwtSignUpView() {
     name: 'Personal Gravatar',
     game: 'Gravatar Network',
     imageUrl: selectedAvatarUrl,
-    badgeColor: '#00F0FF',
+    badgeColor: '#00A76F',
     flair: 'Verified Gravatar',
   };
 
@@ -145,7 +145,7 @@ export function JwtSignUpView() {
   const renderHead = (
     <Stack spacing={1.5} sx={{ mb: 4, textAlign: { xs: 'center', sm: 'left' } }}>
       <Typography variant="h4" sx={{ fontWeight: 900 }}>
-        Join the GamerBase Guild
+        Create your GamerBase account
       </Typography>
 
       <Stack direction="row" spacing={0.5} justifyContent={{ xs: 'center', sm: 'flex-start' }}>
@@ -183,7 +183,6 @@ export function JwtSignUpView() {
             width: 50,
             height: 50,
             border: `2px solid ${currentAvatar.badgeColor}`,
-            boxShadow: `0 0 10px ${currentAvatar.badgeColor}40`,
             bgcolor: 'background.paper',
           }}
         />
@@ -205,7 +204,7 @@ export function JwtSignUpView() {
             />
           </Stack>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Free Gravatars Vault • {currentAvatar.flair}
+            Preset Avatar • {currentAvatar.flair}
           </Typography>
         </Box>
       </Stack>

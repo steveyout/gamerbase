@@ -20,7 +20,7 @@ export const GAME_AVATARS: GameAvatar[] = [
     category: 'Cyber Bots',
     style: 'robohash',
     imageUrl: 'https://www.gravatar.com/avatar/089370f56427307c1a1533ea701f2a70?s=240&d=robohash&r=pg',
-    badgeColor: '#00F0FF',
+    badgeColor: '#00A76F',
     flair: 'Night City Legend',
   },
   {

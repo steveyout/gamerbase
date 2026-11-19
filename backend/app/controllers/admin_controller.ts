@@ -24,6 +24,7 @@ import EmailCampaign from '#models/email_campaign'
 import CrackUpdated from '#events/crack_updated'
 import MassCommunicationDispatched from '#events/mass_communication_dispatched'
 import { igdbService } from '#services/igdb_service'
+import { getGamePlatformInfo } from '#utils/game_platform'
 import { redisService } from '#services/redis_service'
 import { queueService } from '#services/queue_service'
 import { eventLoggerService } from '#services/event_logger_service'
@@ -697,7 +698,16 @@ export default class AdminController {
 
     const paginated = await query.paginate(page, limit)
     const { meta } = paginated.toJSON()
-    return response.ok({ meta, data: paginated.all().map((g) => g.serialize()) })
+    return response.ok({
+      meta,
+      data: paginated.all().map((g) => {
+        const serialized = g.serialize()
+        return {
+          ...serialized,
+          platformInfo: getGamePlatformInfo(serialized),
+        }
+      }),
+    })
   }
 
   /**
@@ -1125,11 +1135,33 @@ export default class AdminController {
     const search = (request.input('search', '') || request.input('q', '')).trim()
     const status = request.input('status', '')
     const paginate = request.input('paginate', false)
+    const pcOnlyRaw = request.input('pcOnly')
+    const isPublicCracksRoute = !request.url().includes('/admin/')
+    const pcOnly =
+      pcOnlyRaw === undefined || pcOnlyRaw === ''
+        ? isPublicCracksRoute
+        : pcOnlyRaw === true || pcOnlyRaw === 'true' || pcOnlyRaw === '1'
 
     const query = GameCrack.query()
       .preload('game', (gq) => gq.preload('requirements'))
       .orderBy('updated_at', 'desc')
       .orderBy('created_at', 'desc')
+
+    if (pcOnly) {
+      const allGames = await Game.query().select('id', 'slug', 'title', 'developer', 'publisher', 'igdbMeta')
+      const nonPcIds = allGames.filter((g) => !getGamePlatformInfo(g).isPc).map((g) => g.id)
+      if (nonPcIds.length > 0) {
+        query.where((q) => {
+          q.whereNull('game_id').orWhereNotIn('game_id', nonPcIds)
+        })
+      }
+      query.whereNot((q) => {
+        q.whereILike('drm_protection', '%Nintendo%')
+          .orWhereILike('drm_protection', '%PlayStation Exclusive%')
+          .orWhereILike('drm_protection', '%Console ROM%')
+          .orWhereILike('drm_protection', '%Proprietary Emulator%')
+      })
+    }
 
     if (search) {
       query.where((q) => {

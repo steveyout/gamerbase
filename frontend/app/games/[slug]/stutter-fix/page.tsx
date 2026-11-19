@@ -24,6 +24,7 @@ import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
 import { fRelativeOrDate } from 'src/utils/format-time';
+import { getGamePlatformInfo } from 'src/utils/game-platform';
 
 export const revalidate = 86400;
 
@@ -86,6 +87,44 @@ export default async function GameStutterFixPage({ params }: Props) {
   }
 
   const { game, verifiedFixes, optimalGpus } = data;
+  const platformInfo = getGamePlatformInfo(game);
+
+  if (!platformInfo.isPc) {
+    return (
+      <MainLayout>
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', url: 'https://gamerbase.co' },
+            { name: 'Games', url: 'https://gamerbase.co/games' },
+            { name: game.title, url: `https://gamerbase.co/games/${slug}` },
+            { name: 'Stutter Fixes', url: `https://gamerbase.co/games/${slug}/stutter-fix` },
+          ]}
+        />
+        <GameJsonLd game={game} />
+        <Container maxWidth="lg" sx={{ py: 6 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 2.5 }}>
+            <Chip
+              label={`CONSOLE RELEASE • ${platformInfo.platformLabel.toUpperCase()}`}
+              color="info"
+              size="small"
+              sx={{ fontWeight: 800, mb: 1.5 }}
+            />
+            <Typography variant="h4" sx={{ fontWeight: 900, mb: 1 }}>
+              PC Frame-Pacing Fixes Not Applicable
+            </Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3, maxWidth: 680 }}>
+              {game.title} is released for {platformInfo.platformLabel} and does not have a native PC version. DX12 shader compilation, DirectStorage tweaks, and GPU frametime optimizations apply only to PC releases.
+            </Typography>
+            <Link href={`/games/${slug}`} style={{ textDecoration: 'none' }}>
+              <Button variant="contained" endIcon={<ArrowForwardIcon />} sx={{ fontWeight: 800, textTransform: 'none' }}>
+                Back to {game.title} Overview
+              </Button>
+            </Link>
+          </Paper>
+        </Container>
+      </MainLayout>
+    );
+  }
 
   const breadcrumbs = [
     { name: 'Home', url: 'https://gamerbase.co' },
@@ -234,7 +273,7 @@ export default async function GameStutterFixPage({ params }: Props) {
                           </Typography>
                         </Link>
                         <Chip
-                          label={post.author?.rankTier || 'Rig Builder'}
+                          label={post.author?.rankTier || 'Contributor'}
                           size="small"
                           sx={{ height: 16, fontSize: 9, fontWeight: 800 }}
                         />
@@ -246,7 +285,7 @@ export default async function GameStutterFixPage({ params }: Props) {
                           endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
                           sx={{ fontWeight: 800, fontSize: 12, textTransform: 'none' }}
                         >
-                          Read Full Telemetry & Comments
+                          Read Full Guide & Comments
                         </Button>
                       </Link>
                     </Stack>
@@ -259,11 +298,11 @@ export default async function GameStutterFixPage({ params }: Props) {
                   No Confirmed Stutter Fixes Yet
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
-                  Be the first rig builder to diagnose frametime drops and publish an optimization guide for {game.title}.
+                  Be the first to share frametime diagnostics and an optimization guide for {game.title}.
                 </Typography>
                 <Link href="/community" style={{ textDecoration: 'none' }}>
                   <Button variant="contained" sx={{ fontWeight: 800 }}>
-                    Publish Telemetry Fix
+                    Post Optimization Guide
                   </Button>
                 </Link>
               </Paper>

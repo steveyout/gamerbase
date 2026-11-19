@@ -40,7 +40,7 @@ export function GameAvatarPickerDialog({
   selectedAvatarUrl,
   onSelectAvatar,
   isLoading = false,
-  title = 'Gaming Avatar Vault (20 Free Gravatars)',
+  title = 'Choose an Avatar',
   userEmail = '',
 }) {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -59,7 +59,7 @@ export function GameAvatarPickerDialog({
     game: 'Gravatar Network',
     category: 'Custom Email Gravatar',
     flair: 'Verified Identity',
-    badgeColor: '#00F0FF',
+    badgeColor: '#00A76F',
     imageUrl: previewUrl,
   };
 
@@ -86,7 +86,6 @@ export function GameAvatarPickerDialog({
         sx: {
           borderRadius: 2.5,
           bgcolor: 'background.default',
-          backgroundImage: 'radial-gradient(ellipse at top, rgba(0, 240, 255, 0.06), transparent 70%)',
           border: '1px solid',
           borderColor: 'divider',
         },
@@ -99,8 +98,8 @@ export function GameAvatarPickerDialog({
               width: 38,
               height: 38,
               borderRadius: 1.5,
-              bgcolor: 'rgba(0, 240, 255, 0.12)',
-              color: '#00F0FF',
+              bgcolor: 'rgba(0, 167, 111, 0.12)',
+              color: 'primary.main',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -148,7 +147,6 @@ export function GameAvatarPickerDialog({
                 width: 68,
                 height: 68,
                 border: `3px solid ${currentPreview.badgeColor}`,
-                boxShadow: `0 0 16px ${currentPreview.badgeColor}40`,
                 bgcolor: 'background.neutral',
               }}
             />
@@ -196,7 +194,7 @@ export function GameAvatarPickerDialog({
             borderRadius: 2,
             border: '1px dashed',
             borderColor: 'primary.dark',
-            bgcolor: 'rgba(0, 240, 255, 0.03)',
+            bgcolor: 'background.neutral',
           }}
         >
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main', display: 'block', mb: 1 }}>
@@ -281,11 +279,10 @@ export function GameAvatarPickerDialog({
                   sx={{
                     borderRadius: 2,
                     border: '1px solid',
-                    borderColor: isChosen ? avatar.badgeColor : 'rgba(255, 255, 255, 0.08)',
+                    borderColor: isChosen ? avatar.badgeColor : 'divider',
                     bgcolor: isChosen ? `${avatar.badgeColor}12` : 'background.paper',
                     transition: 'all 0.2s ease',
                     transform: isChosen ? 'scale(1.02)' : 'none',
-                    boxShadow: isChosen ? `0 0 14px ${avatar.badgeColor}33` : 'none',
                     '&:hover': {
                       borderColor: avatar.badgeColor,
                     },
@@ -326,7 +323,6 @@ export function GameAvatarPickerDialog({
                       size="small"
                       sx={{
                         mt: 1,
-                        height: 18,
                         fontSize: 9.5,
                         fontWeight: 700,
                         bgcolor: `${avatar.badgeColor}15`,

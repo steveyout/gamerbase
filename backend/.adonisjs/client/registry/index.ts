@@ -114,6 +114,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"reviews"]],
     types: placeholder as Registry['games.reviews.list']['types'],
   },
+  'games.watchlist.get': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/:id/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[1,"id"],[0,"watchlist"]],
+    types: placeholder as Registry['games.watchlist.get']['types'],
+  },
   'games.watchlist.status': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/games/:id/watchlist-status',
@@ -197,6 +203,24 @@ const routes = {
     pattern: '/api/v1/watchlist',
     tokens: [[0,"api"],[0,"v1"],[0,"watchlist"]],
     types: placeholder as Registry['watchlist.index']['types'],
+  },
+  'watchlist.status': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/watchlist/status/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"watchlist"],[0,"status"],[1,"id"]],
+    types: placeholder as Registry['watchlist.status']['types'],
+  },
+  'watchlist.set': {
+    methods: ["POST"],
+    pattern: '/api/v1/watchlist',
+    tokens: [[0,"api"],[0,"v1"],[0,"watchlist"]],
+    types: placeholder as Registry['watchlist.set']['types'],
+  },
+  'watchlist.delete': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/watchlist/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"watchlist"],[1,"id"]],
+    types: placeholder as Registry['watchlist.delete']['types'],
   },
   'games.search_igdb': {
     methods: ["GET","HEAD"],

@@ -22,6 +22,7 @@ export type ScannedRoutes = {
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.get': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.watchlist.set': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -36,6 +37,9 @@ export type ScannedRoutes = {
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
     'watchlist.me': { paramsTuple?: []; params?: {} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
+    'watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.set': { paramsTuple?: []; params?: {} }
+    'watchlist.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'games.sync_igdb': { paramsTuple: [ParamValue]; params: {'igdbId': ParamValue} }
@@ -190,6 +194,7 @@ export type ScannedRoutes = {
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.get': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -197,6 +202,7 @@ export type ScannedRoutes = {
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
     'watchlist.me': { paramsTuple?: []; params?: {} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
+    'watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'hardware.search': { paramsTuple?: []; params?: {} }
@@ -263,6 +269,7 @@ export type ScannedRoutes = {
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.reviews.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'games.watchlist.get': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.trivia.list': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -270,6 +277,7 @@ export type ScannedRoutes = {
     'public.dropdown_options': { paramsTuple?: []; params?: {} }
     'watchlist.me': { paramsTuple?: []; params?: {} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
+    'watchlist.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.search_igdb': { paramsTuple?: []; params?: {} }
     'games.popular_igdb': { paramsTuple?: []; params?: {} }
     'hardware.search': { paramsTuple?: []; params?: {} }
@@ -335,6 +343,7 @@ export type ScannedRoutes = {
     'games.reviews.vote': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
     'games.trivia.submit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.contribute_intel': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'watchlist.set': { paramsTuple?: []; params?: {} }
     'games.sync_igdb': { paramsTuple: [ParamValue]; params: {'igdbId': ParamValue} }
     'hardware.probe_match': { paramsTuple?: []; params?: {} }
     'hardware.evaluate_compatibility': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -387,6 +396,7 @@ export type ScannedRoutes = {
   DELETE: {
     'games.watchlist.remove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'games.reviews.delete': { paramsTuple: [ParamValue]; params: {'reviewId': ParamValue} }
+    'watchlist.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.delete_audit_log': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.delete_user': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.delete_game': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -39,17 +39,17 @@ import { fRelativeOrDate } from 'src/utils/format-time';
 const INITIAL_TEMPLATES = [
   {
     id: 'welcome',
-    name: 'Welcome to GamerBase Rig Intel',
+    name: 'Welcome to GamerBase',
     subject: 'Welcome to GamerBase, {{userName}}!',
     category: 'Onboarding',
     status: 'Active',
     defaultBody:
-      'Welcome to GamerBase, {{userName}}!\n\nYour hardware intelligence profile is active. Compare 1% Low FPS telemetry, track Denuvo DRM status updates, and share your rig benchmarks with the community.',
+      'Welcome to GamerBase, {{userName}}!\n\nYour account is ready. Compare 1% Low FPS benchmarks, follow DRM status updates, and share your PC benchmarks with the community.',
   },
   {
     id: 'newsletter',
-    name: 'Weekly Hardware & FPS Telemetry Digest',
-    subject: 'GamerBase Weekly Digest: Top Rig Benchmarks & Optimization Watch',
+    name: 'Weekly Benchmarks & Digest',
+    subject: 'GamerBase Weekly Digest: Top Benchmarks & Optimization Watch',
     category: 'Newsletter',
     status: 'Active',
     defaultBody:
@@ -239,36 +239,35 @@ export function AdminEmailsView() {
           p: { xs: 3, md: 4 },
           mb: 4,
           borderRadius: 3,
-          background: 'linear-gradient(135deg, #0B1120 0%, #1E1B4B 100%)',
-          border: '1.5px solid rgba(147, 51, 234, 0.4)',
-          boxShadow: '0 0 30px rgba(147, 51, 234, 0.15)',
-          color: '#fff',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
         }}
       >
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1, flexWrap: 'wrap' }}>
               <Chip
-                label="REAL-TIME DISPATCH • ASYNCHRONOUS QUEUES • EVENT JOBS"
+                label="ASYNC EMAIL QUEUE"
+                color="secondary"
+                variant="soft"
                 size="small"
                 sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  bgcolor: 'rgba(168, 85, 247, 0.2)',
-                  color: '#C084FC',
-                  border: '1px solid #A855F7',
+                  fontWeight: 600,
+                  fontSize: 11,
                 }}
               />
-              <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Event: Platform Communication Dispatcher → Background Worker • Active Recipients: {overview?.totalUsers ?? 0}
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Background Worker Delivery • Active Recipients: {overview?.totalUsers ?? 0}
               </Typography>
             </Stack>
 
-            <Typography variant="h3" sx={{ fontWeight: 900 }}>
-              Mass Emails & Async Communication Engine
+            <Typography variant="h3" sx={{ fontWeight: 700 }}>
+              Email Campaigns &amp; Notifications
             </Typography>
-            <Typography variant="body2" sx={{ color: 'grey.400', maxWidth: 760, mt: 0.5 }}>
-              All mass email campaigns and platform broadcasts are dispatched via asynchronous background workers (`202 Accepted`) so HTTP requests never block.
+            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 760, mt: 0.5 }}>
+              Mass email campaigns and platform broadcasts are queued via background workers (`202 Accepted`) without blocking requests.
             </Typography>
           </Box>
 
@@ -278,15 +277,16 @@ export function AdminEmailsView() {
               color="inherit"
               startIcon={<Iconify icon="solar:refresh-bold" />}
               onClick={() => fetchCommunicationsData(1, false)}
-              sx={{ fontWeight: 800, borderColor: 'rgba(255,255,255,0.25)' }}
+              sx={{ fontWeight: 600 }}
             >
               Refresh Queue
             </Button>
             <Button
               variant="contained"
+              color="primary"
               startIcon={<Iconify icon="solar:letter-bold" />}
               onClick={() => setComposerOpen(true)}
-              sx={{ fontWeight: 800, bgcolor: '#A855F7', color: '#fff', '&:hover': { bgcolor: '#9333EA' } }}
+              sx={{ fontWeight: 600 }}
             >
               New Mass Campaign
             </Button>
@@ -294,7 +294,7 @@ export function AdminEmailsView() {
         </Stack>
       </Card>
 
-      {/* LIVE QUEUE & CAMPAIGN TELEMETRY */}
+      {/* LIVE QUEUE & CAMPAIGN METRICS */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid xs={12} sm={6} md={3}>
           <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
@@ -601,7 +601,7 @@ export function AdminEmailsView() {
       <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
         <Box sx={{ p: 2.5 }}>
           <Typography variant="h6" sx={{ fontWeight: 900 }}>
-            Recent Notification & Outbox Telemetry
+            Recent Notification & Delivery Status
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             Real-time delivery confirmation and recipient engagement from the database.

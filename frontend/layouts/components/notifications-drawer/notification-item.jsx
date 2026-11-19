@@ -14,7 +14,7 @@ import { Iconify } from 'src/components/iconify';
 const NOTIF_ICONS = {
   crack_alert: { icon: 'solar:shield-warning-bold', color: 'error.main' },
   benchmark_verified: { icon: 'solar:check-circle-bold', color: 'success.main' },
-  rank_up: { icon: 'solar:cup-star-bold', color: '#00F0FF' },
+  rank_up: { icon: 'solar:cup-star-bold', color: 'primary.main' },
   system: { icon: 'solar:bell-bing-bold', color: 'primary.main' },
   discussion_reply: { icon: 'solar:chat-round-dots-bold', color: 'warning.main' },
 };
@@ -84,8 +84,7 @@ export function NotificationItem({ notification, onClick }) {
         height: 8,
         right: 18,
         borderRadius: '50%',
-        bgcolor: '#00F0FF',
-        boxShadow: '0 0 6px #00F0FF',
+        bgcolor: 'primary.main',
         position: 'absolute',
       }}
     />
@@ -99,9 +98,9 @@ export function NotificationItem({ notification, onClick }) {
         p: 2,
         alignItems: 'flex-start',
         borderBottom: (theme) => `dashed 1px ${theme.vars.palette.divider}`,
-        bgcolor: isUnRead ? 'rgba(0, 240, 255, 0.04)' : 'transparent',
+        bgcolor: (theme) => (isUnRead ? `rgba(${theme.vars.palette.primary.mainChannel} / 0.06)` : 'transparent'),
         '&:hover': {
-          bgcolor: isUnRead ? 'rgba(0, 240, 255, 0.08)' : 'action.hover',
+          bgcolor: 'action.hover',
         },
       }}
     >

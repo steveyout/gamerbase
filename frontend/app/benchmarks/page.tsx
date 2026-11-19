@@ -183,7 +183,7 @@ export default function BenchmarksPage() {
       setMin1Fps('')
       setMin01Fps('')
       setNotes('')
-      setSubmitSuccess('Hardware benchmark telemetry submitted successfully! Pending verification.')
+      setSubmitSuccess('Benchmark submitted successfully and queued for verification.')
       setTimeout(() => setSubmitSuccess(''), 5000)
       fetchBenchmarks()
     } catch (e: any) {
@@ -222,7 +222,7 @@ export default function BenchmarksPage() {
                 Crowdsourced PC Benchmarks
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 700 }}>
-                Real-world framerate telemetry, 1% low frame time consistency, and hardware configurations submitted by actual PC gamers.
+                Real-world frame rates, 1% low frame-time consistency, and hardware configurations submitted by PC gamers.
               </Typography>
             </Box>
 
@@ -438,7 +438,7 @@ export default function BenchmarksPage() {
             )}
 
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Submit framerate telemetry from your system. Benchmarks undergo statistical outlier filtering and verification by the moderation team.
+              Submit frame-rate results from your PC. Entries go through outlier filtering and moderation review.
             </Typography>
 
             <TextField
@@ -609,7 +609,7 @@ export default function BenchmarksPage() {
             disabled={submitting}
             sx={{ fontWeight: 800 }}
           >
-            {submitting ? <CircularProgress size={20} /> : 'Submit Telemetry'}
+            {submitting ? <CircularProgress size={20} /> : 'Submit Benchmark'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -497,7 +497,7 @@ export function GameLookupAutocomplete({
               py: 1,
               px: 1.5,
               borderBottom: '1px solid rgba(255,255,255,0.04)',
-              '&:hover': { bgcolor: 'rgba(0, 240, 255, 0.08)' },
+              '&:hover': { bgcolor: 'action.hover' },
             }}
           >
             <Avatar

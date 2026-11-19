@@ -20,16 +20,16 @@ import { getAuthToken } from 'src/utils/api';
 import { playNotificationSound } from 'src/utils/notification-sound';
 
 const STAR_LABELS: Record<number, string> = {
-  1: '1 - Appalling 🤢',
-  2: '2 - Terrible 🤮',
-  3: '3 - Bad 👎',
-  4: '4 - Poor ⚠️',
-  5: '5 - Average 😐',
-  6: '6 - Fine 🙂',
-  7: '7 - Good 👍',
-  8: '8 - Great 🔥',
-  9: '9 - Superb 🚀',
-  10: '10 - Masterpiece 👑',
+  1: '1 - Appalling',
+  2: '2 - Terrible',
+  3: '3 - Bad',
+  4: '4 - Poor',
+  5: '5 - Average',
+  6: '6 - Fine',
+  7: '7 - Good',
+  8: '8 - Great',
+  9: '9 - Superb',
+  10: '10 - Masterpiece',
 };
 
 export interface GameRatingDialogProps {
@@ -86,7 +86,7 @@ export function GameRatingDialog({
         credentials: 'include',
         body: JSON.stringify({
           rating: ratingToSubmit,
-          content: 'User rating via Gamerbase Star Rating',
+          content: 'User rating on GamerBase',
         }),
       });
 

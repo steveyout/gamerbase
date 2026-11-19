@@ -327,7 +327,7 @@ export class QueueService {
     }
 
     const welcomeMailInstance = new WelcomeMail(user)
-    const subject = `🎮 Welcome to GamerBase, ${user.fullName || 'Gamer'} — Rig Intelligence Activated`
+    const subject = `Welcome to GamerBase, ${user.fullName || 'Gamer'}`
     const html = welcomeMailInstance.renderHtml()
 
     const result = await this.sendHtmlEmailWithFallback({

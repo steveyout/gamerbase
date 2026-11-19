@@ -390,9 +390,9 @@ Testing methodology & findings:
       {
         userId: demoGamer.id,
         type: 'rank_up' as const,
-        title: 'Rig Rank Promotion: Silicon Master',
+        title: 'Rank Up: Senior Contributor',
         message:
-          'Congratulations! Your verified telemetry benchmark submissions have promoted your profile to Silicon Master (Tier 2).',
+          'Your verified benchmark submissions have promoted your profile to Senior Contributor.',
         link: '/dashboard',
         isRead: false,
       },

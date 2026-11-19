@@ -58,6 +58,23 @@
 html {
   height: 100%;
   -webkit-overflow-scrolling: touch;
+  color-scheme: light dark;
+}
+[data-mui-color-scheme='dark'] {
+  color-scheme: dark;
+}
+[data-mui-color-scheme='light'] {
+  color-scheme: light;
+}
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .MuiCard-root,
+  .MuiPaper-root {
+    border: 1px solid CanvasText;
+  }
 }
 body,
 #root,

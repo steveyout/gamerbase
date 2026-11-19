@@ -8,11 +8,11 @@
     "contrastText": "#FFFFFF"
   },
   "secondary": {
-    "lighter": "#EFD6FF",
-    "light": "#C684FF",
-    "main": "#8E33FF",
-    "dark": "#5119B7",
-    "darker": "#27097A",
+    "lighter": "#E0E7FF",
+    "light": "#818CF8",
+    "main": "#4F46E5",
+    "dark": "#3730A3",
+    "darker": "#1E1B4B",
     "contrastText": "#FFFFFF"
   },
   "info": {

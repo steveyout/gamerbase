@@ -626,7 +626,7 @@ export class GameWatchlistSchema extends BaseModel {
 }
 
 export class GameSchema extends BaseModel {
-  static $columns = ['bannerUrl', 'coverUrl', 'createdAt', 'description', 'developer', 'genre', 'id', 'igdbId', 'metacriticScore', 'publisher', 'ratingCount', 'releaseDate', 'slug', 'title', 'updatedAt', 'userRating'] as const
+  static $columns = ['bannerUrl', 'coverUrl', 'createdAt', 'description', 'developer', 'genre', 'id', 'igdbId', 'igdbMeta', 'metacriticScore', 'publisher', 'ratingCount', 'releaseDate', 'slug', 'title', 'updatedAt', 'userRating'] as const
   $columns = GameSchema.$columns
   @column()
   declare bannerUrl: string | null
@@ -644,6 +644,8 @@ export class GameSchema extends BaseModel {
   declare id: number
   @column()
   declare igdbId: number | null
+  @column()
+  declare igdbMeta: any | null
   @column()
   declare metacriticScore: string | null
   @column()

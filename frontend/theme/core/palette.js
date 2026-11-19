@@ -45,13 +45,13 @@ export const text = {
 export const background = {
   light: createPaletteChannel({
     paper: '#FFFFFF',
-    default: '#FFFFFF',
-    neutral: grey[200],
+    default: '#F8FAFC',
+    neutral: '#F1F5F9',
   }),
   dark: createPaletteChannel({
     paper: grey[800],
     default: grey[900],
-    neutral: '#28323D',
+    neutral: '#222B36',
   }),
 };
 

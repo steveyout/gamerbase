@@ -70,7 +70,7 @@ export function SquadRoomCard({ room, onOpenRoom, onQuickJoin, isUserInRoom }: S
           )} 100%)`,
         boxShadow: (t) =>
           isUserInRoom
-            ? `0 0 20px ${alpha(t.palette.primary.main, 0.25)}`
+            ? t.shadows[4]
             : (t as any).customShadows?.card || '0 4px 16px rgba(0,0,0,0.1)',
         transition: 'all 0.25s ease-in-out',
         '&:hover': {
@@ -129,7 +129,6 @@ export function SquadRoomCard({ room, onOpenRoom, onQuickJoin, isUserInRoom }: S
             fontSize: '0.72rem',
             height: 24,
             ...(room.status === 'open' && {
-              boxShadow: `0 0 10px ${alpha(theme.palette.success.main, 0.4)}`,
             }),
           }}
         />

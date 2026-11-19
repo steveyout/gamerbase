@@ -4,14 +4,14 @@ import { SoftwareAppJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-m
 export const metadata: Metadata = {
   title: 'PC Hardware Calculators - Bottleneck, PSU Wattage & Display Bandwidth',
   description:
-    'Engineering-grade PC hardware multi-tools: CPU/GPU Bottleneck Calculator, PSU Wattage & ATX 3.0 transient spike headroom estimator, and HDMI 2.1 / DisplayPort 2.1 Bandwidth Engine.',
+    'PC hardware tools: CPU and GPU bottleneck estimator, PSU wattage calculator with ATX 3.0 headroom, and HDMI 2.1 / DisplayPort 2.1 bandwidth calculator.',
   alternates: {
     canonical: '/calculators',
   },
   openGraph: {
-    title: 'Precision PC Hardware Calculators | GamerBase',
+    title: 'PC Hardware Calculators | GamerBase',
     description:
-      'Eliminate guesswork with rigorous microarchitecture bottleneck tests, ATX 3.0 power excursion calculators, and uncompressed display bandwidth charts.',
+      'Calculate CPU and GPU balance, PSU wattage headroom, and display bandwidth requirements for your PC.',
     url: 'https://gamerbase.co/calculators',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },

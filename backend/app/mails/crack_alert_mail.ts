@@ -16,15 +16,15 @@ export default class CrackAlertMail extends BaseMail {
 
     this.message
       .to(this.recipientEmail)
-      .subject(`🚨 DRM Alert: ${this.crack.gameTitle} status updated to ${statusLabel}`)
+      .subject(`DRM Update: ${this.crack.gameTitle} (${statusLabel})`)
       .html(this.renderHtml(appUrl))
   }
 
   private renderHtml(appUrl: string): string {
     const crackUrl = `${appUrl}/cracks`
     const isCracked = this.crack.status === 'cracked'
-    const statusColor = isCracked ? '#10B981' : this.crack.status === 'drm_free' ? '#3B82F6' : '#F59E0B'
-    const statusText = isCracked ? 'CRACKED & PEER VALIDATED' : this.crack.status.toUpperCase()
+    const statusColor = isCracked ? '#22C55E' : this.crack.status === 'drm_free' ? '#00B8D9' : '#FFAB00'
+    const statusText = isCracked ? 'Cracked (Verified)' : this.crack.status.toUpperCase()
 
     return `
 <!DOCTYPE html>
@@ -32,31 +32,31 @@ export default class CrackAlertMail extends BaseMail {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DRM Status Alert</title>
+  <title>DRM Status Update</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #090D16; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FFFFFF;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #090D16; padding: 40px 10px;">
+<body style="margin: 0; padding: 0; background-color: #141A21; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FFFFFF;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #141A21; padding: 40px 10px;">
     <tr>
       <td align="center">
         <!-- Main Container -->
-        <table role="presentation" width="100%" style="max-width: 600px; background-color: #0F172A; border: 1px solid rgba(0, 240, 255, 0.35); border-radius: 12px; overflow: hidden; box-shadow: 0 0 35px rgba(0, 240, 255, 0.12);">
+        <table role="presentation" width="100%" style="max-width: 600px; background-color: #1C252E; border: 1px solid #28323D; border-radius: 12px; overflow: hidden;">
 
           <!-- Header Bar -->
           <tr>
-            <td style="padding: 25px 40px; background: linear-gradient(135deg, #090D16 0%, #131B2E 100%); border-bottom: 1px solid rgba(0, 240, 255, 0.2);">
+            <td style="padding: 24px 36px; background-color: #182029; border-bottom: 1px solid #28323D;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td>
-                    <span style="font-size: 22px; font-weight: 900; letter-spacing: -0.5px; color: #00F0FF; text-transform: uppercase;">
-                      GAMER<span style="color: #FFFFFF;">BASE</span>
+                    <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #FFFFFF;">
+                      Gamer<span style="color: #00A76F;">Base</span>
                     </span>
-                    <div style="font-size: 10px; font-weight: 800; color: #94A3B8; letter-spacing: 1.5px; margin-top: 3px;">
-                      DRM & ANTI-TAMPER TELEMETRY
+                    <div style="font-size: 11px; font-weight: 600; color: #919EAB; margin-top: 3px;">
+                      DRM &amp; Release Status
                     </div>
                   </td>
                   <td align="right">
-                    <span style="display: inline-block; padding: 4px 10px; background-color: rgba(255, 87, 34, 0.15); border: 1px solid #FF5722; border-radius: 4px; font-size: 10px; font-weight: 900; color: #FF5722; letter-spacing: 1px;">
-                      SECURITY DISPATCH
+                    <span style="display: inline-block; padding: 4px 10px; background-color: rgba(255, 171, 0, 0.14); border: 1px solid rgba(255, 171, 0, 0.4); border-radius: 6px; font-size: 11px; font-weight: 700; color: #FFD666;">
+                      Status Update
                     </span>
                   </td>
                 </tr>
@@ -66,42 +66,42 @@ export default class CrackAlertMail extends BaseMail {
 
           <!-- Main Body -->
           <tr>
-            <td style="padding: 35px 40px 25px 40px;">
-              <div style="margin-bottom: 20px;">
-                <span style="display: inline-block; padding: 6px 14px; background-color: ${statusColor}22; border: 1.5px solid ${statusColor}; border-radius: 6px; font-size: 12px; font-weight: 900; color: ${statusColor}; letter-spacing: 0.5px;">
-                  ● ${statusText}
+            <td style="padding: 32px 36px 24px 36px;">
+              <div style="margin-bottom: 18px;">
+                <span style="display: inline-block; padding: 5px 12px; background-color: ${statusColor}22; border: 1px solid ${statusColor}; border-radius: 6px; font-size: 12px; font-weight: 700; color: ${statusColor};">
+                  ${statusText}
                 </span>
               </div>
 
-              <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 900; color: #FFFFFF; line-height: 1.3;">
+              <h1 style="margin: 0 0 12px 0; font-size: 22px; font-weight: 700; color: #FFFFFF; line-height: 1.3;">
                 ${this.crack.gameTitle}
               </h1>
 
-              <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #94A3B8;">
-                Hello u/${this.recipientName}, the anti-tamper tracking registry has recorded a verified update for <strong>${this.crack.gameTitle}</strong>.
+              <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #919EAB;">
+                Hello u/${this.recipientName}, the DRM status tracker has recorded a verified update for <strong>${this.crack.gameTitle}</strong>.
               </p>
 
-              <!-- Telemetry Breakdown Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; margin-bottom: 24px;">
+              <!-- Details Box -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #141A21; border: 1px solid #28323D; border-radius: 8px; margin-bottom: 24px;">
                 <tr>
                   <td style="padding: 20px;">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Protection Engine:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 800; color: #FFFFFF;">${this.crack.drmProtection || 'Denuvo Anti-Tamper'}</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Protection:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #FFFFFF;">${this.crack.drmProtection || 'Denuvo'}</td>
                       </tr>
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Scene / Release Group:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 700; color: #00F0FF;">${this.crack.sceneGroup || 'Community Verified'}</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Release Group:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #5BE49B;">${this.crack.sceneGroup || 'Community Verified'}</td>
                       </tr>
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Status:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 900; color: ${statusColor};">${this.crack.status.toUpperCase()}</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Status:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 700; color: ${statusColor};">${this.crack.status.toUpperCase()}</td>
                       </tr>
                       ${
                         this.crack.notes
                           ? `<tr>
-                              <td colspan="2" style="padding-top: 12px; font-size: 12px; color: #94A3B8; border-top: 1px solid rgba(255,255,255,0.06);">
+                              <td colspan="2" style="padding-top: 12px; font-size: 12px; color: #919EAB; border-top: 1px solid #28323D;">
                                 <em>Notes: ${this.crack.notes}</em>
                               </td>
                             </tr>`
@@ -113,11 +113,11 @@ export default class CrackAlertMail extends BaseMail {
               </table>
 
               <!-- Call to Action -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 25px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
                 <tr>
                   <td align="center">
-                    <a href="${crackUrl}" style="display: inline-block; background: #00F0FF; color: #000000; font-size: 13px; font-weight: 900; text-decoration: none; padding: 13px 28px; border-radius: 6px; letter-spacing: 0.5px; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);">
-                      View DRM Tracker & Telemetry &rarr;
+                    <a href="${crackUrl}" style="display: inline-block; background: #00A76F; color: #FFFFFF; font-size: 13px; font-weight: 700; text-decoration: none; padding: 12px 26px; border-radius: 8px;">
+                      View DRM Tracker &rarr;
                     </a>
                   </td>
                 </tr>
@@ -127,9 +127,9 @@ export default class CrackAlertMail extends BaseMail {
 
           <!-- Footer -->
           <tr>
-            <td style="padding: 20px 40px; background-color: #090D16; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
-              <p style="margin: 0 0 6px 0; font-size: 11px; color: #64748B;">
-                &copy; 2026 GamerBase Anti-Tamper Telemetry Desk. Strictly educational & DRM performance impact research.
+            <td style="padding: 20px 36px; background-color: #141A21; border-top: 1px solid #28323D; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 11px; color: #919EAB;">
+                &copy; 2026 GamerBase (gamerbase.co)
               </p>
             </td>
           </tr>

@@ -1,8 +1,12 @@
 import { CONFIG } from 'src/config-global';
-import { AdminOverviewView } from 'src/sections/dashboard/admin-overview-view';
+import { AdminSquadsView } from 'src/sections/admin/admin-squads-view';
 
-export const metadata = { title: `Squad Lobbies & Playmates Manager - Admin - ${CONFIG.site.name}` };
+// ----------------------------------------------------------------------
+
+export const metadata = {
+  title: `Squad Lobbies & Playmates | Admin - ${CONFIG.site.name}`,
+};
 
 export default function AdminSquadsPage() {
-  return <AdminOverviewView defaultTab="squads" />;
+  return <AdminSquadsView />;
 }

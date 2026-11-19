@@ -18,8 +18,8 @@ export default function UserRedirectPage() {
   }, [username, router])
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#0b0f19' }}>
-      <CircularProgress sx={{ color: '#00F0FF' }} />
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
+      <CircularProgress sx={{ color: 'primary.main' }} />
     </Box>
   )
 }

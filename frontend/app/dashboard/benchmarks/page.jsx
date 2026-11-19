@@ -45,10 +45,10 @@ export default function UserBenchmarksPage() {
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 900 }}>
-            My Telemetry Benchmarks
+            My Benchmarks
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Real-world FPS telemetry submitted from your gaming rig. Certified runs award +25 Contributor Rep.
+            FPS benchmarks submitted from your PC. Verified entries earn +25 Contributor Rep.
           </Typography>
         </Box>
 
@@ -60,7 +60,7 @@ export default function UserBenchmarksPage() {
           startIcon={<Iconify icon="solar:add-circle-bold" />}
           sx={{ fontWeight: 800 }}
         >
-          Submit Telemetry
+          Submit Benchmark
         </Button>
       </Stack>
 
@@ -93,7 +93,7 @@ export default function UserBenchmarksPage() {
                       No benchmarks submitted yet
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                      Run your games and submit FPS logs to climb the Rig Rank ladder.
+                      Submit your game FPS results to climb the contributor leaderboard.
                     </Typography>
                   </TableCell>
                 </TableRow>

@@ -1,11 +1,11 @@
 {
   "app_title": "GamerBase",
-  "tagline": "Intelligence Gaming & Moteur de Compatibilité Matérielle",
+  "tagline": "Jeux PC, Benchmarks & Compatibilité Matérielle",
   "nav": {
     "games": "Jeux & DRM",
     "can_i_run_it": "Puis-je le faire tourner ?",
     "benchmarks": "Performances",
-    "cracks": "Statut du Crack",
+    "cracks": "DRM & Anti-Triche",
     "community": "Communauté",
     "calculators": "Calculateurs",
     "login": "Se connecter",
@@ -14,7 +14,7 @@
   },
   "hardware": {
     "detector": "Détecteur de Matériel",
-    "probe_title": "Intelligence Matérielle & Test de Compatibilité",
+    "probe_title": "Matériel PC & Test de Compatibilité",
     "reprobe": "Réanalyser le PC",
     "detected_gpu": "Carte Graphique Détectée",
     "detected_cpu": "Processeur Détecté",
@@ -27,16 +27,16 @@
     "subtitle": "Explorez les configurations requises, le statut Denuvo et la télémétrie FPS en temps réel.",
     "search_placeholder": "Rechercher par titre, développeur ou éditeur...",
     "drm_filter_all": "Tous les Jeux",
-    "drm_filter_cracked": "Craqué",
-    "drm_filter_uncracked": "Non Craqué (Denuvo)",
+    "drm_filter_cracked": "DRM Standard",
+    "drm_filter_uncracked": "Denuvo / Anti-Tamper",
     "drm_filter_drm_free": "Sans DRM",
     "view_grid": "Vue Grille",
     "view_ledger": "Registre de Sécurité DRM",
     "rec_spec": "Configuration Recommandée",
     "test_my_rig": "Puis-je le faire tourner ?",
     "details": "Détails & Infos",
-    "denuvo_active": "Denuvo Actif",
-    "cracked_badge": "Craqué",
+    "denuvo_active": "DRM Denuvo",
+    "cracked_badge": "DRM Store",
     "drm_free_badge": "Sans DRM"
   },
   "community": {

@@ -7,18 +7,18 @@ import { Iconify } from 'src/components/iconify';
 
 export const navData = [
   /**
-   * Gamer User Dashboard (Personal Telemetry & Rig HUD)
+   * Account
    */
   {
-    subheader: 'Gamer Portal',
+    subheader: 'Account',
     items: [
       {
-        title: 'Rig HUD & Overview',
+        title: 'Overview',
         path: paths.dashboard.root,
         icon: <Iconify icon="solar:shield-user-bold-duotone" />,
       },
       {
-        title: 'My Watchlist & Backlog',
+        title: 'Watchlist & Backlog',
         path: paths.dashboard.watchlist,
         icon: <Iconify icon="solar:bookmark-opened-bold-duotone" />,
       },
@@ -28,17 +28,17 @@ export const navData = [
         icon: <Iconify icon="solar:chart-square-bold-duotone" />,
       },
       {
-        title: 'My Discussions & Fixes',
+        title: 'My Discussions',
         path: paths.dashboard.discussions,
         icon: <Iconify icon="solar:chat-round-dots-bold-duotone" />,
       },
       {
-        title: 'Hardware Profile & Specs',
+        title: 'PC Specs',
         path: paths.dashboard.rig,
         icon: <Iconify icon="solar:cpu-bolt-bold-duotone" />,
       },
       {
-        title: 'Notifications & Alerts',
+        title: 'Notifications',
         path: paths.dashboard.notifications,
         icon: <Iconify icon="solar:bell-bing-bold-duotone" />,
       },
@@ -46,43 +46,43 @@ export const navData = [
   },
 
   /**
-   * Platform Intelligence Engine Hubs
+   * Explore
    */
   {
-    subheader: 'Platform Engine',
+    subheader: 'Explore',
     items: [
       {
-        title: 'Can I Run It? Engine',
+        title: 'Can I Run It?',
         path: paths.canIRunIt,
         icon: <Iconify icon="solar:speedometer-middle-bold-duotone" />,
       },
       {
-        title: 'Games Catalog',
+        title: 'Game Catalog',
         path: paths.games.root,
         icon: <Iconify icon="solar:clapperboard-play-bold-duotone" />,
       },
       {
-        title: 'Top Rated Games',
+        title: 'Top Rated',
         path: paths.games.topRated,
         icon: <Iconify icon="solar:cup-star-bold-duotone" />,
       },
       {
-        title: 'Crowdsourced Benchmarks',
+        title: 'Benchmarks',
         path: paths.benchmarks,
         icon: <Iconify icon="solar:graph-up-bold-duotone" />,
       },
       {
-        title: 'DRM Crack Tracker',
-        path: paths.cracks,
-        icon: <Iconify icon="solar:shield-warning-bold-duotone" />,
+        title: 'DRM & Anti-Cheat',
+        path: paths.drmTracker,
+        icon: <Iconify icon="solar:shield-check-bold-duotone" />,
       },
       {
-        title: 'Community Discussions',
+        title: 'Community',
         path: paths.community.root,
         icon: <Iconify icon="solar:users-group-rounded-bold-duotone" />,
       },
       {
-        title: 'Multi-Tool Calculators',
+        title: 'Calculators',
         path: paths.calculators,
         icon: <Iconify icon="solar:calculator-minimalistic-bold-duotone" />,
       },

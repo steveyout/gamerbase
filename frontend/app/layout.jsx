@@ -33,11 +33,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.co';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'GamerBase - Gaming Intelligence & Hardware Compatibility Platform',
+    default: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
     template: '%s | GamerBase',
   },
   description:
-    'All-in-one gaming intelligence: Gamerbase Game Database & Backlog, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
+    'Check PC system requirements against your hardware, browse community FPS benchmarks, track DRM status, and plan PC upgrades.',
   keywords: [
     'PC Gaming',
     'Can I Run It',
@@ -46,13 +46,14 @@ export const metadata = {
     'GPU Benchmarks',
     'CPU Bottleneck Calculator',
     'PSU Calculator',
-    'DRM Crack Tracker',
+    'PC DRM Database',
+    'Anti-Cheat Compatibility',
     'Denuvo Status',
-    'Gamer Community',
-    'Framerate Telemetry',
+    'PC Gaming Community',
+    'FPS Benchmarks',
   ],
-  authors: [{ name: 'NexusArch', url: SITE_URL }],
-  creator: 'GamerBase Intelligence Lab',
+  authors: [{ name: 'GamerBase', url: SITE_URL }],
+  creator: 'GamerBase',
   publisher: 'GamerBase',
   formatDetection: {
     email: false,
@@ -67,29 +68,29 @@ export const metadata = {
     locale: 'en_US',
     url: SITE_URL,
     siteName: 'GamerBase',
-    title: 'GamerBase - Gaming Intelligence & Hardware Compatibility Platform',
+    title: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
     description:
-      'Can I Run It compatibility engine, crowdsourced telemetry benchmarks, gamer discussions, and multi-tool calculators.',
+      'System requirement checks, community FPS benchmarks, PC hardware calculators, and game discussions.',
     images: [
       {
         url: '/icon-512.png',
         width: 512,
         height: 512,
-        alt: 'GamerBase - Gaming Intelligence Platform',
+        alt: 'GamerBase - PC Game Database & Benchmarks',
       },
       {
         url: '/assets/gamerbase-app-icon.jpg',
         width: 1200,
         height: 630,
-        alt: 'GamerBase - Gaming Intelligence Platform Banner',
+        alt: 'GamerBase - PC Game Database & Benchmarks',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GamerBase - Gaming Intelligence & Hardware Compatibility Platform',
+    title: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
     description:
-      'Everything Your Rig Needs: System requirements, real-world benchmarks, and gamer discussions.',
+      'Check PC specs, compare real FPS benchmarks, and join PC gaming discussions.',
     images: ['/icon-512.png'],
     creator: '@GamerBaseGG',
     site: '@GamerBaseGG',

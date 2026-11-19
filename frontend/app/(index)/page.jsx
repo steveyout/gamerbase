@@ -40,8 +40,13 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import MemoryIcon from '@mui/icons-material/Memory';
 
 import { paths } from 'src/routes/paths';
-import { getUserProfileUrl, getGravatarUrl, toUsernameSlug } from 'src/utils/user-url';
-import { stylesMode } from 'src/theme/styles';
+import { getUserProfileUrl } from 'src/utils/user-url';
+import {
+  getGamePlatformInfo,
+  formatMetascore,
+  formatUserRating10,
+  formatDrmBadge,
+} from 'src/utils/game-platform';
 import { useAuthContext } from 'src/auth/hooks';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { AdSlot } from 'src/components/monetization/ad-slot';
@@ -55,50 +60,41 @@ const getTierBadgeStyle = (tier) => {
   switch (tier) {
     case 'Extreme':
       return {
-        bg: 'rgba(239, 68, 68, 0.22)',
-        border: '1px solid rgba(239, 68, 68, 0.7)',
+        bg: 'rgba(15, 23, 42, 0.86)',
+        border: '1px solid rgba(248, 113, 113, 0.45)',
         text: '#FCA5A5',
-        glow: '0 0 14px rgba(239, 68, 68, 0.45)',
-        dot: '#EF4444',
       };
     case 'Demanding':
       return {
-        bg: 'rgba(245, 158, 11, 0.22)',
-        border: '1px solid rgba(245, 158, 11, 0.7)',
+        bg: 'rgba(15, 23, 42, 0.86)',
+        border: '1px solid rgba(251, 191, 36, 0.45)',
         text: '#FDE68A',
-        glow: '0 0 14px rgba(245, 158, 11, 0.45)',
-        dot: '#F59E0B',
       };
     case 'Moderate':
     case 'Well-Optimized':
       return {
-        bg: 'rgba(16, 185, 129, 0.22)',
-        border: '1px solid rgba(16, 185, 129, 0.7)',
+        bg: 'rgba(15, 23, 42, 0.86)',
+        border: '1px solid rgba(52, 211, 153, 0.45)',
         text: '#6EE7B7',
-        glow: '0 0 14px rgba(16, 185, 129, 0.45)',
-        dot: '#10B981',
       };
     case 'CPU Heavy':
       return {
-        bg: 'rgba(168, 85, 247, 0.22)',
-        border: '1px solid rgba(168, 85, 247, 0.7)',
-        text: '#D8B4FE',
-        glow: '0 0 14px rgba(168, 85, 247, 0.45)',
-        dot: '#A855F7',
+        bg: 'rgba(15, 23, 42, 0.86)',
+        border: '1px solid rgba(167, 139, 250, 0.45)',
+        text: '#DDD6FE',
       };
     default:
       return {
-        bg: 'rgba(56, 189, 248, 0.22)',
-        border: '1px solid rgba(56, 189, 248, 0.7)',
-        text: '#BAE6FD',
-        glow: '0 0 14px rgba(56, 189, 248, 0.45)',
-        dot: '#38BDF8',
+        bg: 'rgba(15, 23, 42, 0.86)',
+        border: '1px solid rgba(148, 163, 184, 0.4)',
+        text: '#E2E8F0',
       };
   }
 };
 
 function mapGameToFeaturedCard(g) {
-  const reqs = Array.isArray(g.requirements) ? g.requirements : [];
+  const platformInfo = getGamePlatformInfo(g);
+  const reqs = platformInfo.isPc && Array.isArray(g.requirements) ? g.requirements : [];
   const minReq = reqs.find((r) => r.tier === 'minimum') || reqs[0] || {};
   const recReq = reqs.find((r) => r.tier === 'recommended') || minReq || {};
   const gpuTierNum = Number(recReq.gpuTier || 55);
@@ -109,104 +105,84 @@ function mapGameToFeaturedCard(g) {
   else if (Number(recReq.cpuTier || 50) > gpuTierNum + 8) tier = 'CPU Heavy';
   else if (gpuTierNum <= 45) tier = 'Well-Optimized';
 
-  const rawStatus = (g.crack?.status || '').toLowerCase();
-  const crackStatus =
-    rawStatus === 'uncracked'
-      ? 'Uncracked'
-      : rawStatus === 'drm_free'
-        ? 'DRM-Free'
-        : 'Cracked';
+  const metacritic = formatMetascore(g.metacriticScore ?? g.metascore);
+  const ratingInfo = formatUserRating10(g.userRating);
+  const drmBadge = formatDrmBadge(g.crack);
 
   return {
     title: g.title,
     slug: g.slug,
     coverUrl: getSafeGameCover(g.coverUrl, g.slug || g.title),
-    developer: g.developer || 'PC Studio',
-    genre: g.genre || 'PC Action / RPG',
-    metacritic: Number(g.metacriticScore || 85),
-    userRating: Number(g.userRating || 4.6),
-    minGpu: minReq.gpuLabel || 'GTX 1060 6GB',
-    recGpu: recReq.gpuLabel || 'RTX 3060 / RX 6600',
+    developer: g.developer || 'Unknown Studio',
+    genre: g.genre || 'Action / RPG',
+    metacritic,
+    ratingStars5: ratingInfo.stars5,
+    ratingLabel: ratingInfo.label,
+    minGpu: minReq.gpuLabel || null,
+    recGpu: recReq.gpuLabel || null,
     tier,
-    drm: g.crack?.drmProtection || 'Steam DRM',
-    crackStatus,
-    sceneGroup: g.crack?.sceneGroup || null,
+    drm: platformInfo.isPc ? g.crack?.drmProtection || null : null,
+    crackStatus: platformInfo.isPc ? drmBadge.shortLabel : platformInfo.primaryPlatform,
+    crackBadgeColor: platformInfo.isPc ? drmBadge.color : 'default',
+    crackRawStatus: drmBadge.status,
+    isPc: platformInfo.isPc,
   };
 }
 
 function mapGameToRadarItem(g) {
   const intel = g.intel || {};
-  const shader = intel.shaderRadar || {};
-  const vram = intel.vramIndex || {};
-  const handheld = intel.handheldIndex || {};
-  const ac = intel.antiCheat || {};
+  const shader = intel.shaderRadar;
+  const vram = intel.vramIndex;
+  const handheld = intel.handheldIndex;
+  const ac = intel.antiCheat;
 
   return {
     title: g.title,
     slug: g.slug,
     coverUrl: getSafeGameCover(g.coverUrl, g.slug || g.title),
-    engine: shader.engine || 'DirectX 12 / Vulkan Architecture',
-    shaderScore: Number(shader.score || 88),
-    shaderStatus: shader.status || 'Pre-cached (Smooth)',
-    shaderDetails: shader.details || 'PSO shader compilation pre-cached on boot. Stable frame pacing.',
-    shaderFix: shader.fixAdvice || 'Keep graphics drivers updated and set GPU shader cache size to 10GB.',
-    vram1080p: Number(((vram.vram1080pMb || 5800) / 1000).toFixed(1)),
-    vram1440p: Number(((vram.vram1440pMb || 7800) / 1000).toFixed(1)),
-    vram4k: Number(((vram.vram4kMb || 11200) / 1000).toFixed(1)),
-    vram8gbStatus: vram.safety8gb || 'Safe',
-    pcieImpact: vram.pcieImpact || 'Standard PCIe 3.0 / 4.0 bandwidth clearance.',
-    deckStatus: handheld.steamDeckStatus || 'Verified',
-    deckPreset: handheld.deckPreset || 'Medium Preset • 40 FPS Cap • FSR Balanced',
-    deckWatts: Number(handheld.deckTdpWatts || 13),
-    deckBattery: `${handheld.deckBatteryHours || 2.8} hrs`,
-    allyPreset: handheld.rogAllyPreset || '900p RSR • 60 FPS • 15W',
-    antiCheat: ac.type || g.crack?.drmProtection || 'Standard DRM',
-    ringLevel: ac.ringLevel || 'Ring 3 (User Space)',
-    protonRating: ac.linuxProtonStatus || 'Gold (Proton GE)',
+    engine: shader?.engine || 'PC Port Telemetry',
+    shaderScore: shader?.score != null ? Number(shader.score) : null,
+    shaderStatus: shader?.status || 'Not Audited',
+    shaderDetails: shader?.details || '',
+    shaderFix: shader?.fixAdvice || '',
+    vram1080p: vram?.vram1080pMb ? Number((vram.vram1080pMb / 1000).toFixed(1)) : null,
+    vram1440p: vram?.vram1440pMb ? Number((vram.vram1440pMb / 1000).toFixed(1)) : null,
+    vram4k: vram?.vram4kMb ? Number((vram.vram4kMb / 1000).toFixed(1)) : null,
+    vram8gbStatus: vram?.safety8gb || null,
+    pcieImpact: vram?.pcieImpact || '',
+    deckStatus: handheld?.steamDeckStatus || 'Not Tested',
+    deckPreset: handheld?.deckPreset || 'No preset logged yet',
+    deckWatts: handheld?.deckTdpWatts ?? null,
+    deckBattery: handheld?.deckBatteryHours ? `${handheld.deckBatteryHours} hrs` : '—',
+    allyPreset: handheld?.rogAllyPreset || '—',
+    antiCheat: ac?.type || g.crack?.drmProtection || 'Not Reported',
+    ringLevel: ac?.ringLevel || 'Not Specified',
+    protonRating: ac?.linuxProtonStatus || 'Not Tested',
   };
 }
 
 function mapCrackToTrackerRow(c) {
-  const rawStatus = (c.status || '').toLowerCase();
-  const statusLabel =
-    rawStatus === 'uncracked'
-      ? 'Uncracked'
-      : rawStatus === 'drm_free'
-        ? 'DRM-Free'
-        : 'Cracked';
-  const statusColor =
-    rawStatus === 'uncracked'
-      ? 'error'
-      : rawStatus === 'drm_free'
-        ? 'info'
-        : 'success';
-
-  let daysUntilCrack = 'Day 0';
-  if (rawStatus === 'uncracked') {
-    daysUntilCrack = 'Uncracked (Active)';
-  } else if (c.releaseDate && c.crackDate) {
-    const rel = new Date(c.releaseDate).getTime();
-    const crk = new Date(c.crackDate).getTime();
-    const diffDays = Math.max(0, Math.round((crk - rel) / (1000 * 60 * 60 * 24)));
-    daysUntilCrack = diffDays === 0 ? 'Day 0' : `${diffDays} Days`;
-  }
+  const drmBadge = formatDrmBadge(c);
+  const isOfflineReady = drmBadge.status === 'drm_free' || drmBadge.status === 'standard';
+  const offlineLabel =
+    drmBadge.status === 'drm_free'
+      ? 'DRM-Free Offline'
+      : isOfflineReady
+        ? 'Offline Mode'
+        : drmBadge.status === 'unknown'
+          ? 'Pending'
+          : 'Online Activation';
 
   return {
+    id: c.id,
     title: c.gameTitle || c.game?.title || 'PC Title',
-    slug: c.game?.slug || c.slug || 'cyberpunk-2077-phantom-liberty',
-    drm: c.drmProtection || 'Steam DRM',
-    status: statusLabel,
-    sceneGroup: c.sceneGroup || (rawStatus === 'uncracked' ? 'None' : 'Official'),
-    crackDate: c.crackDate || 'Pending',
-    daysUntilCrack,
-    performanceImpact:
-      c.notes ||
-      (rawStatus === 'uncracked'
-        ? 'Active anti-tamper VM instruction overhead'
-        : rawStatus === 'drm_free'
-          ? 'Zero overhead (Clean native binaries)'
-          : 'DRM protection bypassed'),
-    statusColor,
+    slug: c.game?.slug || c.slug || '',
+    drm: c.drmProtection || 'Pending Audit',
+    status: drmBadge.shortLabel,
+    statusRaw: drmBadge.status,
+    offlineLabel,
+    performanceImpact: c.performanceImpact || c.notes || '—',
+    statusColor: drmBadge.color,
   };
 }
 
@@ -225,6 +201,7 @@ export default function HomePage() {
   const [featuredGames, setFeaturedGames] = useState([]);
   const [radarData, setRadarData] = useState([]);
   const [crackItems, setCrackItems] = useState([]);
+  const [cracksTotal, setCracksTotal] = useState(0);
   const [discussions, setDiscussions] = useState([]);
   const [benchmarks, setBenchmarks] = useState([]);
   const [contributors, setContributors] = useState([]);
@@ -238,25 +215,19 @@ export default function HomePage() {
       })
       .catch(() => {});
 
-    // 2. Live featured games & technical radar
+    // 2. Live featured games & distinct curated PC port notes
     api
       .get('/games/featured')
       .then((res) => {
         const list = res.data?.featured || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+        const portList = Array.isArray(res.data?.portNotes) && res.data.portNotes.length > 0 ? res.data.portNotes : list;
         if (Array.isArray(list) && list.length > 0) {
-          setFeaturedGames(list.slice(0, 6).map(mapGameToFeaturedCard));
-          setRadarData(list.slice(0, 4).map(mapGameToRadarItem));
+          setFeaturedGames(list.filter((g) => getGamePlatformInfo(g).isPc).slice(0, 6).map(mapGameToFeaturedCard));
         }
-      })
-      .catch(() => {});
-
-    // 3. Live DRM crack tracker items
-    api
-      .get('/cracks')
-      .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-        if (Array.isArray(list)) {
-          setCrackItems(list.map(mapCrackToTrackerRow));
+        if (Array.isArray(portList) && portList.length > 0) {
+          const curatedPorts = portList.filter((g) => Boolean(g.intel?.shaderRadar));
+          const radarSource = curatedPorts.length > 0 ? curatedPorts : portList;
+          setRadarData(radarSource.slice(0, 4).map(mapGameToRadarItem));
         }
       })
       .catch(() => {});
@@ -275,10 +246,10 @@ export default function HomePage() {
               channel: d.board?.name || 'PC Gaming',
               author: d.author?.fullName || 'AnonymousGamer',
               karma: d.author?.karma || 0,
-              rankTier: d.author?.rankTier || 'PC Rig Builder',
+              rankTier: d.author?.rankTier || 'Contributor',
               rigProfile: d.author?.hardwareProfile
-                ? `${d.author.hardwareProfile.gpuModel || 'Gaming GPU'} • ${d.author.hardwareProfile.cpuModel || 'CPU'}`
-                : 'Verified PC Rig',
+                ? `${d.author.hardwareProfile.gpuModel || 'GPU'} • ${d.author.hardwareProfile.cpuModel || 'CPU'}`
+                : null,
               helpfulReactions: d.helpfulReactionsCount || d.score || 0,
               comments: d.commentsCount || 0,
               timeAgo: fRelativeOrDate(d.createdAt),
@@ -301,21 +272,21 @@ export default function HomePage() {
               id: c.id,
               rank: c.rank,
               name: c.fullName || c.username || `Gamer #${c.id}`,
-              rankTier: c.rankTier || 'Rig Builder',
+              rankTier: c.rankTier || 'Contributor',
               score: c.contributorScore || c.karma || 0,
               benchmarksCount: c.benchmarkCount || 0,
               solutionsCount: c.postCount || 0,
               rig: c.hardwareProfile
-                ? `${c.hardwareProfile.gpuModel || 'Gaming GPU'} • ${c.hardwareProfile.cpuModel || 'CPU'}`
-                : 'Verified PC Rig',
-              badgeColor: c.rank === 1 ? '#F59E0B' : c.rank === 2 ? '#8B5CF6' : '#3B82F6',
+                ? `${c.hardwareProfile.gpuModel || 'GPU'} • ${c.hardwareProfile.cpuModel || 'CPU'}`
+                : null,
+              badgeColor: c.rank === 1 ? '#D97706' : c.rank === 2 ? '#4F46E5' : '#00A76F',
             }))
           );
         }
       })
       .catch(() => {});
 
-    // 6. Live telemetry benchmarks
+    // 6. Live community benchmarks
     api
       .get('/benchmarks')
       .then((res) => {
@@ -338,13 +309,22 @@ export default function HomePage() {
       .catch(() => {});
   }, []);
 
-  const filteredCracks = crackItems.filter((item) => {
-    if (crackFilter === 'all') return true;
-    if (crackFilter === 'cracked') return item.status === 'Cracked';
-    if (crackFilter === 'uncracked') return item.status === 'Uncracked';
-    if (crackFilter === 'drm_free') return item.status === 'DRM-Free';
-    return true;
-  });
+  useEffect(() => {
+    const statusParam = crackFilter !== 'all' ? `&status=${encodeURIComponent(crackFilter)}` : '';
+    api
+      .get(`/cracks?paginate=true&limit=8&pcOnly=true${statusParam}`)
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        const total = res.data?.meta?.total ?? list.length;
+        if (Array.isArray(list)) {
+          setCrackItems(list.slice(0, 8).map(mapCrackToTrackerRow));
+          setCracksTotal(total);
+        }
+      })
+      .catch(() => {});
+  }, [crackFilter]);
+
+  const filteredCracks = crackItems.slice(0, 8);
 
   return (
     <Box sx={{ width: '100%', position: 'relative' }}>
@@ -352,74 +332,59 @@ export default function HomePage() {
       <Box
         sx={{
           bgcolor: 'background.neutral',
-          pt: { xs: 6, md: 10 },
-          pb: { xs: 6, md: 8 },
-          position: 'relative',
-          overflow: 'hidden',
-          background: 'radial-gradient(ellipse at top, rgba(0, 240, 255, 0.14) 0%, rgba(59, 130, 246, 0.08) 40%, rgba(0,0,0,0) 75%)',
+          pt: { xs: 6, md: 9 },
+          pb: { xs: 5, md: 7 },
+          borderBottom: '1px solid',
+          borderColor: 'divider',
         }}
       >
         <Container maxWidth="lg">
-          <Stack spacing={2.5} sx={{ textAlign: 'center', mb: 4 }}>
-            <Chip
-              label="Next-Gen Gaming Intelligence Architecture"
-              color="primary"
-              variant="outlined"
-              sx={{
-                alignSelf: 'center',
-                fontWeight: 800,
-                textTransform: 'uppercase',
-                fontSize: 11,
-                bgcolor: 'background.paper',
-                border: '1.5px solid rgba(0, 240, 255, 0.5)',
-              }}
-            />
-            <Typography variant="h2" component="h1" sx={{ fontWeight: 900, letterSpacing: -1 }}>
-              Everything Your Rig Needs.{' '}
-              <span style={{ color: '#00F0FF' }}>All In One Place.</span>
+          <Stack spacing={2} sx={{ textAlign: 'center', mb: 4 }}>
+            <Typography
+              variant="overline"
+              sx={{ color: 'primary.main', fontWeight: 600, letterSpacing: '0.08em' }}
+            >
+              PC Game Database &amp; Hardware Tools
             </Typography>
-            <Typography variant="h6" sx={{ color: 'text.secondary', maxWidth: 820, mx: 'auto', fontWeight: 400 }}>
-              Game Database + Can I Run It Compatibility Engine + Crowdsourced Telemetry Benchmarks + Gamer Intelligence Discussions + DRM Crack Tracker + Multi-Tool Calculators.
+            <Typography variant="h2" component="h1" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
+              Check PC specs, compare real FPS, and track releases.
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{ color: 'text.secondary', maxWidth: 700, mx: 'auto', fontSize: { xs: 15.5, md: 17 } }}
+            >
+              Check system requirements against your PC, browse community FPS benchmarks, track DRM status, and plan hardware upgrades.
             </Typography>
 
-            <Stack direction="row" spacing={2} justifyContent="center" sx={{ pt: 1 }} flexWrap="wrap">
+            <Stack direction="row" spacing={1.5} justifyContent="center" sx={{ pt: 1 }} flexWrap="wrap">
               <Button
                 variant="contained"
+                color="primary"
                 size="large"
                 startIcon={<SpeedIcon />}
                 component={Link}
                 href="/can-i-run-it"
-                sx={{ fontWeight: 800, px: 3.5, py: 1.25, fontSize: 15, whiteSpace: 'nowrap' }}
+                sx={{ fontWeight: 600, px: 3, py: 1.2, whiteSpace: 'nowrap' }}
               >
-                Scan My Hardware
+                Check My PC
               </Button>
               <Button
                 variant="outlined"
+                color="inherit"
                 size="large"
                 component={Link}
                 href="/games"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   px: 3,
-                  py: 1.25,
-                  fontSize: 15,
+                  py: 1.2,
                   whiteSpace: 'nowrap',
                   bgcolor: 'background.paper',
                   borderColor: 'divider',
                   '&:hover': { borderColor: 'primary.main' },
                 }}
               >
-                Browse Game Specs
-              </Button>
-              <Button
-                variant="contained"
-                color="secondary"
-                size="large"
-                component={Link}
-                href={authenticated ? paths.dashboard.root : paths.auth.signUp}
-                sx={{ fontWeight: 800, px: 3, py: 1.25, fontSize: 15, whiteSpace: 'nowrap' }}
-              >
-                {authenticated ? 'Open My Rig HUD' : 'Sign up Free'}
+                Browse Games
               </Button>
             </Stack>
           </Stack>
@@ -427,99 +392,39 @@ export default function HomePage() {
           {/* Instant Hardware Probe Bar */}
           <HardwareProbeBar />
 
-          {/* Real-Time Database Platform Telemetry Metrics */}
-          <Box sx={{ mt: 4 }}>
+          {/* Platform Metrics */}
+          <Box sx={{ mt: 3.5 }}>
             <Grid container spacing={2}>
-              <Grid item xs={6} sm={4} md={2.4}>
-                <Paper
-                  sx={{
-                    p: 2,
-                    textAlign: 'center',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(0, 240, 255, 0.25)',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#00F0FF' }}>
-                    {platformStats.totalGames}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                    BENCHMARKED GAMES
-                  </Typography>
-                </Paper>
-              </Grid>
-              <Grid item xs={6} sm={4} md={2.4}>
-                <Paper
-                  sx={{
-                    p: 2,
-                    textAlign: 'center',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(16, 185, 129, 0.25)',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#10B981' }}>
-                    {platformStats.totalBenchmarks}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                    VERIFIED BENCHMARKS
-                  </Typography>
-                </Paper>
-              </Grid>
-              <Grid item xs={6} sm={4} md={2.4}>
-                <Paper
-                  sx={{
-                    p: 2,
-                    textAlign: 'center',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(245, 158, 11, 0.25)',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#F59E0B' }}>
-                    {platformStats.totalDiscussions}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                    RIG FIXES & THREADS
-                  </Typography>
-                </Paper>
-              </Grid>
-              <Grid item xs={6} sm={4} md={2.4}>
-                <Paper
-                  sx={{
-                    p: 2,
-                    textAlign: 'center',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(236, 72, 153, 0.25)',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#EC4899' }}>
-                    {platformStats.totalCracks}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                    DRM CRACK TRACKERS
-                  </Typography>
-                </Paper>
-              </Grid>
-              <Grid item xs={12} sm={4} md={2.4}>
-                <Paper
-                  sx={{
-                    p: 2,
-                    textAlign: 'center',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(139, 92, 246, 0.25)',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#8B5CF6' }}>
-                    {platformStats.totalRigBuilders}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                    COMMUNITY BUILDERS
-                  </Typography>
-                </Paper>
-              </Grid>
+              {[
+                { value: platformStats.totalGames, label: 'Games', xs: 6 },
+                { value: platformStats.totalBenchmarks, label: 'Benchmarks', xs: 6 },
+                { value: platformStats.totalDiscussions, label: 'Discussions', xs: 6 },
+                { value: platformStats.totalCracks, label: 'DRM Tracked', xs: 6 },
+                { value: platformStats.totalRigBuilders, label: 'Members', xs: 12 },
+              ].map((stat) => (
+                <Grid item xs={stat.xs} sm={4} md={2.4} key={stat.label}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      p: 2,
+                      textAlign: 'center',
+                      bgcolor: 'background.paper',
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography
+                      variant="h5"
+                      sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      {Number(stat.value || 0).toLocaleString()}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                      {stat.label}
+                    </Typography>
+                  </Paper>
+                </Grid>
+              ))}
             </Grid>
           </Box>
         </Container>
@@ -530,18 +435,18 @@ export default function HomePage() {
         <AdSlot placement="leaderboard_top" slotId="home_hero_ad" />
       </Container>
 
-      {/* 2. POPULAR & FEATURED GAMES SECTION */}
+      {/* 2. POPULAR GAMES SECTION */}
       <Container maxWidth="lg" sx={{ py: 6 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <SportsEsportsIcon color="primary" />
-              <Typography variant="h4" sx={{ fontWeight: 900 }}>
-                Popular & Featured Games
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                Popular Games
               </Typography>
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Deep game intelligence: official developer system requirements, Metacritic ratings, and instant hardware clearance.
+              System requirements, critic scores, and hardware compatibility at a glance.
             </Typography>
           </Box>
           <Button
@@ -549,7 +454,7 @@ export default function HomePage() {
             endIcon={<ArrowForwardIcon />}
             component={Link}
             href="/games"
-            sx={{ fontWeight: 800, textTransform: 'none', width: 'fit-content', whiteSpace: 'nowrap' }}
+            sx={{ fontWeight: 600, textTransform: 'none', width: 'fit-content', whiteSpace: 'nowrap' }}
           >
             Browse All Games
           </Button>
@@ -567,29 +472,22 @@ export default function HomePage() {
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    borderRadius: 3,
+                    borderRadius: 2.5,
                     overflow: 'hidden',
                     bgcolor: 'background.paper',
-                    backdropFilter: 'blur(16px)',
-                    border: '1px solid',
                     borderColor: 'divider',
-                    [stylesMode.dark]: {
-                      bgcolor: 'rgba(18, 26, 38, 0.85)',
-                      borderColor: 'rgba(255, 255, 255, 0.09)',
-                    },
-                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
                     '&:hover': {
-                      transform: 'translateY(-6px)',
-                      borderColor: 'rgba(0, 240, 255, 0.45)',
-                      boxShadow: '0 16px 36px rgba(0, 240, 255, 0.12), 0 0 1px rgba(0, 240, 255, 0.4)',
+                      transform: 'translateY(-3px)',
+                      borderColor: 'primary.main',
+                      boxShadow: 4,
                       '& .game-card-img': {
-                        transform: 'scale(1.05)',
+                        transform: 'scale(1.03)',
                       },
                     },
                   }}
                 >
-                  <Box sx={{ position: 'relative', height: 210, overflow: 'hidden', bgcolor: 'grey.950' }}>
+                  <Box sx={{ position: 'relative', height: 210, overflow: 'hidden', bgcolor: 'grey.900' }}>
                     <Box
                       component="img"
                       className="game-card-img"
@@ -599,17 +497,17 @@ export default function HomePage() {
                         width: '100%',
                         height: '100%',
                         objectFit: 'cover',
-                        transition: 'transform 0.45s ease',
+                        transition: 'transform 0.35s ease',
                       }}
                     />
 
-                    {/* Gradient Vignette so badges & bottom labels pop with high contrast */}
+                    {/* Subtle Gradient Vignette for Cover Badge Readability */}
                     <Box
                       sx={{
                         position: 'absolute',
                         inset: 0,
                         background:
-                          'linear-gradient(to top, rgba(10, 14, 23, 0.9) 0%, rgba(10, 14, 23, 0.2) 45%, rgba(10, 14, 23, 0.5) 100%)',
+                          'linear-gradient(to top, rgba(10, 14, 23, 0.85) 0%, rgba(10, 14, 23, 0.12) 45%, rgba(10, 14, 23, 0.42) 100%)',
                         pointerEvents: 'none',
                       }}
                     />
@@ -621,7 +519,7 @@ export default function HomePage() {
                       variant="ribbon"
                     />
 
-                    {/* Crack Status / DRM Security Badge on Top Right */}
+                    {/* DRM Status Badge on Top Right */}
                     <Box
                       sx={{
                         position: 'absolute',
@@ -629,73 +527,34 @@ export default function HomePage() {
                         right: 12,
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 0.75,
                         px: 1.25,
-                        py: 0.45,
-                        borderRadius: '20px',
-                        bgcolor:
-                          game.crackStatus === 'Uncracked'
-                            ? 'rgba(239, 68, 68, 0.22)'
-                            : game.crackStatus === 'DRM-Free'
-                            ? 'rgba(56, 189, 248, 0.22)'
-                            : 'rgba(16, 185, 129, 0.22)',
-                        border: '1px solid',
-                        borderColor:
-                          game.crackStatus === 'Uncracked'
-                            ? 'rgba(239, 68, 68, 0.7)'
-                            : game.crackStatus === 'DRM-Free'
-                            ? 'rgba(56, 189, 248, 0.7)'
-                            : 'rgba(16, 185, 129, 0.7)',
-                        boxShadow:
-                          game.crackStatus === 'Uncracked'
-                            ? '0 0 14px rgba(239, 68, 68, 0.45)'
-                            : game.crackStatus === 'DRM-Free'
-                            ? '0 0 14px rgba(56, 189, 248, 0.45)'
-                            : '0 0 14px rgba(16, 185, 129, 0.45)',
-                        backdropFilter: 'blur(10px)',
+                        py: 0.35,
+                        borderRadius: 1.5,
+                        bgcolor: 'rgba(15, 23, 42, 0.84)',
+                        border: '1px solid rgba(255, 255, 255, 0.16)',
                         zIndex: 2,
                       }}
                     >
-                      <Box
-                        sx={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          bgcolor:
-                            game.crackStatus === 'Uncracked'
-                              ? '#EF4444'
-                              : game.crackStatus === 'DRM-Free'
-                              ? '#38BDF8'
-                              : '#10B981',
-                          boxShadow: `0 0 6px ${
-                            game.crackStatus === 'Uncracked'
-                              ? '#EF4444'
-                              : game.crackStatus === 'DRM-Free'
-                              ? '#38BDF8'
-                              : '#10B981'
-                          }`,
-                        }}
-                      />
                       <Typography
                         component="span"
                         sx={{
-                          fontWeight: 900,
+                          fontWeight: 600,
                           fontSize: 11,
-                          letterSpacing: '0.04em',
-                          textTransform: 'uppercase',
                           color:
-                            game.crackStatus === 'Uncracked'
+                            game.crackBadgeColor === 'warning'
                               ? '#FCA5A5 !important'
-                              : game.crackStatus === 'DRM-Free'
-                              ? '#BAE6FD !important'
-                              : '#6EE7B7 !important',
+                              : game.crackBadgeColor === 'info'
+                                ? '#BAE6FD !important'
+                                : game.crackBadgeColor === 'success'
+                                  ? '#6EE7B7 !important'
+                                  : '#CBD5E1 !important',
                         }}
                       >
-                        {game.crackStatus === 'Uncracked' ? 'Denuvo Active' : game.crackStatus === 'DRM-Free' ? 'DRM-Free' : 'Cracked'}
+                        {game.crackStatus}
                       </Typography>
                     </Box>
 
-                    {/* Luminous High-Contrast Tier Badge on Bottom Right */}
+                    {/* Tier Badge on Bottom Right */}
                     <Box
                       sx={{
                         position: 'absolute',
@@ -703,33 +562,19 @@ export default function HomePage() {
                         right: 12,
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 0.75,
                         px: 1.25,
-                        py: 0.45,
-                        borderRadius: '20px',
+                        py: 0.35,
+                        borderRadius: 1.5,
                         bgcolor: tierStyle.bg,
                         border: tierStyle.border,
-                        boxShadow: tierStyle.glow,
-                        backdropFilter: 'blur(10px)',
                         zIndex: 2,
                       }}
                     >
-                      <Box
-                        sx={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          bgcolor: tierStyle.dot,
-                          boxShadow: `0 0 6px ${tierStyle.dot}`,
-                        }}
-                      />
                       <Typography
                         component="span"
                         sx={{
-                          fontWeight: 900,
+                          fontWeight: 600,
                           fontSize: 11,
-                          letterSpacing: '0.04em',
-                          textTransform: 'uppercase',
                           color: `${tierStyle.text} !important`,
                         }}
                       >
@@ -737,79 +582,72 @@ export default function HomePage() {
                       </Typography>
                     </Box>
 
-                    {/* Iconic High-Contrast Metacritic Badge */}
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        bottom: 12,
-                        left: 12,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 0.85,
-                        px: 1.2,
-                        py: 0.45,
-                        borderRadius: '10px',
-                        bgcolor: 'rgba(10, 14, 23, 0.92)',
-                        backdropFilter: 'blur(12px)',
-                        border: '1px solid rgba(255, 255, 255, 0.16)',
-                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.65)',
-                        zIndex: 2,
-                      }}
-                    >
-                      <Typography
-                        component="span"
-                        sx={{
-                          fontSize: 10,
-                          fontWeight: 900,
-                          letterSpacing: '0.06em',
-                          textTransform: 'uppercase',
-                          color: '#94A3B8 !important',
-                        }}
-                      >
-                        Metacritic
-                      </Typography>
+                    {/* Metascore */}
+                    {game.metacritic !== null && (
                       <Box
-                        component="span"
                         sx={{
+                          position: 'absolute',
+                          bottom: 12,
+                          left: 12,
                           display: 'inline-flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          minWidth: 26,
-                          height: 20,
-                          px: 0.65,
-                          borderRadius: '5px',
-                          fontSize: 12,
-                          fontWeight: 900,
-                          color: '#FFFFFF !important',
-                          bgcolor:
-                            game.metacritic >= 75
-                              ? '#16A34A'
-                              : game.metacritic >= 50
-                              ? '#CA8A04'
-                              : '#DC2626',
-                          boxShadow:
-                            game.metacritic >= 75
-                              ? '0 0 10px rgba(22, 163, 74, 0.6)'
-                              : game.metacritic >= 50
-                              ? '0 0 10px rgba(202, 138, 4, 0.6)'
-                              : '0 0 10px rgba(220, 38, 38, 0.6)',
+                          gap: 0.75,
+                          px: 1.1,
+                          py: 0.4,
+                          borderRadius: 1.25,
+                          bgcolor: 'rgba(15, 23, 42, 0.88)',
+                          border: '1px solid rgba(255, 255, 255, 0.16)',
+                          zIndex: 2,
                         }}
                       >
-                        {game.metacritic}
+                        <Typography
+                          component="span"
+                          sx={{
+                            fontSize: 10.5,
+                            fontWeight: 600,
+                            color: '#CBD5E1 !important',
+                          }}
+                        >
+                          Metascore
+                        </Typography>
+                        <Box
+                          component="span"
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            minWidth: 24,
+                            px: 0.6,
+                            py: 0.15,
+                            borderRadius: '4px',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            fontVariantNumeric: 'tabular-nums',
+                            color: '#FFFFFF !important',
+                            bgcolor:
+                              game.metacritic >= 75
+                                ? '#16A34A'
+                                : game.metacritic >= 50
+                                  ? '#CA8A04'
+                                  : '#DC2626',
+                          }}
+                        >
+                          {game.metacritic}
+                        </Box>
                       </Box>
-                    </Box>
+                    )}
                   </Box>
 
                   <Box sx={{ p: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11.5 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 12 }}>
                       {game.genre} • {game.developer}
                     </Typography>
                     <Typography
                       variant="h6"
                       sx={{
-                        fontWeight: 800,
-                        my: 0.6,
-                        lineHeight: 1.3,
+                        fontWeight: 700,
+                        my: 0.5,
+                        lineHeight: 1.35,
                         fontSize: { xs: 16, sm: 17.5 },
                         color: 'text.primary',
                       }}
@@ -818,9 +656,9 @@ export default function HomePage() {
                     </Typography>
 
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
-                      <Rating value={game.userRating} precision={0.1} size="small" readOnly sx={{ color: '#FBBF24' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 800, color: '#FDE68A' }}>
-                        {game.userRating}/5.0
+                      <Rating value={game.ratingStars5} precision={0.1} size="small" readOnly sx={{ color: 'warning.main' }} />
+                      <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                        {game.ratingLabel}
                       </Typography>
                     </Stack>
 
@@ -828,22 +666,14 @@ export default function HomePage() {
                     <Box
                       sx={{
                         p: 1.5,
-                        borderRadius: 2,
+                        borderRadius: 1.5,
                         bgcolor: 'background.neutral',
                         border: '1px solid',
                         borderColor: 'divider',
-                        [stylesMode.dark]: {
-                          bgcolor: 'rgba(15, 23, 42, 0.65)',
-                          borderColor: 'rgba(0, 240, 255, 0.15)',
-                        },
                         mb: 2.25,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        transition: 'border-color 0.2s',
-                        '&:hover': {
-                          borderColor: 'rgba(0, 240, 255, 0.4)',
-                        },
                       }}
                     >
                       <Box>
@@ -852,72 +682,64 @@ export default function HomePage() {
                           sx={{
                             display: 'block',
                             color: 'text.secondary',
-                            fontWeight: 800,
-                            fontSize: 10,
-                            letterSpacing: '0.06em',
-                            textTransform: 'uppercase',
+                            fontWeight: 600,
+                            fontSize: 11,
                           }}
                         >
-                          Recommended Spec
+                          Recommended GPU
                         </Typography>
                         <Typography
                           variant="body2"
                           sx={{
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: 'text.primary',
                             fontFamily: 'monospace',
                             fontSize: 13,
                           }}
                         >
-                          {game.recGpu}
+                          {game.recGpu || 'Specs pending verification'}
                         </Typography>
                       </Box>
-                      <MemoryIcon sx={{ color: '#00F0FF', opacity: 0.85, fontSize: 22 }} />
+                      <MemoryIcon sx={{ color: 'primary.main', opacity: 0.85, fontSize: 22 }} />
                     </Box>
 
                     {/* Action Buttons: 2-Column Grid */}
                     <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
                       <Button
                         variant="contained"
+                        color="primary"
                         size="small"
                         startIcon={<SpeedIcon sx={{ fontSize: 16 }} />}
                         component={Link}
                         href={`/games/${game.slug}/can-i-run-it`}
                         sx={{
-                          fontWeight: 800,
-                          fontSize: 12,
+                          fontWeight: 600,
+                          fontSize: 12.5,
                           textTransform: 'none',
                           whiteSpace: 'nowrap',
-                          bgcolor: '#00F0FF',
-                          color: '#0A0E17',
-                          boxShadow: '0 0 14px rgba(0, 240, 255, 0.3)',
-                          '&:hover': {
-                            bgcolor: '#38BDF8',
-                            boxShadow: '0 0 22px rgba(0, 240, 255, 0.6)',
-                          },
                         }}
                       >
                         Can I Run It?
                       </Button>
                       <Button
                         variant="outlined"
+                        color="inherit"
                         size="small"
                         component={Link}
                         href={`/games/${game.slug}`}
                         sx={{
-                          fontWeight: 800,
-                          fontSize: 12,
+                          fontWeight: 600,
+                          fontSize: 12.5,
                           textTransform: 'none',
                           whiteSpace: 'nowrap',
-                          borderColor: 'rgba(255, 255, 255, 0.16)',
-                          color: 'text.primary',
+                          borderColor: 'divider',
                           '&:hover': {
-                            borderColor: '#00F0FF',
-                            bgcolor: 'rgba(0, 240, 255, 0.08)',
+                            borderColor: 'primary.main',
+                            bgcolor: 'action.hover',
                           },
                         }}
                       >
-                        Details & Intel
+                        Details
                       </Button>
                     </Box>
                   </Box>
@@ -928,53 +750,32 @@ export default function HomePage() {
         </Grid>
       </Container>
 
-      {/* 2.5 PC GAMING TECHNICAL RADAR & OPTIMIZATION WATCH */}
+      {/* 2.5 PC PORT & PERFORMANCE NOTES */}
       <Box
         sx={{
           bgcolor: 'background.neutral',
-          [stylesMode.dark]: {
-            bgcolor: 'rgba(8, 12, 20, 0.95)',
-          },
-          py: 9,
+          py: 8,
           borderTop: '1px solid',
           borderBottom: '1px solid',
           borderColor: 'divider',
-          position: 'relative',
-          overflow: 'hidden',
         }}
       >
         <Container maxWidth="lg">
-          <Stack spacing={2} sx={{ textAlign: 'center', mb: 5 }}>
-            <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-              <Chip
-                icon={<BoltIcon sx={{ color: '#00F0FF !important', fontSize: '15px !important' }} />}
-                label="Industry First • Telemetry & Optimization Radar"
-                color="primary"
-                variant="outlined"
-                sx={{
-                  fontWeight: 900,
-                  fontSize: 11,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  bgcolor: 'background.paper',
-                  borderColor: 'rgba(0, 240, 255, 0.4)',
-                }}
-              />
-            </Box>
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
-              PC Gaming Technical Radar & Optimization Watch
+          <Stack spacing={1.5} sx={{ textAlign: 'center', mb: 5 }}>
+            <Typography variant="h3" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
+              PC Port &amp; Performance Notes
             </Typography>
-            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 780, mx: 'auto', fontSize: 16 }}>
-              No arbitrary system specs or guesswork. We track the real pain points that break PC gaming: shader compilation hitches, 8GB VRAM PCIe bottleneck spills, Steam Deck golden battery presets, and Ring-0 kernel drivers.
+            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 740, mx: 'auto' }}>
+              Practical port notes covering shader compilation stutter, 8GB VRAM limits, handheld presets, and anti-cheat compatibility.
             </Typography>
 
-            {/* Interactive Radar Category Pills */}
-            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap" sx={{ pt: 1.5, gap: 1 }}>
+            {/* Interactive Category Pills */}
+            <Stack direction="row" spacing={1.25} justifyContent="center" flexWrap="wrap" sx={{ pt: 1.5, gap: 1 }}>
               {[
-                { id: 'shader', label: '⚡ Shader Stutter & PSO Radar', icon: <BoltIcon fontSize="small" /> },
-                { id: 'vram', label: '🛡️ 8GB VRAM Spillover Hazard', icon: <MemoryIcon fontSize="small" /> },
-                { id: 'handheld', label: '🎮 Steam Deck & Ally Presets', icon: <SportsEsportsIcon fontSize="small" /> },
-                { id: 'anticheat', label: '🔒 Kernel Anti-Cheat & Proton', icon: <SecurityIcon fontSize="small" /> },
+                { id: 'shader', label: 'Shader Stutter', icon: <BoltIcon fontSize="small" /> },
+                { id: 'vram', label: '8GB VRAM Usage', icon: <MemoryIcon fontSize="small" /> },
+                { id: 'handheld', label: 'Handheld Presets', icon: <SportsEsportsIcon fontSize="small" /> },
+                { id: 'anticheat', label: 'Anti-Cheat & Proton', icon: <SecurityIcon fontSize="small" /> },
               ].map((tab) => (
                 <Chip
                   key={tab.id}
@@ -985,22 +786,21 @@ export default function HomePage() {
                   variant={radarTab === tab.id ? 'filled' : 'outlined'}
                   onClick={() => setRadarTab(tab.id)}
                   sx={{
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: 13,
-                    py: 2.2,
+                    py: 2,
                     px: 1,
-                    borderRadius: 2,
+                    borderRadius: 1.5,
                     bgcolor: radarTab === tab.id ? 'primary.main' : 'background.paper',
                     borderColor: radarTab === tab.id ? 'primary.main' : 'divider',
-                    boxShadow: radarTab === tab.id ? '0 0 16px rgba(0, 240, 255, 0.4)' : 'none',
-                    transition: 'all 0.2s',
+                    transition: 'background-color 0.2s, border-color 0.2s',
                   }}
                 />
               ))}
             </Stack>
           </Stack>
 
-          {/* Cards for Active Radar Category */}
+          {/* Cards for Active Category */}
           <Grid container spacing={3}>
             {radarData.map((item) => (
               <Grid item xs={12} sm={6} lg={3} key={item.slug}>
@@ -1011,15 +811,14 @@ export default function HomePage() {
                     display: 'flex',
                     flexDirection: 'column',
                     p: 2.5,
-                    borderRadius: 3,
+                    borderRadius: 2.5,
                     bgcolor: 'background.paper',
                     borderColor: 'divider',
-                    transition: 'all 0.25s',
-                    position: 'relative',
+                    transition: 'transform 0.2s, border-color 0.2s, box-shadow 0.2s',
                     '&:hover': {
-                      transform: 'translateY(-4px)',
+                      transform: 'translateY(-3px)',
                       borderColor: 'primary.main',
-                      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 240, 255, 0.15)',
+                      boxShadow: 4,
                     },
                   }}
                 >
@@ -1032,7 +831,7 @@ export default function HomePage() {
                       sx={{ width: 48, height: 60, borderRadius: 1.5, objectFit: 'cover' }}
                     />
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3 }} noWrap title={item.title}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap title={item.title}>
                         {item.title}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
@@ -1041,94 +840,103 @@ export default function HomePage() {
                     </Box>
                   </Stack>
 
-                  {/* TAB 1: SHADER STUTTER RADAR */}
+                  {/* TAB 1: SHADER STUTTER */}
                   {radarTab === 'shader' && (
                     <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                           PSO Compilation
                         </Typography>
                         <Chip
                           label={item.shaderStatus}
                           size="small"
                           color={item.shaderStatus.includes('Smooth') ? 'success' : item.shaderStatus.includes('Fixed') ? 'info' : 'warning'}
-                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         />
                       </Stack>
-                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700 }}>1% Low Stability</Typography>
-                          <Typography variant="caption" sx={{ fontWeight: 900, color: item.shaderScore >= 85 ? '#10B981' : '#F59E0B' }}>
-                            {item.shaderScore}/100
-                          </Typography>
-                        </Stack>
-                        <LinearProgress
-                          variant="determinate"
-                          value={item.shaderScore}
-                          color={item.shaderScore >= 85 ? 'success' : 'warning'}
-                          sx={{ height: 6, borderRadius: 3 }}
-                        />
-                      </Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, lineHeight: 1.4, flexGrow: 1 }}>
+                      {item.shaderScore !== null && (
+                        <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5, mb: 1.5 }}>
+                          <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>1% Low Stability</Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontWeight: 700,
+                                fontVariantNumeric: 'tabular-nums',
+                                color: item.shaderScore >= 85 ? 'success.main' : 'warning.main',
+                              }}
+                            >
+                              {item.shaderScore}/100
+                            </Typography>
+                          </Stack>
+                          <LinearProgress
+                            variant="determinate"
+                            value={item.shaderScore}
+                            color={item.shaderScore >= 85 ? 'success' : 'warning'}
+                            sx={{ height: 6, borderRadius: 3 }}
+                          />
+                        </Box>
+                      )}
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, lineHeight: 1.45, flexGrow: 1 }}>
                         {item.shaderDetails}
                       </Typography>
-                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'rgba(0, 240, 255, 0.05)', border: '1px dashed rgba(0, 240, 255, 0.3)', mb: 2 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#00F0FF', display: 'block' }}>
-                          💡 Optimization Action:
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', border: '1px solid', borderColor: 'divider', mb: 2 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'primary.main', display: 'block' }}>
+                          Recommended Fix:
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11 }}>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11.5 }}>
                           {item.shaderFix}
                         </Typography>
                       </Box>
                     </Box>
                   )}
 
-                  {/* TAB 2: VRAM SPILLOVER HAZARD */}
+                  {/* TAB 2: VRAM USAGE */}
                   {radarTab === 'vram' && (
                     <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                           8GB VRAM Margin
                         </Typography>
                         <Chip
-                          label={item.vram8gbStatus === 'Safe' ? '8GB Safe' : '8GB Warning'}
+                          label={item.vram8gbStatus || 'Not Audited'}
                           size="small"
-                          color={item.vram8gbStatus === 'Safe' ? 'success' : 'error'}
-                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                          color={item.vram8gbStatus === 'Safe' ? 'success' : item.vram8gbStatus ? 'warning' : 'default'}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         />
                       </Stack>
-                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5, mb: 1.5 }}>
                         <Stack spacing={0.75}>
                           <Stack direction="row" justifyContent="space-between">
-                            <Typography variant="caption" sx={{ fontWeight: 700 }}>1080p Ultra</Typography>
-                            <Typography variant="caption" sx={{ fontWeight: 800 }}>{item.vram1080p} GB</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>1080p Ultra</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{item.vram1080p !== null ? `${item.vram1080p} GB` : '—'}</Typography>
                           </Stack>
                           <Stack direction="row" justifyContent="space-between">
-                            <Typography variant="caption" sx={{ fontWeight: 700 }}>1440p Ultra</Typography>
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: item.vram1440p > 8 ? '#EF4444' : 'text.primary' }}>{item.vram1440p} GB</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>1440p Ultra</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: (item.vram1440p ?? 0) > 8 ? 'error.main' : 'text.primary' }}>{item.vram1440p !== null ? `${item.vram1440p} GB` : '—'}</Typography>
                           </Stack>
                           <Stack direction="row" justifyContent="space-between">
-                            <Typography variant="caption" sx={{ fontWeight: 700 }}>4K Extreme</Typography>
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#EF4444' }}>{item.vram4k} GB</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>4K Extreme</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'error.main' }}>{item.vram4k !== null ? `${item.vram4k} GB` : '—'}</Typography>
                           </Stack>
                         </Stack>
                       </Box>
                       <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', mb: 2, flexGrow: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                          PCIe Bus Saturation:
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          PCIe Bus Usage:
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11, lineHeight: 1.4 }}>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11.5, lineHeight: 1.4 }}>
                           {item.pcieImpact}
                         </Typography>
                       </Box>
                     </Box>
                   )}
 
-                  {/* TAB 3: HANDHELD PC OPTIMIZATION */}
+                  {/* TAB 3: HANDHELD PC PRESETS */}
                   {radarTab === 'handheld' && (
                     <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                           Deck Status
                         </Typography>
                         <Chip
@@ -1136,24 +944,24 @@ export default function HomePage() {
                           label={item.deckStatus}
                           size="small"
                           color={item.deckStatus === 'Verified' ? 'success' : item.deckStatus === 'Playable' ? 'warning' : 'default'}
-                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         />
                       </Stack>
-                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5, mb: 1.5 }}>
                         <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700 }}>Target TDP</Typography>
-                          <Typography variant="caption" sx={{ fontWeight: 800, color: '#00F0FF' }}>{item.deckWatts}W</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 600 }}>Target TDP</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}>{item.deckWatts}W</Typography>
                         </Stack>
                         <Stack direction="row" justifyContent="space-between">
-                          <Typography variant="caption" sx={{ fontWeight: 700 }}>Deck Battery Life</Typography>
-                          <Typography variant="caption" sx={{ fontWeight: 800, color: '#10B981' }}>{item.deckBattery}</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 600 }}>Deck Battery Life</Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{item.deckBattery}</Typography>
                         </Stack>
                       </Box>
                       <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', mb: 2, flexGrow: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                          Golden Deck Preset:
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          Recommended Deck Preset:
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11, lineHeight: 1.4 }}>
+                        <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 11.5, lineHeight: 1.4 }}>
                           {item.deckPreset}
                         </Typography>
                       </Box>
@@ -1164,65 +972,53 @@ export default function HomePage() {
                   {radarTab === 'anticheat' && (
                     <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
-                          Kernel Protection
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                          Anti-Cheat Level
                         </Typography>
                         <Chip
                           label={item.ringLevel.split(' ')[0]}
                           size="small"
                           color={item.ringLevel.includes('Ring 0') ? 'error' : item.ringLevel.includes('Ring 3') ? 'warning' : 'success'}
-                          sx={{ fontSize: 10, height: 20, fontWeight: 800 }}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         />
                       </Stack>
-                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 2, mb: 1.5 }}>
-                        <Typography variant="caption" sx={{ display: 'block', fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
-                          🛡️ {item.antiCheat}
+                      <Box sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5, mb: 1.5 }}>
+                        <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
+                          {item.antiCheat}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
                           {item.ringLevel}
                         </Typography>
                       </Box>
-                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', mb: 2, flexGrow: 1 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#3B82F6', display: 'block', mb: 0.5 }}>
-                          🐧 Linux / SteamOS Proton:
+                      <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'background.neutral', border: '1px solid', borderColor: 'divider', mb: 2, flexGrow: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'info.main', display: 'block', mb: 0.5 }}>
+                          Linux / SteamOS Proton:
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 11 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 11.5 }}>
                           {item.protonRating}
                         </Typography>
                       </Box>
                     </Box>
                   )}
 
-                  {/* Bottom Action Grid */}
-                  <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
+                  {/* Single clean port report CTA */}
+                  <Box sx={{ mt: 'auto' }}>
                     <Button
-                      variant="contained"
-                      size="small"
-                      startIcon={<SpeedIcon sx={{ fontSize: 14 }} />}
-                      component={Link}
-                      href={`/games/${item.slug}/can-i-run-it`}
-                      sx={{
-                        fontWeight: 800,
-                        fontSize: 11.5,
-                        textTransform: 'none',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      Can I Run It?
-                    </Button>
-                    <Button
+                      fullWidth
                       variant="outlined"
+                      color="primary"
                       size="small"
+                      endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
                       component={Link}
                       href={`/games/${item.slug}`}
                       sx={{
-                        fontWeight: 700,
-                        fontSize: 11.5,
+                        fontWeight: 600,
+                        fontSize: 12.5,
                         textTransform: 'none',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Deep Intel
+                      View full port report
                     </Button>
                   </Box>
                 </Card>
@@ -1232,8 +1028,8 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* 3. GAMER COMMUNITY INTELLIGENCE & RANKINGS SECTION */}
-      <Box sx={{ bgcolor: 'background.neutral', py: 8 }}>
+      {/* 3. COMMUNITY DISCUSSIONS & TOP CONTRIBUTORS SECTION */}
+      <Box sx={{ bgcolor: 'background.default', py: 8 }}>
         <Container maxWidth="lg">
           <Grid container spacing={4}>
             {/* Discussions Feed */}
@@ -1241,13 +1037,13 @@ export default function HomePage() {
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} sx={{ mb: 3 }} spacing={1.5}>
                 <Box>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-                    <ForumIcon color="secondary" />
-                    <Typography variant="h5" sx={{ fontWeight: 900 }}>
-                      Gamer Community Intelligence
+                    <ForumIcon color="primary" />
+                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                      Recent Discussions
                     </Typography>
                   </Stack>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    Hardware tweaks, DirectStorage fixes, and frametime pacing threads tagged with author rig specs.
+                    Hardware tweaks, performance fixes, and frame-pacing threads tagged with PC specs.
                   </Typography>
                 </Box>
 
@@ -1257,9 +1053,9 @@ export default function HomePage() {
                   endIcon={<ArrowForwardIcon />}
                   component={Link}
                   href="/community"
-                  sx={{ fontWeight: 800, textTransform: 'none', whiteSpace: 'nowrap', width: 'fit-content' }}
+                  sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', width: 'fit-content' }}
                 >
-                  All Intel
+                  View All
                 </Button>
               </Stack>
 
@@ -1270,23 +1066,15 @@ export default function HomePage() {
                     variant="outlined"
                     sx={{
                       p: 2.75,
-                      borderRadius: 3,
+                      borderRadius: 2.5,
                       bgcolor: 'background.paper',
-                    backdropFilter: 'blur(16px)',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    [stylesMode.dark]: {
-                      bgcolor: 'rgba(18, 26, 38, 0.85)',
-                      borderColor: 'rgba(255, 255, 255, 0.09)',
-                    },
-                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
-                      transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                      borderColor: 'divider',
+                      transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
                       '&:hover': {
-                        transform: 'translateY(-3px)',
-                        borderColor: 'rgba(0, 240, 255, 0.55)',
-                        boxShadow: '0 12px 32px rgba(0, 240, 255, 0.12), 0 0 1px rgba(0, 240, 255, 0.5)',
+                        borderColor: 'primary.main',
+                        boxShadow: 3,
                         '& .discussion-title': {
-                          color: '#00F0FF',
+                          color: 'primary.main',
                         },
                       },
                     }}
@@ -1301,105 +1089,39 @@ export default function HomePage() {
                     >
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                         {/* Channel Badge */}
-                        <Box
-                          sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 0.65,
-                            px: 1.25,
-                            py: 0.4,
-                            borderRadius: '16px',
-                            fontSize: 11,
-                            fontWeight: 900,
-                            letterSpacing: '0.02em',
-                            textTransform: 'uppercase',
-                            bgcolor:
-                              disc.tagColor === 'primary'
-                                ? 'rgba(0, 240, 255, 0.14)'
-                                : disc.tagColor === 'success'
-                                ? 'rgba(16, 185, 129, 0.14)'
-                                : disc.tagColor === 'warning'
-                                ? 'rgba(245, 158, 11, 0.14)'
-                                : 'rgba(168, 85, 247, 0.14)',
-                            color:
-                              disc.tagColor === 'primary'
-                                ? '#38BDF8 !important'
-                                : disc.tagColor === 'success'
-                                ? '#34D399 !important'
-                                : disc.tagColor === 'warning'
-                                ? '#FBBF24 !important'
-                                : '#C084FC !important',
-                            border: '1px solid',
-                            borderColor:
-                              disc.tagColor === 'primary'
-                                ? 'rgba(0, 240, 255, 0.35)'
-                                : disc.tagColor === 'success'
-                                ? 'rgba(16, 185, 129, 0.35)'
-                                : disc.tagColor === 'warning'
-                                ? 'rgba(245, 158, 11, 0.35)'
-                                : 'rgba(168, 85, 247, 0.35)',
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              width: 5,
-                              height: 5,
-                              borderRadius: '50%',
-                              bgcolor: 'currentColor',
-                              boxShadow: '0 0 6px currentColor',
-                            }}
-                          />
-                          {disc.channel}
-                        </Box>
+                        <Chip
+                          label={disc.channel}
+                          size="small"
+                          color={disc.tagColor === 'success' ? 'success' : disc.tagColor === 'warning' ? 'warning' : 'primary'}
+                          variant="soft"
+                          sx={{ fontWeight: 600, fontSize: 11.5 }}
+                        />
 
                         {/* Topic Tag */}
-                        <Box
-                          sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            px: 1.1,
-                            py: 0.35,
-                            borderRadius: '14px',
-                            fontSize: 10.5,
-                            fontWeight: 700,
-                            color: 'text.secondary',
-                            bgcolor: 'rgba(255, 255, 255, 0.04)',
-                            border: '1px solid rgba(255, 255, 255, 0.12)',
-                          }}
-                        >
-                          {disc.tag}
-                        </Box>
+                        <Chip
+                          label={disc.tag}
+                          size="small"
+                          variant="outlined"
+                          sx={{ fontWeight: 500, fontSize: 11.5, borderColor: 'divider' }}
+                        />
                       </Stack>
 
-                      {/* Rig Badge */}
-                      <Box
-                        sx={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 0.75,
-                          px: 1.25,
-                          py: 0.45,
-                          borderRadius: '20px',
-                          bgcolor: 'rgba(0, 240, 255, 0.08)',
-                          border: '1px solid rgba(0, 240, 255, 0.35)',
-                          boxShadow: '0 0 10px rgba(0, 240, 255, 0.12)',
-                          backdropFilter: 'blur(8px)',
-                        }}
-                      >
-                        <SpeedIcon sx={{ fontSize: 14, color: '#00F0FF' }} />
-                        <Typography
-                          component="span"
+                      {/* PC Spec Tag (only shown if user saved hardware specs) */}
+                      {disc.rigProfile && (
+                        <Chip
+                          icon={<SpeedIcon sx={{ fontSize: 14 }} />}
+                          label={disc.rigProfile}
+                          size="small"
+                          variant="outlined"
                           sx={{
-                            fontSize: 11,
-                            fontWeight: 800,
+                            fontSize: 11.5,
+                            fontWeight: 600,
                             fontFamily: 'monospace',
-                            letterSpacing: '0.02em',
-                            color: '#E0F7FA !important',
+                            borderColor: 'divider',
+                            bgcolor: 'background.neutral',
                           }}
-                        >
-                          {disc.rigProfile}
-                        </Typography>
-                      </Box>
+                        />
+                      )}
                     </Stack>
 
                     <Typography
@@ -1408,7 +1130,7 @@ export default function HomePage() {
                       href={disc.slug ? `/community/${disc.boardSlug || 'pc-gaming'}/${disc.slug}` : '/community'}
                       className="discussion-title"
                       sx={{
-                        fontWeight: 800,
+                        fontWeight: 700,
                         color: 'text.primary',
                         textDecoration: 'none',
                         display: 'block',
@@ -1431,15 +1153,15 @@ export default function HomePage() {
                         borderColor: 'divider',
                       }}
                     >
-                      <Stack direction="row" spacing={1.25} alignItems="center">
+                      <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap">
                         <Avatar
                           sx={{
                             width: 26,
                             height: 26,
                             fontSize: 12,
-                            fontWeight: 800,
-                            bgcolor: 'primary.dark',
-                            border: '1.5px solid rgba(0, 240, 255, 0.4)',
+                            fontWeight: 700,
+                            bgcolor: 'primary.main',
+                            color: 'primary.contrastText',
                           }}
                         >
                           {disc.author.charAt(0)}
@@ -1449,7 +1171,7 @@ export default function HomePage() {
                           component={Link}
                           href={getUserProfileUrl(disc.author)}
                           sx={{
-                            fontWeight: 800,
+                            fontWeight: 600,
                             fontSize: 12.5,
                             color: 'text.primary',
                             textDecoration: 'none',
@@ -1459,124 +1181,49 @@ export default function HomePage() {
                           {disc.author}
                         </Typography>
 
-                        {/* Contributor Rank Pill */}
-                        {(() => {
-                          let rankColor = {
-                            text: '#38BDF8',
-                            bg: 'rgba(0, 240, 255, 0.12)',
-                            border: 'rgba(0, 240, 255, 0.4)',
-                          };
-                          if (disc.rankTier === 'Rig Overlord') {
-                            rankColor = {
-                              text: '#FDE68A',
-                              bg: 'rgba(245, 158, 11, 0.14)',
-                              border: 'rgba(245, 158, 11, 0.45)',
-                            };
-                          } else if (disc.rankTier === 'Silicon Master') {
-                            rankColor = {
-                              text: '#6EE7B7',
-                              bg: 'rgba(16, 185, 129, 0.14)',
-                              border: 'rgba(16, 185, 129, 0.45)',
-                            };
-                          } else if (disc.rankTier === 'Benchmark Architect') {
-                            rankColor = {
-                              text: '#C084FC',
-                              bg: 'rgba(168, 85, 247, 0.14)',
-                              border: 'rgba(168, 85, 247, 0.45)',
-                            };
+                        <Chip
+                          label={disc.rankTier}
+                          size="small"
+                          variant="outlined"
+                          color={
+                            disc.rankTier === 'Top Contributor'
+                              ? 'warning'
+                              : disc.rankTier === 'Senior Contributor'
+                              ? 'success'
+                              : disc.rankTier === 'Verified Tester'
+                              ? 'secondary'
+                              : 'default'
                           }
-                          return (
-                            <Box
-                              sx={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                px: 1,
-                                py: 0.25,
-                                borderRadius: '12px',
-                                fontSize: 9.5,
-                                fontWeight: 900,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.04em',
-                                bgcolor: rankColor.bg,
-                                color: `${rankColor.text} !important`,
-                                border: `1px solid ${rankColor.border}`,
-                                boxShadow: `0 0 8px ${rankColor.bg}`,
-                              }}
-                            >
-                              {disc.rankTier}
-                            </Box>
-                          );
-                        })()}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
+                        />
                       </Stack>
 
-                      <Stack direction="row" spacing={1.5} alignItems="center">
-                        {/* Useful Reaction Badge */}
-                        <Box
+                      <Stack direction="row" spacing={1.25} alignItems="center">
+                        <Chip
+                          icon={<BoltIcon sx={{ fontSize: 15 }} />}
+                          label={`${disc.helpfulReactions} Helpful`}
+                          size="small"
+                          variant="outlined"
                           sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 0.6,
-                            px: 1.25,
-                            py: 0.5,
-                            borderRadius: '16px',
-                            bgcolor: 'rgba(245, 158, 11, 0.08)',
-                            border: '1px solid rgba(245, 158, 11, 0.25)',
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                              bgcolor: 'rgba(245, 158, 11, 0.16)',
-                              borderColor: 'rgba(245, 158, 11, 0.5)',
-                              boxShadow: '0 0 12px rgba(245, 158, 11, 0.25)',
-                            },
+                            fontSize: 12,
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            borderColor: 'divider',
                           }}
-                        >
-                          <BoltIcon sx={{ fontSize: 15, color: '#FBBF24' }} />
-                          <Typography
-                            component="span"
-                            sx={{
-                              fontSize: 12,
-                              fontWeight: 900,
-                              color: '#FDE68A !important',
-                            }}
-                          >
-                            +{disc.helpfulReactions}
-                          </Typography>
-                          <Typography
-                            component="span"
-                            sx={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: 'text.secondary',
-                            }}
-                          >
-                            Useful
-                          </Typography>
-                        </Box>
+                        />
 
-                        {/* Comments count */}
-                        <Box
+                        <Chip
+                          icon={<ChatBubbleOutlineIcon sx={{ fontSize: 15 }} />}
+                          label={disc.comments}
+                          size="small"
+                          variant="outlined"
                           sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 0.6,
-                            px: 1,
-                            py: 0.5,
-                            borderRadius: '16px',
-                            bgcolor: 'rgba(255, 255, 255, 0.03)',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            borderColor: 'divider',
                           }}
-                        >
-                          <ChatBubbleOutlineIcon sx={{ fontSize: 15, color: '#94A3B8' }} />
-                          <Typography
-                            component="span"
-                            sx={{
-                              fontSize: 12,
-                              fontWeight: 800,
-                              color: 'text.primary',
-                            }}
-                          >
-                            {disc.comments}
-                          </Typography>
-                        </Box>
+                        />
                       </Stack>
                     </Stack>
                   </Card>
@@ -1598,16 +1245,16 @@ export default function HomePage() {
                 }}
               >
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                  <EmojiEventsIcon sx={{ color: '#F59E0B' }} />
-                  <Typography variant="h6" sx={{ fontWeight: 900 }}>
-                    Top Rig Contributors
+                  <EmojiEventsIcon sx={{ color: 'warning.main' }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Top Contributors
                   </Typography>
                 </Stack>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5, fontSize: 13 }}>
-                  Ranked by useful submissions: verified telemetry benchmarks (+25 Rep), solved stutter fixes (+15 Rep), and community upvotes.
+                  Ranked by verified benchmarks (+25 Rep), accepted fixes (+15 Rep), and community votes.
                 </Typography>
 
-                <Stack spacing={2} sx={{ mb: 3 }}>
+                <Stack spacing={1.75} sx={{ mb: 3 }}>
                   {contributors.map((c, idx) => (
                     <Box
                       key={c.id ? `contrib-${c.id}` : `${c.name}-${c.rank || idx}`}
@@ -1617,18 +1264,14 @@ export default function HomePage() {
                         display: 'block',
                         textDecoration: 'none',
                         p: 1.75,
-                        borderRadius: 2.25,
+                        borderRadius: 2,
                         bgcolor: 'background.neutral',
                         border: '1px solid',
-                        borderColor: c.rank === 1 ? 'rgba(245, 158, 11, 0.5)' : 'divider',
-                        [stylesMode.dark]: {
-                          bgcolor: 'rgba(15, 23, 42, 0.65)',
-                        },
-                        boxShadow: c.rank === 1 ? '0 0 16px rgba(245, 158, 11, 0.15)' : 'none',
-                        transition: 'all 0.2s ease',
+                        borderColor: c.rank === 1 ? 'warning.main' : 'divider',
+                        transition: 'border-color 0.2s ease, transform 0.2s ease',
                         '&:hover': {
                           borderColor: 'primary.main',
-                          transform: 'translateX(3px)',
+                          transform: 'translateX(2px)',
                         },
                       }}
                     >
@@ -1637,52 +1280,43 @@ export default function HomePage() {
                           <Box
                             sx={{
                               minWidth: 26,
-                              height: 22,
                               px: 0.75,
-                              borderRadius: '6px',
+                              py: 0.2,
+                              borderRadius: 1,
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontWeight: 900,
-                              fontSize: 11,
+                              fontWeight: 700,
+                              fontSize: 11.5,
+                              fontVariantNumeric: 'tabular-nums',
                               bgcolor: c.badgeColor,
                               color: '#FFFFFF !important',
-                              boxShadow: `0 0 10px ${c.badgeColor}66`,
                             }}
                           >
                             #{c.rank}
                           </Box>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                             {c.name}
                           </Typography>
                         </Stack>
-                        <Typography variant="caption" sx={{ fontWeight: 900, color: '#00F0FF' }}>
+                        <Typography
+                          variant="caption"
+                          sx={{ fontWeight: 700, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}
+                        >
                           {c.score.toLocaleString()} Rep
                         </Typography>
                       </Stack>
 
                       <Stack direction="row" justifyContent="space-between" alignItems="center">
                         <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: 11.5 }}>
-                          {c.rig}
+                          {c.rig || ''}
                         </Typography>
-                        <Box
-                          sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            px: 1,
-                            py: 0.2,
-                            borderRadius: '10px',
-                            fontSize: 9,
-                            fontWeight: 900,
-                            letterSpacing: '0.04em',
-                            textTransform: 'uppercase',
-                            bgcolor: 'rgba(0, 240, 255, 0.1)',
-                            color: '#38BDF8 !important',
-                            border: '1px solid rgba(0, 240, 255, 0.3)',
-                          }}
-                        >
-                          {c.rankTier}
-                        </Box>
+                        <Chip
+                          label={c.rankTier}
+                          size="small"
+                          variant="outlined"
+                          sx={{ fontSize: 10.5, fontWeight: 600, borderColor: 'divider' }}
+                        />
                       </Stack>
                     </Box>
                   ))}
@@ -1694,9 +1328,9 @@ export default function HomePage() {
                   color="primary"
                   component={Link}
                   href={authenticated ? paths.dashboard.root : paths.auth.signUp}
-                  sx={{ fontWeight: 800, textTransform: 'none', py: 1.25, whiteSpace: 'nowrap' }}
+                  sx={{ fontWeight: 600, textTransform: 'none', py: 1.2, whiteSpace: 'nowrap' }}
                 >
-                  {authenticated ? 'View My Rig Rank' : 'Join & Climb Rig Ranks'}
+                  {authenticated ? 'View Dashboard' : 'Create Account'}
                 </Button>
               </Card>
             </Grid>
@@ -1704,42 +1338,47 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* 4. LATEST PC GAME CRACK STATUS & DRM TRACKER */}
+      {/* 4. LATEST PC GAME DRM & ANTI-CHEAT TRACKER */}
       <Container maxWidth="lg" sx={{ py: 8 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <SecurityIcon color="warning" />
-              <Typography variant="h4" sx={{ fontWeight: 900 }}>
-                PC Game Crack Status & DRM Tracker
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                PC DRM &amp; Anti-Cheat Tracker
               </Typography>
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Real-time anti-tamper tracking (Denuvo, VMProtect, Steam DRM, DRM-Free). Track preservation status and CPU performance virtualization overhead.
+              Latest 8 tracked PC releases across Denuvo, platform DRM wrappers, and DRM-Free stores.
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-            {['all', 'cracked', 'uncracked', 'drm_free'].map((tab) => (
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+            {[
+              { id: 'all', label: 'All', color: 'primary' },
+              { id: 'drm_free', label: 'DRM-Free', color: 'info' },
+              { id: 'cracked', label: 'Standard Store DRM', color: 'success' },
+              { id: 'uncracked', label: 'Anti-Tamper / Denuvo', color: 'warning' },
+            ].map((tab) => (
               <Button
-                key={tab}
+                key={tab.id}
                 size="small"
-                variant={crackFilter === tab ? 'contained' : 'outlined'}
-                color={tab === 'uncracked' ? 'error' : tab === 'cracked' ? 'success' : 'primary'}
-                onClick={() => setCrackFilter(tab)}
-                sx={{ textTransform: 'uppercase', fontWeight: 800, fontSize: 11, whiteSpace: 'nowrap' }}
+                variant={crackFilter === tab.id ? 'contained' : 'outlined'}
+                color={tab.color}
+                onClick={() => setCrackFilter(tab.id)}
+                sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}
               >
-                {tab.replace('_', ' ')}
+                {tab.label}
               </Button>
             ))}
             <Button
               variant="text"
               endIcon={<ArrowForwardIcon />}
               component={Link}
-              href="/cracks"
-              sx={{ fontWeight: 800, textTransform: 'none', ml: 1, whiteSpace: 'nowrap' }}
+              href="/drm-tracker"
+              sx={{ fontWeight: 600, textTransform: 'none', ml: 1, whiteSpace: 'nowrap' }}
             >
-              Full Tracker
+              Full Database
             </Button>
           </Stack>
         </Stack>
@@ -1749,41 +1388,45 @@ export default function HomePage() {
             <Table sx={{ minWidth: 650 }}>
               <TableHead sx={{ bgcolor: 'background.neutral' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Protection / DRM</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Crack Time</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Performance Impact</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800 }}>Action</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Game Title</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Protection / DRM</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>DRM Tier</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Offline Support</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Notes</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>Action</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {filteredCracks.map((row, index) => (
-                  <TableRow key={row.id ? `crack-${row.id}` : `${row.title}-${index}`} hover>
-                    <TableCell sx={{ fontWeight: 700 }}>{row.title}</TableCell>
+                  <TableRow key={row.id ? `drm-${row.id}` : `${row.title}-${index}`} hover>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      {row.slug ? (
+                        <Link href={`/games/${row.slug}/drm-info`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                          {row.title}
+                        </Link>
+                      ) : (
+                        row.title
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Chip
                         label={row.drm}
                         size="small"
                         variant="outlined"
-                        sx={{ fontWeight: 700, fontSize: 11, borderColor: 'divider', bgcolor: 'background.neutral' }}
+                        sx={{ fontWeight: 600, fontSize: 11.5, borderColor: 'divider', bgcolor: 'background.neutral' }}
                       />
                     </TableCell>
                     <TableCell>
                       <Chip
-                        icon={row.status === 'Cracked' ? <LockOpenIcon /> : row.status === 'DRM-Free' ? <CheckCircleIcon /> : <LockIcon />}
+                        icon={row.statusRaw === 'drm_free' ? <CheckCircleIcon /> : row.statusRaw === 'standard' ? <LockOpenIcon /> : <LockIcon />}
                         label={row.status}
                         color={row.statusColor}
                         size="small"
-                        sx={{ fontWeight: 800, fontSize: 11, border: '1px solid rgba(255,255,255,0.3)' }}
+                        sx={{ fontWeight: 600, fontSize: 11.5 }}
                       />
                     </TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700 }}>
-                      {row.sceneGroup}
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{row.daysUntilCrack}</TableCell>
-                    <TableCell sx={{ color: 'text.secondary', fontSize: 12 }}>{row.performanceImpact}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{row.offlineLabel}</TableCell>
+                    <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{row.performanceImpact}</TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
                         <GameWatchlistButton
@@ -1797,7 +1440,7 @@ export default function HomePage() {
                           variant="outlined"
                           component={Link}
                           href={`/games/${row.slug || 'cyberpunk-2077-phantom-liberty'}/can-i-run-it`}
-                          sx={{ textTransform: 'none', fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}
+                          sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}
                         >
                           Can I Run It?
                         </Button>
@@ -1808,18 +1451,46 @@ export default function HomePage() {
               </TableBody>
             </Table>
           </TableContainer>
+          <Box
+            sx={{
+              px: 2.5,
+              py: 1.5,
+              borderTop: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.neutral',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1.5,
+            }}
+          >
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+              Showing {filteredCracks.length} of {cracksTotal || filteredCracks.length} tracked PC releases
+            </Typography>
+            <Button
+              size="small"
+              variant="text"
+              endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
+              component={Link}
+              href="/drm-tracker"
+              sx={{ fontWeight: 700, textTransform: 'none' }}
+            >
+              View Full DRM Database
+            </Button>
+          </Box>
         </Card>
       </Container>
 
-      {/* 5. PRECISION MULTI-TOOL CALCULATORS PREVIEW */}
-      <Box sx={{ bgcolor: 'background.neutral', py: 8 }}>
+      {/* 5. HARDWARE CALCULATORS PREVIEW */}
+      <Box sx={{ bgcolor: 'background.neutral', py: 8, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider' }}>
         <Container maxWidth="lg">
           <Stack spacing={1} sx={{ mb: 4, textAlign: 'center' }}>
-            <Typography variant="h4" sx={{ fontWeight: 900 }}>
-              Precision Multi-Tool Calculators
+            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              Hardware Calculators
             </Typography>
-            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 650, mx: 'auto' }}>
-              Built with electrical engineering and microarchitecture rigor. No arbitrary percentage guesses.
+            <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 640, mx: 'auto' }}>
+              Estimate CPU and GPU balance, PSU wattage headroom, and monitor cable bandwidth.
             </Typography>
           </Stack>
 
@@ -1836,35 +1507,30 @@ export default function HomePage() {
                   flexDirection: 'column',
                   bgcolor: 'background.paper',
                   borderColor: 'divider',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'border-color 0.2s, box-shadow 0.2s',
+                  '&:hover': { borderColor: 'primary.main', boxShadow: 3 },
                 }}
               >
-                <CalculateIcon sx={{ fontSize: 40, color: '#3B82F6', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
-                  CPU & GPU Bottleneck Engine
+                <CalculateIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                  Bottleneck Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
-                  Evaluates microarchitectural instruction throughput across 1080p, 1440p, and 4K resolutions. Identifies whether CPU IPC or GPU compute limits frame generation.
+                  Compares CPU and GPU pairing across 1080p, 1440p, and 4K to identify whether CPU or GPU limits performance.
                 </Typography>
 
-                <Box sx={{ p: 2, bgcolor: 'background.neutral', borderRadius: 2, mb: 3 }}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Optimal Balance Clearance</Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'success.main' }}>95.4%</Typography>
-                  </Stack>
-                  <LinearProgress variant="determinate" value={95} color="success" sx={{ height: 8, borderRadius: 4 }} />
-                </Box>
+
 
                 <Box sx={{ mt: 'auto' }}>
                   <Button
                     fullWidth
                     variant="contained"
+                    color="primary"
                     component={Link}
-                    href="/calculators"
-                    sx={{ fontWeight: 800, textTransform: 'none', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}
+        href="/calculators?tab=0"
+                    sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap' }}
                   >
-                    Run Bottleneck Check
+                    Open Bottleneck Calculator
                   </Button>
                 </Box>
               </Card>
@@ -1882,34 +1548,26 @@ export default function HomePage() {
                   flexDirection: 'column',
                   bgcolor: 'background.paper',
                   borderColor: 'divider',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'border-color 0.2s, box-shadow 0.2s',
+                  '&:hover': { borderColor: 'primary.main', boxShadow: 3 },
                 }}
               >
-                <BoltIcon sx={{ fontSize: 40, color: '#F59E0B', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
-                  PSU & Transient Spike Safety
+                <BoltIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                  PSU Wattage Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
-                  Budgets continuous power plus millisecond ATX 3.0 12V-2x6 transient power excursions (up to 200% excursion spikes) to eliminate OCP trip blackouts.
+                  Estimates continuous system draw plus transient GPU power spikes and recommended ATX 3.0 headroom.
                 </Typography>
-
-                <Box sx={{ p: 2, bgcolor: 'background.neutral', borderRadius: 2, mb: 3 }}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>Continuous vs Spike Buffer</Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'warning.main' }}>850W ATX 3.0</Typography>
-                  </Stack>
-                  <LinearProgress variant="determinate" value={78} color="warning" sx={{ height: 8, borderRadius: 4 }} />
-                </Box>
 
                 <Box sx={{ mt: 'auto' }}>
                   <Button
                     fullWidth
-                    variant="contained"
-                    color="warning"
+                    variant="outlined"
+                    color="inherit"
                     component={Link}
-                    href="/calculators"
-                    sx={{ fontWeight: 800, textTransform: 'none', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}
+                    href="/calculators?tab=1"
+                    sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', borderColor: 'divider' }}
                   >
                     Calculate PSU Wattage
                   </Button>
@@ -1929,34 +1587,26 @@ export default function HomePage() {
                   flexDirection: 'column',
                   bgcolor: 'background.paper',
                   borderColor: 'divider',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'border-color 0.2s, box-shadow 0.2s',
+                  '&:hover': { borderColor: 'primary.main', boxShadow: 3 },
                 }}
               >
-                <TvIcon sx={{ fontSize: 40, color: '#EC4899', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
-                  Display Bandwidth & HDR Hz
+                <TvIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                  Display Bandwidth Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
-                  Determines required Gbps uncompressed and DSC (Display Stream Compression) data rate across HDMI 2.0/2.1 and DisplayPort 1.4/2.1 standards.
+                  Calculates uncompressed and DSC data rates across HDMI 2.0/2.1 and DisplayPort 1.4/2.1 cables.
                 </Typography>
-
-                <Box sx={{ p: 2, bgcolor: 'background.neutral', borderRadius: 2, mb: 3 }}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>4K @ 240Hz 10-bit HDR</Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main' }}>DP 2.1 UHBR20</Typography>
-                  </Stack>
-                  <LinearProgress variant="determinate" value={92} color="secondary" sx={{ height: 8, borderRadius: 4 }} />
-                </Box>
 
                 <Box sx={{ mt: 'auto' }}>
                   <Button
                     fullWidth
-                    variant="contained"
-                    color="secondary"
+                    variant="outlined"
+                    color="inherit"
                     component={Link}
-                    href="/calculators"
-                    sx={{ fontWeight: 800, textTransform: 'none', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}
+                    href="/calculators?tab=2"
+                    sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', borderColor: 'divider' }}
                   >
                     Check Display Bandwidth
                   </Button>
@@ -1967,18 +1617,18 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* 6. CROWDSOURCED TELEMETRY BENCHMARK HIGHLIGHTS */}
+      {/* 6. RECENT BENCHMARKS */}
       <Container maxWidth="lg" sx={{ py: 8 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <BarChartIcon color="primary" />
-              <Typography variant="h4" sx={{ fontWeight: 900 }}>
-                Crowdsourced Telemetry Leaderboard
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                Recent Benchmarks
               </Typography>
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Real-world 1% and 0.1% low frame time stability submitted by verified PC gamers.
+              Average FPS and 1% low frame-pacing runs submitted by PC players.
             </Typography>
           </Box>
           <Button
@@ -1986,9 +1636,9 @@ export default function HomePage() {
             endIcon={<ArrowForwardIcon />}
             component={Link}
             href="/benchmarks"
-            sx={{ fontWeight: 800, textTransform: 'none', whiteSpace: 'nowrap' }}
+            sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap' }}
           >
-            Submit / View Benchmarks
+            View &amp; Submit Benchmarks
           </Button>
         </Stack>
 
@@ -1996,25 +1646,25 @@ export default function HomePage() {
           {benchmarks.map((bench) => (
             <Grid item xs={12} md={4} key={bench.id || bench.game}>
               <Card variant="outlined" sx={{ p: 3, borderRadius: 2.5, bgcolor: 'background.paper', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 800, mb: 0.5 }}>
+                <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 700, mb: 0.5 }}>
                   {bench.game}
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 700, mb: 2 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, mb: 2 }}>
                   {bench.gpu} + {bench.cpu}
                 </Typography>
 
                 <Stack spacing={1.5} sx={{ mb: 2 }}>
                   <Stack direction="row" justifyContent="space-between">
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Average Framerate</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'success.main' }}>{bench.avgFps} FPS</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Average FPS</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{bench.avgFps} FPS</Typography>
                   </Stack>
                   <Stack direction="row" justifyContent="space-between">
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>1% Low (Frame Pacing)</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary' }}>{bench.lowFps} FPS</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>1% Low</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{bench.lowFps} FPS</Typography>
                   </Stack>
                   <Stack direction="row" justifyContent="space-between">
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Stability Score</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#00F0FF' }}>{bench.stability}%</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Frame Stability</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}>{bench.stability}%</Typography>
                   </Stack>
                 </Stack>
 
@@ -2025,45 +1675,32 @@ export default function HomePage() {
         </Grid>
       </Container>
 
-      {/* 7. HIGH-CONVERTING SIGN UP ONBOARDING CTA BANNER */}
+      {/* 7. ACCOUNT CTA BANNER */}
+      {!authenticated && (
       <Container maxWidth="lg" sx={{ pb: 8 }}>
         <Card
+          variant="outlined"
           sx={{
-            p: { xs: 4, md: 6 },
-            borderRadius: 3,
-            bgcolor: 'grey.900',
-            color: 'common.white',
-            position: 'relative',
-            overflow: 'hidden',
-            border: '1px solid rgba(0, 240, 255, 0.3)',
-            boxShadow: '0 0 30px rgba(0, 240, 255, 0.15)',
-            background: 'linear-gradient(135deg, #0A0E17 0%, #111827 50%, #1E1B4B 100%)',
+            p: { xs: 4, md: 5 },
+            borderRadius: 2.5,
+            bgcolor: 'background.paper',
+            borderColor: 'divider',
+            borderTop: '3px solid',
+            borderTopColor: 'primary.main',
           }}
         >
           <Grid container spacing={4} alignItems="center">
             <Grid item xs={12} md={8}>
-              <Chip
-                label="JOIN GAMERBASE COMMUNITY"
-                size="small"
-                sx={{
-                  bgcolor: 'rgba(0, 240, 255, 0.15)',
-                  color: '#00F0FF',
-                  fontWeight: 800,
-                  fontSize: 11,
-                  mb: 2,
-                  border: '1px solid rgba(0, 240, 255, 0.4)',
-                }}
-              />
-              <Typography variant="h3" sx={{ fontWeight: 900, mb: 1.5, letterSpacing: -0.5 }}>
-                Ready to unleash your rig&apos;s true potential?
+              <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+                Save your PC specs and track your games
               </Typography>
-              <Typography variant="body1" sx={{ color: 'grey.300', maxWidth: 600, fontSize: 16 }}>
-                Create your account to sync your GPU/CPU hardware profile, participate in Gamer Intelligence boards, submit verified framerate telemetry, earn Rig Ranks, and receive instant DRM crack updates.
+              <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 600 }}>
+                Create a free account to save your hardware profile, compare compatibility across games, submit verified FPS benchmarks, and join community discussions.
               </Typography>
             </Grid>
 
             <Grid item xs={12} md={4} sx={{ textAlign: { xs: 'left', md: 'right' } }}>
-              <Stack spacing={2} direction={{ xs: 'column', sm: 'row', md: 'column' }}>
+              <Stack spacing={1.5} direction={{ xs: 'column', sm: 'row', md: 'column' }}>
                 <Button
                   variant="contained"
                   color="primary"
@@ -2071,39 +1708,36 @@ export default function HomePage() {
                   component={Link}
                   href={authenticated ? paths.dashboard.root : paths.auth.signUp}
                   sx={{
-                    fontWeight: 900,
-                    fontSize: 16,
-                    py: 1.5,
-                    px: 4,
+                    fontWeight: 600,
+                    py: 1.25,
+                    px: 3,
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 0 20px rgba(0, 240, 255, 0.4)',
                   }}
                 >
-                  {authenticated ? 'Go to Rig Dashboard' : 'Sign up Free'}
+                  {authenticated ? 'Go to Dashboard' : 'Create Free Account'}
                 </Button>
                 <Button
                   variant="outlined"
+                  color="inherit"
                   size="large"
                   component={Link}
                   href={authenticated ? paths.community.root : paths.auth.signIn}
                   sx={{
-                    fontWeight: 800,
-                    fontSize: 15,
-                    py: 1.25,
-                    px: 3.5,
+                    fontWeight: 600,
+                    py: 1.15,
+                    px: 3,
                     whiteSpace: 'nowrap',
-                    color: 'common.white',
-                    borderColor: 'rgba(255,255,255,0.4)',
-                    '&:hover': { borderColor: 'common.white' },
+                    borderColor: 'divider',
                   }}
                 >
-                  {authenticated ? 'Explore Community Intel' : 'Sign in to Account'}
+                  {authenticated ? 'Browse Community' : 'Sign In'}
                 </Button>
               </Stack>
             </Grid>
           </Grid>
         </Card>
       </Container>
+      )}
     </Box>
   );
 }

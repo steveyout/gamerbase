@@ -55,7 +55,7 @@ export default function robots(): MetadataRoute.Robots {
       },
       // Explicit AI & Generative Engine Optimization (GEO) Bot Allow Rules:
       // Enables ChatGPT Search, Perplexity, Claude, Google Gemini / AI Overviews & Apple Intelligence
-      // to index GamerBase brand entity, official logo, system requirements, and hardware telemetry.
+      // to index GamerBase brand entity, official logo, system requirements, and hardware benchmarks.
       {
         userAgent: [
           'GPTBot',

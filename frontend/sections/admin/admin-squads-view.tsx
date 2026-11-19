@@ -208,10 +208,7 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
               borderRadius: 2,
               border: '1px solid',
               borderColor: alpha(theme.palette.primary.main, 0.25),
-              background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(
-                theme.palette.background.paper,
-                0.95
-              )} 100%)`,
+              bgcolor: 'background.paper',
             }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -244,10 +241,7 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
               borderRadius: 2,
               border: '1px solid',
               borderColor: alpha(theme.palette.success.main, 0.25),
-              background: `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.1)} 0%, ${alpha(
-                theme.palette.background.paper,
-                0.95
-              )} 100%)`,
+              bgcolor: 'background.paper',
             }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -280,10 +274,7 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
               borderRadius: 2,
               border: '1px solid',
               borderColor: alpha(theme.palette.warning.main, 0.25),
-              background: `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.1)} 0%, ${alpha(
-                theme.palette.background.paper,
-                0.95
-              )} 100%)`,
+              bgcolor: 'background.paper',
             }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -315,11 +306,8 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
               p: 2.5,
               borderRadius: 2,
               border: '1px solid',
-              borderColor: alpha(theme.palette.grey[500], 0.25),
-              background: `linear-gradient(135deg, ${alpha(theme.palette.grey[500], 0.1)} 0%, ${alpha(
-                theme.palette.background.paper,
-                0.95
-              )} 100%)`,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
             }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -327,14 +315,14 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
                 <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   CLOSED LOBBIES
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'text.secondary' }}>
+                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'text.primary' }}>
                   {stats.closed}
                 </Typography>
               </Box>
               <Avatar
                 sx={{
-                  bgcolor: alpha(theme.palette.grey[500], 0.15),
-                  color: 'text.secondary',
+                  bgcolor: 'background.neutral',
+                  color: 'text.primary',
                   width: 48,
                   height: 48,
                 }}

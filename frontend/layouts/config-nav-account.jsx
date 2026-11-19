@@ -28,7 +28,7 @@ export const _account = [
     ),
   },
   {
-    label: 'My Rig HUD',
+    label: 'Dashboard',
     href: '/dashboard',
     icon: <Iconify icon="solar:cpu-bolt-bold-duotone" />,
   },

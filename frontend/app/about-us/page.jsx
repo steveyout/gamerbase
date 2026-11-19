@@ -30,19 +30,19 @@ const CORE_PILLARS = [
   },
   {
     icon: 'solar:graph-up-bold-duotone',
-    title: 'Crowdsourced Telemetry Benchmarks',
+    title: 'Community Benchmarks',
     description:
-      'Real-world average FPS, 1% low, and 0.1% low frame-pacing logs submitted by verified PC rig builders—audited by community moderators.',
+      'Real-world average FPS, 1% low, and 0.1% low frame-pacing results submitted by PC gamers and reviewed by moderators.',
     href: paths.benchmarks,
-    cta: 'Explore FPS Telemetry',
+    cta: 'Browse Benchmarks',
   },
   {
     icon: 'solar:shield-keyhole-bold-duotone',
-    title: 'DRM & Anti-Tamper Crack Tracker',
+    title: 'DRM & Anti-Cheat Database',
     description:
-      'Live preservation tracking for Denuvo, VMProtect, and DRM-Free releases with peer-validated status reports and performance impact notes.',
-    href: paths.cracks,
-    cta: 'Open Crack Tracker',
+      'Technical tracking for Denuvo, store DRM wrappers, kernel anti-cheat systems, and DRM-Free releases with Linux Proton and performance notes.',
+    href: paths.drmTracker,
+    cta: 'Open DRM Database',
   },
   {
     icon: 'solar:chat-round-dots-bold-duotone',
@@ -77,23 +77,22 @@ export default function AboutPage() {
       <Box
         sx={{
           py: { xs: 8, md: 12 },
-          background: 'linear-gradient(180deg, rgba(0, 240, 255, 0.06) 0%, rgba(0, 0, 0, 0) 100%)',
         }}
       >
         <Container maxWidth="lg">
           {/* HERO */}
           <Stack spacing={2.5} alignItems="center" textAlign="center" sx={{ mb: 8 }}>
             <Chip
-              label="GAMERBASE INTELLIGENCE LAB"
+              label="ABOUT GAMERBASE"
               color="primary"
               size="small"
               sx={{ fontWeight: 900, letterSpacing: 1 }}
             />
             <Typography variant="h2" sx={{ fontWeight: 900, maxWidth: 800 }}>
-              Built for PC Rig Builders, Benchmarkers & Technical Gamers
+              Built for PC Gamers &amp; Hardware Enthusiasts
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 680, lineHeight: 1.7 }}>
-              GamerBase unifies game system requirement clearance, crowdsourced 1% low framerate telemetry, anti-tamper DRM tracking, and precision hardware calculators into a single real-time platform.
+              GamerBase brings together game system requirements, community 1% low FPS benchmarks, DRM and anti-cheat compatibility info, and PC hardware calculators in one place.
             </Typography>
           </Stack>
 
@@ -115,7 +114,7 @@ export default function AboutPage() {
                   {(stats?.totalBenchmarks ?? 0).toLocaleString()}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-                  TELEMETRY RUNS
+                  BENCHMARK RUNS
                 </Typography>
               </Card>
             </Grid>

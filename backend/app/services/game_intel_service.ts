@@ -61,11 +61,13 @@ export interface VoiceCastMember {
 }
 
 export interface GameIntelProfile {
-  shaderRadar: ShaderRadar
-  vramIndex: VramIndex
-  handheldIndex: HandheldIndex
-  antiCheat: AntiCheatIntel
-  pcFeatures: PcFeatures
+  isPc: boolean
+  isCurated: boolean
+  shaderRadar: ShaderRadar | null
+  vramIndex: VramIndex | null
+  handheldIndex: HandheldIndex | null
+  antiCheat: AntiCheatIntel | null
+  pcFeatures: PcFeatures | null
   trailers: GameTrailer[]
   voiceCast: VoiceCastMember[]
 }
@@ -1772,6 +1774,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
   },
 }
 
+export const CURATED_INTEL_SLUGS = Object.keys(CURATED_INTEL)
+
 export class GameIntelService {
   private buildFallbackTrailers(_slug: string): GameTrailer[] {
     return []
@@ -1781,69 +1785,58 @@ export class GameIntelService {
     return []
   }
 
-  public getIntel(slug: string, genre?: string | null): GameIntelProfile {
+  public getIntel(slug: string, _genre?: string | null, isPc = true): GameIntelProfile {
     const normalizedSlug = slug === 'cyberpunk-2077' ? 'cyberpunk-2077-phantom-liberty' : slug
     const curated = CURATED_INTEL[normalizedSlug] || CURATED_INTEL[slug]
+
+    if (!isPc) {
+      return {
+        isPc: false,
+        isCurated: false,
+        shaderRadar: null,
+        vramIndex: null,
+        handheldIndex: null,
+        antiCheat: null,
+        pcFeatures: null,
+        trailers: curated?.trailers || [],
+        voiceCast: curated?.voiceCast || [],
+      }
+    }
+
     if (curated) {
       return {
-        shaderRadar: curated.shaderRadar!,
-        vramIndex: curated.vramIndex!,
-        handheldIndex: curated.handheldIndex!,
-        antiCheat: curated.antiCheat!,
-        pcFeatures: curated.pcFeatures!,
+        isPc: true,
+        isCurated: true,
+        shaderRadar: curated.shaderRadar || null,
+        vramIndex: curated.vramIndex || null,
+        handheldIndex: curated.handheldIndex || null,
+        antiCheat: curated.antiCheat || null,
+        pcFeatures: curated.pcFeatures || null,
         trailers: curated.trailers || this.buildFallbackTrailers(slug),
         voiceCast: curated.voiceCast || this.buildFallbackVoiceCast(slug),
       }
     }
 
-    // Dynamic heuristic synthesis for any game
-    const isDemanding =
-      (genre || '').toLowerCase().includes('rpg') || (genre || '').toLowerCase().includes('action')
     return {
-      shaderRadar: {
-        status: 'Pre-cached (Smooth)',
-        score: isDemanding ? 85 : 92,
-        engine: 'DirectX 12 / Vulkan Architecture',
-        details: 'PSO shader compilation pre-cached on boot. Stable frame pacing.',
-        fixAdvice: 'Keep graphics drivers updated and set GPU shader cache size to 10GB.',
-      },
-      vramIndex: {
-        vram1080pMb: isDemanding ? 6200 : 4200,
-        vram1440pMb: isDemanding ? 8600 : 5800,
-        vram4kMb: isDemanding ? 12400 : 7800,
-        safety8gb: isDemanding ? 'Warning: Texture Degradation' : 'Safe',
-        pcieImpact: 'Standard PCIe 3.0 / 4.0 bandwidth clearance.',
-      },
-      handheldIndex: {
-        steamDeckStatus: isDemanding ? 'Playable' : 'Verified',
-        deckPreset: 'Medium Preset • 40 FPS Cap • FSR Balanced',
-        deckTdpWatts: isDemanding ? 14 : 11,
-        deckBatteryHours: isDemanding ? 2.5 : 3.4,
-        rogAllyPreset: '900p RSR • 60 FPS • 15W',
-      },
-      antiCheat: {
-        type: 'Standard DRM / Anti-Tamper',
-        ringLevel: 'Ring 3 (User Space)',
-        linuxProtonStatus: 'Gold (Proton GE)',
-      },
-      pcFeatures: {
-        ultrawide: 'Native 21:9 & 32:9',
-        fovSlider: true,
-        frameGen: 'DLSS 3.7 + FSR 3.1',
-        rayTracing: isDemanding ? 'Hardware RT' : 'None',
-        hdrSupport: true,
-      },
-      trailers: this.buildFallbackTrailers(slug),
-      voiceCast: this.buildFallbackVoiceCast(slug),
+      isPc: true,
+      isCurated: false,
+      shaderRadar: null,
+      vramIndex: null,
+      handheldIndex: null,
+      antiCheat: null,
+      pcFeatures: null,
+      trailers: [],
+      voiceCast: [],
     }
   }
 
   public async getIntelWithContributions(
     slug: string,
-    genre?: string | null
+    genre?: string | null,
+    isPc = true
   ): Promise<GameIntelProfile> {
     const normalizedSlug = slug === 'cyberpunk-2077' ? 'cyberpunk-2077-phantom-liberty' : slug
-    const baseIntel = this.getIntel(slug, genre)
+    const baseIntel = this.getIntel(slug, genre, isPc)
 
     try {
       const contributions = await IntelContribution.query()

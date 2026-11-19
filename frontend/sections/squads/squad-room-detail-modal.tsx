@@ -34,12 +34,12 @@ import { SquadRoom, SquadMember, SquadMessage } from './types';
 const QUICK_EMOJIS = ['🎮', '🔥', '👑', '🎯', '👍', '😂', '🚀', '💀', '🏆', 'GG', 'WP', 'GGWP', '👋', '💯', '❤️'];
 
 const QUICK_PINGS = [
-  { label: '🔥 Ready Up!', text: 'Ready to jump in! 🔥' },
-  { label: '🎙️ Mic Check', text: 'Mic check - can everyone hear me? 🎙️' },
-  { label: '🎮 Drop ID', text: 'Drop your in-game player ID / tag! 🎮' },
-  { label: '🚀 Launching Match', text: 'Launching match now, accept invite! 🚀' },
-  { label: '🛡️ Need 1 More', text: 'Need 1 more teammate to complete the squad! 🛡️' },
-  { label: '🏆 GG WP!', text: 'Good game, well played team! 🏆' },
+  { label: 'Ready Up!', text: 'Ready to jump in!' },
+  { label: 'Mic Check', text: 'Mic check - can everyone hear me?' },
+  { label: 'Drop ID', text: 'Drop your in-game player ID / tag!' },
+  { label: 'Launching Match', text: 'Launching match now, accept invite!' },
+  { label: 'Need 1 More', text: 'Need 1 more teammate to complete the squad!' },
+  { label: 'GG WP!', text: 'Good game, well played team!' },
 ];
 
 interface SquadRoomDetailModalProps {

@@ -575,12 +575,12 @@ export default class CommunityController {
       const postCount = Number((u as any).$extras.posts_count || 0)
       const contributorScore = benchmarkCount * 25 + postCount * 15 + (u.karma || 0) * 2
 
-      let rankTier = 'Gamer Initiate'
-      if (contributorScore >= 1000) rankTier = 'Rig Overlord'
-      else if (contributorScore >= 500) rankTier = 'Silicon Master'
-      else if (contributorScore >= 250) rankTier = 'Benchmark Architect'
-      else if (contributorScore >= 100) rankTier = 'Telemetry Veteran'
-      else if (contributorScore >= 30) rankTier = 'PC Rig Builder'
+      let rankTier = 'New Member'
+      if (contributorScore >= 1000) rankTier = 'Top Contributor'
+      else if (contributorScore >= 500) rankTier = 'Senior Contributor'
+      else if (contributorScore >= 250) rankTier = 'Verified Tester'
+      else if (contributorScore >= 100) rankTier = 'Regular'
+      else if (contributorScore >= 30) rankTier = 'Contributor'
 
       const usernameSlug = toUsernameSlug(u.fullName || u.email?.split('@')[0] || ('gamer-' + u.id))
 
@@ -614,7 +614,7 @@ export default class CommunityController {
         board = await CommunityBoard.create({
           name: 'PC Gaming',
           slug: 'pc-gaming',
-          description: 'General PC gaming discussion, hardware and performance intel',
+          description: 'General PC gaming discussion, hardware, and performance tips',
           subscriberCount: 1,
         })
       }

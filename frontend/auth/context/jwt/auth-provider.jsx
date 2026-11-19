@@ -13,11 +13,11 @@ import { setSession, isValidToken } from './utils';
 // ----------------------------------------------------------------------
 
 function calculateRankTier(karma = 0) {
-  if (karma >= 10000) return 'Rig Overlord';
-  if (karma >= 5000) return 'Silicon Master';
-  if (karma >= 2500) return 'Benchmark Architect';
-  if (karma >= 1000) return 'Telemetry Veteran';
-  return 'PC Rig Builder';
+  if (karma >= 10000) return 'Top Contributor';
+  if (karma >= 5000) return 'Senior Contributor';
+  if (karma >= 2500) return 'Verified Tester';
+  if (karma >= 1000) return 'Regular';
+  return 'Contributor';
 }
 
 export function AuthProvider({ children }) {

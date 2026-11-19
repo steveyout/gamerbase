@@ -30,8 +30,9 @@ const LINKS = [
     children: [
       { name: 'Games Database', href: paths.games.root },
       { name: 'Can I Run It?', href: paths.canIRunIt },
-      { name: 'Crowdsourced Benchmarks', href: paths.benchmarks },
-      { name: 'Community Intel & Cracks', href: paths.community.root },
+      { name: 'DRM & Anti-Cheat', href: paths.drmTracker },
+      { name: 'Benchmarks', href: paths.benchmarks },
+      { name: 'Community', href: paths.community.root },
       { name: 'Hardware Calculators', href: paths.calculators },
     ],
   },
@@ -40,15 +41,15 @@ const LINKS = [
     children: [
       { name: 'About GamerBase', href: paths.about },
       { name: 'Contact Support', href: paths.contact },
-      { name: 'Knowledge Base & FAQs', href: paths.faqs },
-      { name: 'Hardware Profiler HUD', href: paths.dashboard.root },
+      { name: 'FAQs & Rules', href: paths.faqs },
+      { name: 'Dashboard', href: paths.dashboard.root },
     ],
   },
   {
     headline: 'Legal & Contact',
     children: [
-      { name: 'Platform Overview', href: paths.about },
-      { name: 'Verification & Rules', href: paths.faqs },
+      { name: 'Privacy Policy', href: paths.privacy },
+      { name: 'Terms of Service', href: paths.terms },
       { name: 'support@gamerbase.co', href: 'mailto:support@gamerbase.co' },
     ],
   },
@@ -92,8 +93,7 @@ export function Footer({ layoutQuery, sx }) {
                 [theme.breakpoints.up(layoutQuery)]: { mx: 'unset' },
               }}
             >
-              The crowdsourced PC gaming intelligence platform. Real-world telemetry benchmarks,
-              verified developer hardware specs, anti-tamper crack tracking, and hardware optimization tools.
+              PC game database and hardware tools for checking system requirements, comparing real-world FPS benchmarks, tracking DRM status, and planning upgrades.
             </Typography>
 
             <Stack

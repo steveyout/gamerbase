@@ -24,16 +24,16 @@ async function getInitialGames() {
 }
 
 export const metadata = {
-  title: 'PC Game Catalog & DRM Protection Watch',
+  title: 'PC Game Catalog & System Requirements',
   description:
-    'Browse complete PC game catalog with verified developer system requirements, real-time hardware compatibility tests, and anti-tamper crack tracking.',
+    'Browse the PC game catalog with verified developer system requirements, hardware compatibility checks, and DRM & anti-cheat compatibility info.',
   alternates: {
     canonical: '/games',
   },
   openGraph: {
-    title: 'PC Game Catalog & DRM Protection Watch | GamerBase',
+    title: 'PC Game Catalog & System Requirements | GamerBase',
     description:
-      'Search PC games with official developer specs, Metacritic scores, DRM protection status, and instant hardware clearance tests.',
+      'Search PC games with official developer specs, user ratings, DRM protection status, and instant hardware compatibility checks.',
     url: 'https://gamerbase.co/games',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
@@ -47,7 +47,7 @@ export default async function GamesCatalogPage() {
       <BreadcrumbJsonLd
         items={[
           { name: 'Home', url: 'https://gamerbase.co' },
-          { name: 'Games & DRM Watch', url: 'https://gamerbase.co/games' },
+          { name: 'Games', url: 'https://gamerbase.co/games' },
         ]}
       />
 

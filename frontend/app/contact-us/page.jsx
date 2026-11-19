@@ -23,8 +23,8 @@ import { Iconify } from 'src/components/iconify';
 const INQUIRY_TOPICS = [
   { value: 'hardware_db', label: 'Missing CPU / GPU Hardware Request' },
   { value: 'game_sync', label: 'Game Catalog / System Requirements Correction' },
-  { value: 'benchmark_audit', label: 'Benchmark Verification & Telemetry Appeal' },
-  { value: 'drm_tracker', label: 'DRM / Crack Status Verification Inquiry' },
+  { value: 'benchmark_audit', label: 'Benchmark Verification Appeal' },
+  { value: 'drm_tracker', label: 'DRM & Anti-Cheat Verification Inquiry' },
   { value: 'general', label: 'General Platform Feedback & Support' },
 ];
 
@@ -87,7 +87,7 @@ export default function ContactPage() {
                     <Iconify icon="solar:shield-check-bold-duotone" width={28} sx={{ color: 'success.main' }} />
                     <Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                        Telemetry & Moderation SLA
+                        Moderation Response Time
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                         Hardware additions & DRM reports reviewed within 24 hours
@@ -157,7 +157,7 @@ export default function ContactPage() {
                       startIcon={<Iconify icon="solar:plain-bold" />}
                       sx={{ fontWeight: 800 }}
                     >
-                      Send Dispatch
+                      Send Message
                     </Button>
                   </Stack>
                 </Box>

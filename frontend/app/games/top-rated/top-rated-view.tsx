@@ -105,7 +105,6 @@ export function TopRatedView() {
             justifyContent: 'center',
             fontWeight: 900,
             fontSize: 16,
-            boxShadow: '0 0 12px rgba(245, 197, 24, 0.5)',
           }}
         >
           1

@@ -32,7 +32,11 @@ interface Props {
 export function GameIntelHub({ intel, gameTitle }: Props) {
   const [activeTab, setActiveTab] = useState(0);
 
-  if (!intel) {
+  if (
+    !intel ||
+    intel.isPc === false ||
+    (!intel.shaderRadar && !intel.vramIndex && !intel.handheldIndex && !intel.antiCheat && !intel.pcFeatures)
+  ) {
     return null;
   }
 
@@ -57,37 +61,38 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
           bgcolor: 'background.neutral',
           borderBottom: '1px solid',
           borderColor: 'divider',
-          background: 'linear-gradient(135deg, rgba(0, 240, 255, 0.08) 0%, rgba(139, 92, 246, 0.05) 100%)',
         }}
       >
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <Chip
-                label="EXCLUSIVE INTEL RADAR"
+                label="PC PORT REPORT"
                 color="primary"
                 size="small"
-                sx={{ fontWeight: 900, fontSize: 10, letterSpacing: 0.8 }}
+                sx={{ fontWeight: 600, fontSize: 11, letterSpacing: 0.4 }}
               />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-                Verified PC Port Architecture
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                Verified PC Technical Notes
               </Typography>
             </Stack>
-            <Typography variant="h5" sx={{ fontWeight: 900 }}>
-              {gameTitle} Next-Gen Technical Telemetry
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
+              {gameTitle} PC Performance &amp; Compatibility
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Box sx={{ textAlign: 'right' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 800 }}>
-                Stability Score
-              </Typography>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: shaderRadar?.score >= 85 ? 'success.main' : 'warning.main' }}>
-                {shaderRadar?.score ?? 90} / 100
-              </Typography>
-            </Box>
-          </Stack>
+          {shaderRadar?.score != null && (
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Box sx={{ textAlign: 'right' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 800 }}>
+                  Stability Score
+                </Typography>
+                <Typography variant="h6" sx={{ fontWeight: 900, color: shaderRadar.score >= 85 ? 'success.main' : 'warning.main' }}>
+                  {shaderRadar.score} / 100
+                </Typography>
+              </Box>
+            </Stack>
+          )}
         </Stack>
 
         <Tabs
@@ -107,11 +112,11 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
             },
           }}
         >
-          <Tab icon={<BoltIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Shader Stutter Radar" />
-          <Tab icon={<MemoryIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="VRAM & 8GB Safety" />
-          <Tab icon={<SportsEsportsIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Handheld PC (Steam Deck / Ally)" />
-          <Tab icon={<SecurityIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Anti-Cheat & Linux Proton" />
-          <Tab icon={<AspectRatioIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="PC Master Checklist" />
+          <Tab icon={<BoltIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Shader Stutter" />
+          <Tab icon={<MemoryIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="VRAM Usage" />
+          <Tab icon={<SportsEsportsIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Handheld PC" />
+          <Tab icon={<SecurityIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Anti-Cheat & Proton" />
+          <Tab icon={<AspectRatioIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="PC Features" />
         </Tabs>
       </Box>
 
@@ -197,7 +202,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
                   sx={{ height: 8, borderRadius: 4 }}
                 />
                 <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1, display: 'block' }}>
-                  {vramIndex.vram1080pMb <= 8000 ? '✅ 8GB GPUs fully safe' : '⚠️ 8GB GPUs oversubscribed'}
+                  {vramIndex.vram1080pMb <= 8000 ? 'Fits comfortably in 8GB VRAM' : 'May exceed 8GB VRAM'}
                 </Typography>
               </Paper>
             </Grid>
@@ -218,7 +223,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
                   sx={{ height: 8, borderRadius: 4 }}
                 />
                 <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1, display: 'block' }}>
-                  {vramIndex.vram1440pMb > 8192 ? '⚠️ 12GB+ VRAM recommended' : '✅ 8GB VRAM clearance'}
+                  {vramIndex.vram1440pMb > 8192 ? '12GB+ VRAM recommended' : 'Fits in 8GB VRAM'}
                 </Typography>
               </Paper>
             </Grid>
@@ -348,7 +353,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
         </Box>
       )}
 
-      {/* Tab 4: PC Master Checklist */}
+      {/* Tab 4: PC Features */}
       {activeTab === 4 && pcFeatures && (
         <Box sx={{ p: 3 }}>
           <Grid container spacing={2}>
@@ -365,7 +370,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'background.neutral' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>FOV Slider</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 900, mt: 0.5 }}>
-                  {pcFeatures.fovSlider ? '✅ Available in Menu' : '❌ Fixed Hor+ (Mod Required)'}
+                  {pcFeatures.fovSlider ? 'Available in Menu' : 'Fixed (Mod Required)'}
                 </Typography>
               </Paper>
             </Grid>
@@ -392,7 +397,7 @@ export function GameIntelHub({ intel, gameTitle }: Props) {
               <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'background.neutral' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>HDR Support</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'success.main', mt: 0.5 }}>
-                  {pcFeatures.hdrSupport ? '✅ Native 10-bit HDR10' : '❌ SDR Only'}
+                  {pcFeatures.hdrSupport ? 'Native 10-bit HDR10' : 'SDR Only'}
                 </Typography>
               </Paper>
             </Grid>

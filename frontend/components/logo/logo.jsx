@@ -6,7 +6,7 @@ import NoSsr from '@mui/material/NoSsr';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import { RouterLink } from 'src/routes/components';
-import { varAlpha, stylesMode } from 'src/theme/styles';
+import { varAlpha } from 'src/theme/styles';
 import GamerBaseIconSolid from '../iconify/gamerbase-icon-solid';
 import { logoClasses } from './classes';
 
@@ -46,16 +46,14 @@ export const Logo = forwardRef(
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: (theme) =>
-              `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.22)} 0%, ${alpha(theme.palette.primary.dark, 0.4)} 100%)`,
+            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
             color: 'primary.main',
             flexShrink: 0,
-            border: (theme) => `1.5px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.4)}`,
-            boxShadow: (theme) => `0 0 14px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)}`,
-            transition: 'transform 0.2s, box-shadow 0.2s',
+            border: (theme) => `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.28)}`,
+            transition: 'background-color 0.2s, border-color 0.2s',
             '&:hover': {
-              transform: 'scale(1.05)',
-              boxShadow: (theme) => `0 0 20px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.6)}`,
+              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.18),
+              borderColor: 'primary.main',
             },
           }}
         >
@@ -65,8 +63,8 @@ export const Logo = forwardRef(
         {!isSingle && (
           <Typography
             component="span"
-            sx={(theme) => ({
-              fontWeight: 900,
+            sx={{
+              fontWeight: 800,
               fontSize: { xs: 18, sm: 20 },
               letterSpacing: -0.5,
               lineHeight: 1,
@@ -74,39 +72,15 @@ export const Logo = forwardRef(
               alignItems: 'center',
               userSelect: 'none',
               whiteSpace: 'nowrap',
-              background: 'linear-gradient(135deg, #091E42 20%, #006C9C 60%, #00B8D9 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12))',
-              transition: 'filter 0.25s ease-in-out',
-              '&:hover': {
-                filter: 'drop-shadow(0 0 6px rgba(0, 184, 217, 0.5))',
-              },
-              [stylesMode.dark]: {
-                background: 'linear-gradient(135deg, #FFFFFF 15%, #E2F8FF 55%, #00F0FF 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                filter: `drop-shadow(0 0 12px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.35)})`,
-                '&:hover': {
-                  filter: `drop-shadow(0 0 18px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.75)})`,
-                },
-              },
-            })}
+              color: 'text.primary',
+            }}
           >
             Gamer
             <Box
               component="span"
-              sx={(theme) => ({
-                ml: 0.35,
-                background: `linear-gradient(135deg, ${theme.vars.palette.primary.main} 0%, ${theme.vars.palette.primary.dark} 100%)`,
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                [stylesMode.dark]: {
-                  background: `linear-gradient(135deg, ${theme.vars.palette.primary.light} 0%, ${theme.vars.palette.primary.main} 50%, #38BDF8 100%)`,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                },
-              })}
+              sx={{
+                color: 'primary.main',
+              }}
             >
               Base
             </Box>

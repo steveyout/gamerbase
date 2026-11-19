@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!data) {
     return {
-      title: 'Benchmark Telemetry - GamerBase',
+      title: 'GPU Benchmarks - GamerBase',
       robots: {
         index: true,
         follow: true,
@@ -101,7 +101,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: `${gameTitle} on ${gpuName} - Gaming Telemetry & Frametime Stability`,
+      title: `${gameTitle} on ${gpuName} - Benchmarks & Frametime Stability`,
       description: `Tested benchmarks for ${gpuName} in ${gameTitle}. 1080p, 1440p, and 4K frame pacing analysis.`,
       url: canonicalUrl,
       images: [
@@ -116,7 +116,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: {
       card: 'summary_large_image',
       title: `${gameTitle} on ${gpuName} Benchmark | GamerBase`,
-      description: `Real-world FPS telemetry for ${gpuName} in ${gameTitle}. 1440p Avg: ${avg1440p} FPS.`,
+      description: `Real-world FPS benchmarks for ${gpuName} in ${gameTitle}. 1440p Avg: ${avg1440p} FPS.`,
       images: [data.game.coverUrl || '/assets/gamerbase-app-icon.jpg'],
     },
   };
@@ -169,7 +169,7 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
           <Grid container spacing={3} alignItems="center">
             <Grid item xs={12} md={8}>
               <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-                <Chip label="Verified Telemetry" color="primary" size="small" sx={{ fontWeight: 800 }} />
+                <Chip label="Verified Benchmarks" color="primary" size="small" sx={{ fontWeight: 600 }} />
                 <Chip label={gpu.brand.toUpperCase()} variant="outlined" size="small" sx={{ fontWeight: 700 }} />
                 <Chip label={`${Math.round(gpu.vramMb / 1024)}GB VRAM`} variant="outlined" size="small" />
               </Stack>
@@ -177,7 +177,7 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                 {game.title} on {gpu.model}
               </Typography>
               <Typography variant="subtitle1" sx={{ color: 'text.secondary', maxWidth: 640 }}>
-                High-precision hardware telemetry, resolution scaling benchmarks, and 1% low frame pacing analysis crowdsourced from verified PC gaming rigs.
+                Community-submitted FPS benchmarks, resolution scaling data, and 1% low frame-time analysis.
               </Typography>
             </Grid>
             <Grid item xs={12} md={4} sx={{ textAlign: { md: 'right' } }}>
@@ -189,7 +189,7 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                 href={`/can-i-run-it?game=${slug}&gpu=${gpuSlug}`}
                 sx={{ fontWeight: 800, px: 3, py: 1.25 }}
               >
-                Test My Rig Against This
+                Compare With My PC
               </Button>
             </Grid>
           </Grid>
@@ -291,7 +291,7 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                     <Box key={fix.id} sx={{ p: 1.5, bgcolor: 'background.neutral', borderRadius: 1.5 }}>
                       <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>{fix.title}</Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>{fix.content.substring(0, 140)}...</Typography>
-                      <Link href={`/community/${fix.board?.slug || 'discussions'}/${fix.slug}`} style={{ fontSize: 12, fontWeight: 700, color: '#00F0FF', textDecoration: 'none' }}>
+                      <Link href={`/community/${fix.board?.slug || 'discussions'}/${fix.slug}`} style={{ fontSize: 12, fontWeight: 600, color: '#00A76F', textDecoration: 'none' }}>
                         Read verified fix &rarr;
                       </Link>
                     </Box>

@@ -68,7 +68,7 @@ const DEFAULT_AD_FORM = {
   targetUrl: 'https://',
   ctaText: 'Explore Deal',
   badgeText: 'SPONSORED',
-  accentColor: '#00F0FF',
+  accentColor: '#00A76F',
   priority: 20,
   isActive: true,
 };
@@ -205,7 +205,7 @@ export function AdminAdsView({ embedded = false }) {
       targetUrl: ad.targetUrl || 'https://',
       ctaText: ad.ctaText || 'Learn More',
       badgeText: ad.badgeText || 'SPONSORED',
-      accentColor: ad.accentColor || '#00F0FF',
+      accentColor: ad.accentColor || '#00A76F',
       priority: Number(ad.priority ?? 10),
       isActive: Boolean(ad.isActive),
     });
@@ -293,12 +293,12 @@ export function AdminAdsView({ embedded = false }) {
             Ads & Hardware Sponsorships Manager
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Manage sponsored banners, native community cards, hardware affiliate deals, and live CTR telemetry across GamerBase.co.
+            Manage sponsored banners, native community cards, hardware affiliate deals, and click-through metrics across GamerBase.
           </Typography>
         </Box>
 
         <Stack direction="row" spacing={1.5}>
-          <Tooltip title="Refresh Ad Campaigns & CTR Telemetry">
+          <Tooltip title="Refresh Ad Campaigns & CTR Metrics">
             <Button
               variant="outlined"
               startIcon={<Iconify icon="solar:refresh-bold" />}
@@ -542,7 +542,7 @@ export function AdminAdsView({ embedded = false }) {
                               objectFit: 'cover',
                               borderRadius: 1,
                               flexShrink: 0,
-                              border: `1px solid ${alpha(ad.accentColor || '#00F0FF', 0.4)}`,
+                              border: `1px solid ${alpha(ad.accentColor || '#00A76F', 0.4)}`,
                             }}
                           />
                         )}

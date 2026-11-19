@@ -114,8 +114,8 @@ const CATEGORY_MAP: Record<
   }
 > = {
   all: {
-    label: 'All Intel',
-    badgeLabel: 'COMMUNITY INTEL',
+    label: 'All Posts',
+    badgeLabel: 'COMMUNITY',
     icon: <ForumIcon fontSize="small" />,
     color: 'primary',
   },
@@ -320,7 +320,7 @@ export default function CommunityFeedPage() {
       })
       setTotalPosts((prev) => prev + 1)
       playNotificationSound('post')
-      toast.info(`Live Intel: "${newPost.title.slice(0, 48)}..." just published!`)
+      toast.info(`New post published: "${newPost.title.slice(0, 48)}..."`)
     })
 
     socket.on(
@@ -408,9 +408,9 @@ export default function CommunityFeedPage() {
           })
         )
         if (res.data.hasReacted) {
-          toast.success('Helpful Rig Reaction submitted! Author earned +10 Contributor Rep.')
+          toast.success('Marked as helpful! Author earned +10 Contributor Rep.')
         } else {
-          toast.info('Helpful Rig Reaction removed.')
+          toast.info('Removed helpful vote.')
         }
       }
     } catch {
@@ -456,7 +456,7 @@ export default function CommunityFeedPage() {
     if (!content.trim()) {
       errors.content = 'Technical details are required'
     } else if (content.trim().length < 10) {
-      errors.content = 'Details must be at least 10 characters to provide useful gaming telemetry'
+      errors.content = 'Details must be at least 10 characters to provide helpful information.'
     } else if (content.trim().length > 40000) {
       errors.content = 'Details exceed max length limit'
     }
@@ -474,7 +474,7 @@ export default function CommunityFeedPage() {
 
   const handleCreatePost = async () => {
     if (!authenticated) {
-      toast.warning('Please sign in to publish community intel.')
+      toast.warning('Please sign in to create a post.')
       return
     }
 
@@ -527,7 +527,7 @@ export default function CommunityFeedPage() {
         setTitle('')
         setContent('')
         setFormErrors({})
-        toast.success('Your Gaming Intel thread has been published across the network!')
+        toast.success('Your post has been published!')
       } else {
         const errData = await res.json().catch(() => null)
         if (errData?.suggestedRewrite) {
@@ -569,34 +569,33 @@ export default function CommunityFeedPage() {
           >
             <Box>
               <Chip
-                label="COMMUNITY-POWERED GAMING INTELLIGENCE • REAL-TIME FEED"
+                label="COMMUNITY DISCUSSIONS"
                 color="primary"
+                variant="soft"
                 size="small"
                 sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  letterSpacing: 1,
+                  fontWeight: 600,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
                   mb: 1.5,
-                  bgcolor: 'background.paper',
-                  border: '1px solid rgba(0, 240, 255, 0.4)',
                 }}
               />
-              <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 0.5 }}>
-                Gamer Intelligence & Optimization Deck
+              <Typography variant="h3" component="h1" sx={{ fontWeight: 700, mb: 0.5 }}>
+                Community Discussions
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 750 }}>
-                High-signal technical threads, frametime pacing diagnostics, driver regression
-                workarounds, and telemetry submissions tagged with verified PC specifications across{' '}
-                <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>
+                Technical troubleshooting, frame-pacing diagnostics, driver workarounds, and
+                benchmark reports tagged with PC specs across{' '}
+                <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
                   g/optimizations
                 </Box>
                 ,{' '}
-                <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>
+                <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
                   g/pc-gaming
                 </Box>
                 , and{' '}
-                <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>
-                  g/telemetry
+                <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
+                  g/benchmarks
                 </Box>
                 .
               </Typography>
@@ -629,7 +628,7 @@ export default function CommunityFeedPage() {
                 startIcon={<AddIcon />}
                 onClick={() => {
                   if (!authenticated) {
-                    toast.warning('Please sign in to publish new community intel.')
+                    toast.warning('Please sign in to publish a new post.')
                     return
                   }
                   setFormErrors({})
@@ -637,7 +636,7 @@ export default function CommunityFeedPage() {
                 }}
                 sx={{ fontWeight: 800, textTransform: 'none', px: 3.5, whiteSpace: 'nowrap' }}
               >
-                Post Gaming Intel
+                New Post
               </Button>
             </Stack>
           </Stack>
@@ -697,7 +696,7 @@ export default function CommunityFeedPage() {
                     value={selectedBoardFilter}
                     onChange={(e) => setSelectedBoardFilter(e.target.value)}
                   >
-                    <MenuItem value="all">🌐 All Channels (Global Feed)</MenuItem>
+                    <MenuItem value="all">All Channels</MenuItem>
                     {boards.length > 0 ? (
                       boards.map((b) => (
                         <MenuItem key={b.id || b.slug} value={b.slug}>
@@ -773,7 +772,7 @@ export default function CommunityFeedPage() {
               )}
             </Paper>
 
-            {/* Intel Category Pills & Sorting Bar */}
+            {/* Category Filter Pills & Sorting Bar */}
             <Paper
               variant="outlined"
               sx={{
@@ -842,7 +841,7 @@ export default function CommunityFeedPage() {
                         borderRadius: 2.5,
                         bgcolor: 'background.paper',
                         borderColor: post.isSolution ? 'success.main' : 'divider',
-                        boxShadow: post.isSolution ? '0 0 14px rgba(16, 185, 129, 0.1)' : undefined,
+                        boxShadow: post.isSolution ? 2 : undefined,
                         transition: 'border-color 0.2s, box-shadow 0.2s',
                         '&:hover': {
                           borderColor: 'primary.main',
@@ -867,31 +866,22 @@ export default function CommunityFeedPage() {
                         }}
                       >
                         <Tooltip
-                          title={
-                            post.userVote === 1
-                              ? 'On Fire! 🔥 (Ignited) — Click to extinguish'
-                              : 'Ignite (Fire) 🔥 — Verified intel & high performance'
-                          }
+                          title={post.userVote === 1 ? 'Remove upvote' : 'Upvote'}
                           arrow
                           placement="top"
                         >
                           <IconButton
                             size="small"
                             onClick={() => handleVotePost(post.id, 1)}
-                            aria-label="Ignite Fire Upvote"
+                            aria-label="Upvote post"
                             sx={{
-                              color: post.userVote === 1 ? '#FF5722' : 'text.secondary',
+                              color: post.userVote === 1 ? 'warning.main' : 'text.secondary',
                               bgcolor:
-                                post.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
-                              filter:
-                                post.userVote === 1
-                                  ? 'drop-shadow(0 0 7px rgba(255, 87, 34, 0.75))'
-                                  : 'none',
-                              transition: 'all 0.2s',
+                                post.userVote === 1 ? 'rgba(255, 86, 48, 0.12)' : 'transparent',
+                              transition: 'background-color 0.2s, color 0.2s',
                               '&:hover': {
-                                color: '#FF5722',
-                                bgcolor: 'rgba(255, 87, 34, 0.22)',
-                                filter: 'drop-shadow(0 0 9px rgba(255, 87, 34, 0.9))',
+                                color: 'warning.main',
+                                bgcolor: 'rgba(255, 86, 48, 0.18)',
                               },
                             }}
                           >
@@ -899,25 +889,20 @@ export default function CommunityFeedPage() {
                           </IconButton>
                         </Tooltip>
 
-                        <Tooltip title={`${post.score} Intel Heat`} arrow placement="right">
+                        <Tooltip title={`Score: ${post.score}`} arrow placement="right">
                           <Typography
                             variant="caption"
                             sx={{
-                              fontWeight: 900,
+                              fontWeight: 700,
+                              fontVariantNumeric: 'tabular-nums',
                               my: 0.5,
                               fontSize: 12,
                               color:
                                 post.userVote === 1
-                                  ? '#FF5722'
+                                  ? 'warning.main'
                                   : post.userVote === -1
-                                    ? '#00F0FF'
+                                    ? 'info.main'
                                     : 'text.primary',
-                              textShadow:
-                                post.userVote === 1
-                                  ? '0 0 8px rgba(255, 87, 34, 0.5)'
-                                  : post.userVote === -1
-                                    ? '0 0 8px rgba(0, 240, 255, 0.5)'
-                                    : 'none',
                             }}
                           >
                             {post.score}
@@ -925,31 +910,22 @@ export default function CommunityFeedPage() {
                         </Tooltip>
 
                         <Tooltip
-                          title={
-                            post.userVote === -1
-                              ? 'Frozen! ❄️ (Ice) — Click to thaw'
-                              : 'Freeze (Ice) ❄️ — Stutters, inaccurate or unhelpful'
-                          }
+                          title={post.userVote === -1 ? 'Remove downvote' : 'Downvote'}
                           arrow
                           placement="bottom"
                         >
                           <IconButton
                             size="small"
                             onClick={() => handleVotePost(post.id, -1)}
-                            aria-label="Freeze Ice Downvote"
+                            aria-label="Downvote post"
                             sx={{
-                              color: post.userVote === -1 ? '#00F0FF' : 'text.secondary',
+                              color: post.userVote === -1 ? 'info.main' : 'text.secondary',
                               bgcolor:
-                                post.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
-                              filter:
-                                post.userVote === -1
-                                  ? 'drop-shadow(0 0 7px rgba(0, 240, 255, 0.75))'
-                                  : 'none',
-                              transition: 'all 0.2s',
+                                post.userVote === -1 ? 'rgba(0, 184, 217, 0.12)' : 'transparent',
+                              transition: 'background-color 0.2s, color 0.2s',
                               '&:hover': {
-                                color: '#00F0FF',
-                                bgcolor: 'rgba(0, 240, 255, 0.22)',
-                                filter: 'drop-shadow(0 0 9px rgba(0, 240, 255, 0.9))',
+                                color: 'info.main',
+                                bgcolor: 'rgba(0, 184, 217, 0.18)',
                               },
                             }}
                           >
@@ -960,7 +936,7 @@ export default function CommunityFeedPage() {
 
                       {/* Post Card Content */}
                       <Box sx={{ flexGrow: 1, p: { xs: 2.5, md: 3 }, minWidth: 0 }}>
-                        {/* Header Row: Channel + Specific Discussion Badge + Game Badge + Solution Badge + Rig Tag HUD */}
+                        {/* Header Row: Channel, Category, Game, Solution & PC Spec Tags */}
                         <Stack
                           direction={{ xs: 'column', sm: 'row' }}
                           justifyContent="space-between"
@@ -996,25 +972,20 @@ export default function CommunityFeedPage() {
 
                             {/* Specific Game Discussion Badge */}
                             {post.game && (
-                              <Tooltip title={`View ${post.game.title} Specs, Crack Status & Discussions`}>
+                              <Tooltip title={`View ${post.game.title} Specs, DRM Info & Discussions`}>
                                 <Chip
                                   component={Link}
                                   href={`/games/${post.game.slug}`}
                                   clickable
                                   icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
-                                  label={`🎮 ${post.game.title}`}
+                                  label={post.game.title}
                                   size="small"
+                                  color="primary"
+                                  variant="soft"
                                   sx={{
-                                    height: 22,
-                                    fontWeight: 900,
-                                    fontSize: 10.5,
-                                    bgcolor: 'rgba(0, 240, 255, 0.14)',
-                                    color: '#00F0FF',
-                                    border: '1px solid rgba(0, 240, 255, 0.45)',
+                                    fontWeight: 600,
+                                    fontSize: 11,
                                     textDecoration: 'none',
-                                    '&:hover': {
-                                      bgcolor: 'rgba(0, 240, 255, 0.24)',
-                                    },
                                   }}
                                 />
                               </Tooltip>
@@ -1046,7 +1017,7 @@ export default function CommunityFeedPage() {
                                 fontFamily: 'monospace',
                                 bgcolor: 'background.neutral',
                                 color: 'text.primary',
-                                border: '1px solid rgba(0, 240, 255, 0.3)',
+                                border: '1px solid', borderColor: 'divider',
                                 maxWidth: { xs: '100%', sm: 260 },
                                 '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
                               }}
@@ -1131,15 +1102,13 @@ export default function CommunityFeedPage() {
                                   </Typography>
                                 </Tooltip>
                                 <Chip
-                                  label={post.author?.rankTier || 'Rig Builder'}
+                                  label={post.author?.rankTier || 'Contributor'}
                                   size="small"
+                                  color="primary"
+                                  variant="soft"
                                   sx={{
-                                    height: 18,
-                                    fontSize: 9,
-                                    fontWeight: 900,
-                                    bgcolor: 'rgba(0, 240, 255, 0.1)',
-                                    color: '#00F0FF',
-                                    border: '1px solid rgba(0, 240, 255, 0.3)',
+                                    fontSize: 11,
+                                    fontWeight: 600,
                                   }}
                                 />
                               </Stack>
@@ -1154,20 +1123,17 @@ export default function CommunityFeedPage() {
                               size="small"
                               variant={post.userHasReacted ? 'contained' : 'outlined'}
                               color="primary"
-                              startIcon={
-                                <BoltIcon sx={{ color: post.userHasReacted ? '#000' : '#00F0FF' }} />
-                              }
+                              startIcon={<BoltIcon />}
                               onClick={() => handleHelpfulReact(post.id)}
                               disabled={!!reactingPostIds[post.id]}
                               sx={{
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 fontSize: 12,
                                 textTransform: 'none',
                                 whiteSpace: 'nowrap',
-                                borderColor: 'rgba(0, 240, 255, 0.4)',
                               }}
                             >
-                              Helpful Rig Fix ({post.helpfulReactionsCount || post.score || 0})
+                              Helpful ({post.helpfulReactionsCount || post.score || 0})
                             </Button>
 
                             <Button
@@ -1245,7 +1211,7 @@ export default function CommunityFeedPage() {
             )}
           </Grid>
 
-          {/* Gamer Leaderboard & Rig Rankings Sidebar */}
+          {/* Top Contributors & Ranks Sidebar */}
           <Grid item xs={12} lg={4}>
             {/* Contributor Rankings Card */}
             <Card
@@ -1256,11 +1222,11 @@ export default function CommunityFeedPage() {
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
                   <EmojiEventsIcon sx={{ color: '#F59E0B' }} />
                   <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>
-                    Top Rig Contributors
+                    Top Contributors
                   </Typography>
                 </Stack>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5, fontSize: 13 }}>
-                  Ranked by useful submissions: verified telemetry benchmarks (+25 Rep), solved
+                  Ranked by verified FPS benchmarks (+25 Rep), solved
                   stutter fixes (+15 Rep), and community consensus votes.
                 </Typography>
 
@@ -1292,8 +1258,7 @@ export default function CommunityFeedPage() {
                               label={`#${c.rank}`}
                               size="small"
                               sx={{
-                                height: 20,
-                                fontWeight: 900,
+                                fontWeight: 700,
                                 fontSize: 11,
                                 bgcolor:
                                   c.rank === 1 ? '#F59E0B' : c.rank === 2 ? '#8B5CF6' : '#3B82F6',
@@ -1336,13 +1301,13 @@ export default function CommunityFeedPage() {
                             variant="caption"
                             sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: 11 }}
                           >
-                            {c.hardwareProfile?.gpuModel || 'RTX Rig'} •{' '}
+                            {c.hardwareProfile?.gpuModel || 'PC Specs'} •{' '}
                             {c.hardwareProfile?.cpuModel || 'CPU'}
                           </Typography>
                           <Chip
                             label={c.rankTier}
                             size="small"
-                            sx={{ height: 16, fontSize: 9, fontWeight: 800 }}
+                            sx={{ fontSize: 10, fontWeight: 600 }}
                           />
                         </Stack>
                       </Box>
@@ -1358,7 +1323,7 @@ export default function CommunityFeedPage() {
                   href={authenticated ? paths.dashboard.discussions : paths.auth.signUp}
                   sx={{ fontWeight: 800, textTransform: 'none', py: 1.25, whiteSpace: 'nowrap' }}
                 >
-                  {authenticated ? 'My Discussion Posts' : 'Join & Submit Telemetry'}
+                  {authenticated ? 'My Discussion Posts' : 'Sign In to Post'}
                 </Button>
               </CardContent>
             </Card>
@@ -1369,45 +1334,45 @@ export default function CommunityFeedPage() {
               sx={{ borderRadius: 2.5, bgcolor: 'background.paper', borderColor: 'divider' }}
             >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 1 }}>
-                  Rig Rank Tiers
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                  Contributor Ranks
                 </Typography>
                 <Stack spacing={1} sx={{ mb: 2 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      Rig Overlord
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      Top Contributor
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#F59E0B', fontWeight: 800 }}>
+                    <Typography variant="caption" sx={{ color: 'warning.main', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                       10,000+ Rep
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      Silicon Master
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      Senior Contributor
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#8B5CF6', fontWeight: 800 }}>
+                    <Typography variant="caption" sx={{ color: 'secondary.main', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                       5,000 - 9,999 Rep
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      Benchmark Architect
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      Verified Tester
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#3B82F6', fontWeight: 800 }}>
+                    <Typography variant="caption" sx={{ color: 'info.main', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                       2,500 - 4,999 Rep
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      Telemetry Veteran
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      Regular
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#10B981', fontWeight: 800 }}>
+                    <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                       1,000 - 2,499 Rep
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      PC Rig Builder
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      Contributor
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                       250 - 999 Rep
@@ -1488,7 +1453,7 @@ export default function CommunityFeedPage() {
 
           <Alert severity="info" sx={{ mb: 2.5, fontSize: 13, borderRadius: 1.5 }}>
             <strong>Gaming & Hardware Platform:</strong> All posts must adhere to video games, PC
-            hardware/specs, frame rate optimization, DRM status, or gaming intel. Non-gaming and
+            hardware/specs, frame-rate optimization, DRM status, or PC troubleshooting. Non-gaming and
             commercial spam posts will be rejected.
           </Alert>
           {aiCheckResult && (
@@ -1548,21 +1513,21 @@ export default function CommunityFeedPage() {
 
             <TextField
               select
-              label="Intel Category"
+              label="Category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               fullWidth
             >
-              <MenuItem value="game_discussion">🎮 Game Discussion & Reviews</MenuItem>
-              <MenuItem value="performance">🚀 FPS & Performance Optimization</MenuItem>
-              <MenuItem value="stutter_fix">🐛 Stutter, Crash & DirectStorage Fix</MenuItem>
-              <MenuItem value="optimal_settings">🎮 Optimal Visuals vs FPS Settings</MenuItem>
-              <MenuItem value="modding">⚙️ Engine INI & Ultra Modding</MenuItem>
+              <MenuItem value="game_discussion">Game Discussion & Reviews</MenuItem>
+              <MenuItem value="performance">FPS & Performance Optimization</MenuItem>
+              <MenuItem value="stutter_fix">Stutter, Crash & DirectStorage Fix</MenuItem>
+              <MenuItem value="optimal_settings">Optimal Visuals vs FPS Settings</MenuItem>
+              <MenuItem value="modding">Engine INI & Modding</MenuItem>
             </TextField>
 
             <GameLookupAutocomplete
               label="Related Game (Optional - Attaches Game Badge to Discussion)"
-              placeholder="Search game to link telemetry (e.g. Cyberpunk 2077, Elden Ring)..."
+              placeholder="Search game to tag this post (e.g. Cyberpunk 2077, Elden Ring)..."
               value={selectedGame}
               onChange={(g) => setSelectedGame(g)}
             />
@@ -1584,7 +1549,7 @@ export default function CommunityFeedPage() {
             />
 
             <TextField
-              label="Intel Details & Tested Rig Specifications"
+              label="Post Details & PC Specifications"
               multiline
               rows={6}
               value={content}
@@ -1634,7 +1599,7 @@ export default function CommunityFeedPage() {
             disabled={submitting}
             sx={{ fontWeight: 800 }}
           >
-            {submitting ? <CircularProgress size={20} /> : 'Publish Intel'}
+            {submitting ? <CircularProgress size={20} /> : 'Publish Post'}
           </Button>
         </DialogActions>
       </Dialog>

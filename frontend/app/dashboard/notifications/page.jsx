@@ -24,7 +24,7 @@ import { api } from 'src/utils/api';
 const NOTIF_ICONS = {
   crack_alert: { icon: 'solar:shield-warning-bold', color: 'error.main' },
   benchmark_verified: { icon: 'solar:check-circle-bold', color: 'success.main' },
-  rank_up: { icon: 'solar:cup-star-bold', color: '#00F0FF' },
+  rank_up: { icon: 'solar:cup-star-bold', color: '#00A76F' },
   system: { icon: 'solar:bell-bing-bold', color: 'primary.main' },
   discussion_reply: { icon: 'solar:chat-round-dots-bold', color: 'warning.main' },
 };
@@ -85,7 +85,7 @@ export default function UserNotificationsPage() {
             Notifications & System Alerts
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Real-time telemetry audit notices, DRM crack status changes, and community replies.
+            Benchmark updates, DRM &amp; patch status changes, and community replies.
           </Typography>
         </Box>
 
@@ -135,8 +135,8 @@ export default function UserNotificationsPage() {
                   p: 2.5,
                   borderRadius: 2,
                   border: '1px solid',
-                  borderColor: item.isRead ? 'divider' : 'rgba(0, 240, 255, 0.4)',
-                  bgcolor: item.isRead ? 'background.paper' : 'rgba(0, 240, 255, 0.03)',
+                  borderColor: item.isRead ? 'divider' : 'rgba(0, 167, 111, 0.4)',
+                  bgcolor: item.isRead ? 'background.paper' : 'rgba(0, 167, 111, 0.05)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',

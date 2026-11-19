@@ -38,7 +38,7 @@ export function AdPlacementSlot({ zone = 'home_mid_banner', sx }) {
 
   if (!ad) return null;
 
-  const accent = ad.accentColor || '#00F0FF';
+  const accent = ad.accentColor || '#00A76F';
 
   const handleAdClick = async () => {
     try {

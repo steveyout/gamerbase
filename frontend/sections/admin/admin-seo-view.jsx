@@ -22,8 +22,8 @@ import { api } from 'src/utils/api';
 export function AdminSeoView() {
   const [overview, setOverview] = useState(null);
   const [canonicalUrl, setCanonicalUrl] = useState('https://gamerbase.co');
-  const [metaTitleSuffix, setMetaTitleSuffix] = useState(' | GamerBase Rig Intelligence');
-  const [metaDescription, setMetaDescription] = useState('Crowdsourced gaming benchmarks, real-world frame pacing telemetry, and Denuvo DRM tracking.');
+  const [metaTitleSuffix, setMetaTitleSuffix] = useState(' | GamerBase');
+  const [metaDescription, setMetaDescription] = useState('PC game system requirements, community FPS benchmarks, and DRM tracking.');
   const [autoSitemap, setAutoSitemap] = useState(true);
   const [schemaOrgActive, setSchemaOrgActive] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -81,45 +81,45 @@ export function AdminSeoView() {
           p: { xs: 3, md: 4 },
           mb: 4,
           borderRadius: 3,
-          background: 'linear-gradient(135deg, #090D16 0%, #064E3B 100%)',
-          border: '1.5px solid rgba(16, 185, 129, 0.4)',
-          boxShadow: '0 0 30px rgba(16, 185, 129, 0.15)',
-          color: '#fff',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
         }}
       >
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
               <Chip
-                label="SYSTEM & OPERATIONS"
+                label="SEO & INDEXING"
+                color="success"
+                variant="soft"
                 size="small"
                 sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  bgcolor: 'rgba(16, 185, 129, 0.2)',
-                  color: '#34D399',
-                  border: '1px solid #10B981',
+                  fontWeight: 600,
+                  fontSize: 11,
                 }}
               />
-              <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Next.js 16 Metadata API • JSON-LD Schema.org • Googlebot Optimized
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Next.js Metadata API • JSON-LD Schema.org
               </Typography>
             </Stack>
 
-            <Typography variant="h3" sx={{ fontWeight: 900 }}>
-              Search Engine Optimization (SEO) & Indexing
+            <Typography variant="h3" sx={{ fontWeight: 700 }}>
+              Search Engine Optimization &amp; Indexing
             </Typography>
-            <Typography variant="body2" sx={{ color: 'grey.400', maxWidth: 700, mt: 0.5 }}>
-              Configure platform-wide search metadata, automated sitemap pinging, dynamic OpenGraph assets, and schema indexing.
+            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 700, mt: 0.5 }}>
+              Configure site metadata, sitemap pinging, OpenGraph assets, and structured data.
             </Typography>
           </Box>
 
           <Button
             variant="contained"
+            color="primary"
             disabled={saving}
             startIcon={<Iconify icon="solar:refresh-bold" />}
             onClick={handleSaveSeo}
-            sx={{ fontWeight: 800, bgcolor: '#10B981', color: '#000', '&:hover': { bgcolor: '#059669' } }}
+            sx={{ fontWeight: 600 }}
           >
             {saving ? 'Re-Indexing...' : 'Re-Index Sitemap'}
           </Button>
@@ -151,7 +151,7 @@ export function AdminSeoView() {
               {(overview?.totalBenchmarks ?? 0).toLocaleString()}
             </Typography>
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {overview?.verifiedBenchmarks ?? 0} verified telemetry pages
+              {overview?.verifiedBenchmarks ?? 0} verified benchmark pages
             </Typography>
           </Card>
         </Grid>

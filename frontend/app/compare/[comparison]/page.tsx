@@ -71,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${nameA} vs ${nameB} - PC Gaming Benchmark Telemetry`,
+      title: `${nameA} vs ${nameB} - PC Gaming Benchmark Comparison`,
       description: data.comparisonVerdict,
       url: canonicalUrl,
     },
@@ -118,7 +118,7 @@ export default async function GpuComparisonPage({ params }: Props) {
 
           <Chip
             icon={<CompareArrowsIcon sx={{ fontSize: 14 }} />}
-            label="DIRECT HARDWARE MATCHUP & RELATIVE TELEMETRY"
+            label="HARDWARE COMPARISON"
             color="primary"
             size="small"
             sx={{ fontWeight: 900, mb: 1.5, letterSpacing: 1 }}
@@ -237,7 +237,7 @@ export default async function GpuComparisonPage({ params }: Props) {
                           fullWidth
                           sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
                         >
-                          {gpuA.brand} Telemetry
+                          {gpuA.brand} Specs & Averages
                         </Button>
                       </Link>
                       <Link
@@ -250,7 +250,7 @@ export default async function GpuComparisonPage({ params }: Props) {
                           fullWidth
                           sx={{ fontSize: 10, fontWeight: 700, textTransform: 'none' }}
                         >
-                          {gpuB.brand} Telemetry
+                          {gpuB.brand} Specs & Averages
                         </Button>
                       </Link>
                     </Stack>

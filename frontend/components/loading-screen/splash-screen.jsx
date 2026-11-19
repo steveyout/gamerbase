@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Portal from '@mui/material/Portal';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import { varAlpha, stylesMode } from 'src/theme/styles';
+import { stylesMode } from 'src/theme/styles';
 import { Logo } from 'src/components/logo';
 
 // ----------------------------------------------------------------------
@@ -59,10 +59,6 @@ export function SplashScreen({ portal = true, sx, ...other }) {
               position: 'absolute',
               color: 'primary.main',
               animationDuration: '1100ms',
-              filter: 'none',
-              [stylesMode.dark]: {
-                filter: (theme) => `drop-shadow(0 0 8px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.6)})`,
-              },
               '& .MuiCircularProgress-circle': {
                 strokeLinecap: 'round',
               },

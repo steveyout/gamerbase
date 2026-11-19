@@ -200,7 +200,7 @@ export function HeaderBase({
                     size="small"
                     sx={{
                       display: { xs: 'none', sm: 'inline-flex' },
-                      fontWeight: 800,
+                      fontWeight: 600,
                       whiteSpace: 'nowrap',
                       textTransform: 'none',
                       borderRadius: 1.25,
@@ -208,7 +208,7 @@ export function HeaderBase({
                       py: 0.6,
                     }}
                   >
-                    Rig HUD
+                    Dashboard
                   </Button>
                   <AccountDrawer data-slot="account" data={data?.account} />
                 </>

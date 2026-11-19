@@ -30,7 +30,7 @@ import { SignOutButton } from './sign-out-button';
 
 const GAMER_NAV_OPTIONS = [
   {
-    label: 'Gamer Rig HUD',
+    label: 'Dashboard',
     href: paths.dashboard.root,
     icon: <Iconify icon="solar:shield-user-bold-duotone" />,
   },
@@ -40,12 +40,12 @@ const GAMER_NAV_OPTIONS = [
     icon: <Iconify icon="solar:chart-square-bold-duotone" />,
   },
   {
-    label: 'My Discussions & Fixes',
+    label: 'My Discussions',
     href: paths.dashboard.discussions,
     icon: <Iconify icon="solar:chat-round-dots-bold-duotone" />,
   },
   {
-    label: 'Hardware Profile',
+    label: 'PC Specs',
     href: paths.dashboard.rig,
     icon: <Iconify icon="solar:cpu-bolt-bold-duotone" />,
   },
@@ -148,21 +148,20 @@ export function AccountDrawer({ sx, ...other }) {
             {/* Gamer Rank & Reputation Tags */}
             <Stack direction="row" spacing={1} sx={{ mt: 1.5 }} alignItems="center">
               <Chip
-                label={user?.rankTier || 'PC Rig Builder'}
+                label={user?.rankTier || 'Contributor'}
                 size="small"
+                variant="soft"
+                color="primary"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: 11,
-                  bgcolor: 'rgba(0, 240, 255, 0.15)',
-                  color: '#00F0FF',
-                  border: '1px solid rgba(0, 240, 255, 0.4)',
                 }}
               />
               <Chip
                 label={`${(user?.karma ?? 0).toLocaleString()} Rep`}
                 size="small"
                 color="primary"
-                sx={{ fontWeight: 800, fontSize: 11 }}
+                sx={{ fontWeight: 600, fontSize: 11 }}
               />
             </Stack>
 
@@ -181,10 +180,10 @@ export function AccountDrawer({ sx, ...other }) {
                   textAlign: 'center',
                 }}
               >
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 700 }}>
-                  Active Hardware Rig:
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 600 }}>
+                  Saved PC Specs
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 800, fontFamily: 'monospace' }}>
+                <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 700, fontFamily: 'monospace' }}>
                   {user.hardwareProfile.gpuModel || 'Discrete GPU'} • {user.hardwareProfile.cpuModel || 'CPU'}
                 </Typography>
               </Box>
@@ -200,9 +199,9 @@ export function AccountDrawer({ sx, ...other }) {
                 color="error"
                 startIcon={<Iconify icon="solar:shield-warning-bold" />}
                 onClick={() => handleClickItem(paths.admin.root)}
-                sx={{ fontWeight: 900, py: 1.25 }}
+                sx={{ fontWeight: 600, py: 1.25 }}
               >
-                Admin Command Center
+                Admin Panel
               </Button>
             </Box>
           )}

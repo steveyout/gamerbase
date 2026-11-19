@@ -85,14 +85,9 @@ export function HardwareProbeBar() {
           borderRadius: 2,
           bgcolor: 'background.paper',
           border: '1px solid',
-          borderColor: (theme) =>
-            hardware.isManualOverride ? 'divider' : `${theme.palette.primary.main}44`,
-          boxShadow: (theme) =>
-            hardware.isManualOverride
-              ? 'none'
-              : `0 0 24px ${theme.palette.primary.main}14`,
+          borderColor: 'divider',
           my: 2.5,
-          transition: 'all 0.25s ease-in-out',
+          transition: 'border-color 0.2s ease-in-out',
         }}
       >
         <Stack
@@ -101,7 +96,7 @@ export function HardwareProbeBar() {
           justifyContent="space-between"
           spacing={2}
         >
-          {/* Rig Profile & Probe Status */}
+          {/* PC Specs & Probe Status */}
           <Stack direction="row" spacing={1.5} alignItems="center">
             {isProbing ? (
               <CircularProgress size={24} color="primary" />
@@ -110,11 +105,11 @@ export function HardwareProbeBar() {
                 sx={{
                   p: 1,
                   borderRadius: 1.5,
-                  bgcolor: (theme) =>
-                    `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-                  color: (theme) => theme.palette.primary.contrastText || '#000',
+                  bgcolor: (theme) => `${theme.palette.primary.main}1F`,
+                  color: 'primary.main',
+                  border: '1px solid',
+                  borderColor: (theme) => `${theme.palette.primary.main}3D`,
                   display: 'flex',
-                  boxShadow: (theme) => `0 4px 12px ${theme.palette.primary.main}44`,
                 }}
               >
                 <SpeedIcon />
@@ -123,32 +118,30 @@ export function HardwareProbeBar() {
 
             <Box>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
-                  Active Hardware Rig HUD
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Your PC Specs
                 </Typography>
                 {hardware.isManualOverride ? (
                   <Chip
-                    label="Custom Rig"
+                    label="Custom Specs"
                     size="small"
                     color="secondary"
+                    variant="outlined"
                     sx={{
-                      height: 20,
-                      fontSize: 10,
-                      fontWeight: 800,
-                      border: '1px solid rgba(139, 92, 246, 0.4)',
+                      fontSize: 11,
+                      fontWeight: 600,
                     }}
                   />
                 ) : (
                   <Chip
-                    icon={<BoltIcon sx={{ fontSize: 13 }} />}
-                    label={hardware.probeMethod || 'High-Performance Probed'}
+                    icon={<BoltIcon sx={{ fontSize: 14 }} />}
+                    label={hardware.probeMethod || 'Auto-Detected'}
                     size="small"
                     color="primary"
+                    variant="outlined"
                     sx={{
-                      height: 20,
-                      fontSize: 10,
-                      fontWeight: 900,
-                      letterSpacing: 0.5,
+                      fontSize: 11,
+                      fontWeight: 600,
                     }}
                   />
                 )}
@@ -158,17 +151,16 @@ export function HardwareProbeBar() {
                     size="small"
                     label={
                       hardware.gamingTierBadge === 'ULTRA_4K'
-                        ? '🔥 4K Enthusiast'
+                        ? '4K Ready'
                         : hardware.gamingTierBadge === 'HIGH_REFRESH_1440P'
-                        ? '⚡ 1440p Optimal'
+                        ? '1440p Ready'
                         : hardware.gamingTierBadge === 'ESPORTS_1080P'
-                        ? '🎯 1080p Esports'
-                        : '🎮 Mainstream'
+                        ? '1080p High-FPS'
+                        : 'Mainstream'
                     }
                     sx={{
-                      height: 20,
-                      fontSize: 10,
-                      fontWeight: 800,
+                      fontSize: 11,
+                      fontWeight: 600,
                       bgcolor: 'background.neutral',
                       border: '1px solid',
                       borderColor: 'divider',
@@ -178,12 +170,12 @@ export function HardwareProbeBar() {
               </Stack>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5, mt: 0.25 }}>
                 {hardware.gamingTier ||
-                  'Deep WebGPU & WebGL 2 diagnostic active for live clearance and bottleneck telemetry.'}
+                  'Browser hardware detection active for game compatibility and bottleneck estimates.'}
               </Typography>
             </Box>
           </Stack>
 
-          {/* Telemetry Chips & Action */}
+          {/* Hardware Chips & Action */}
           <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
             {/* GPU Model */}
             <Chip
@@ -191,7 +183,7 @@ export function HardwareProbeBar() {
               label={`GPU: ${hardware.selectedGpuModel || 'Detecting...'}`}
               variant="outlined"
               sx={{
-                fontWeight: 800,
+                fontWeight: 600,
                 maxWidth: { xs: 180, sm: 240, md: 280 },
                 borderColor: 'divider',
                 bgcolor: 'background.paper',
@@ -206,7 +198,7 @@ export function HardwareProbeBar() {
               label={`CPU: ${hardware.selectedCpuModel || `${hardware.cpuCores} Cores`}`}
               variant="outlined"
               sx={{
-                fontWeight: 700,
+                fontWeight: 600,
                 maxWidth: { xs: 140, sm: 180, md: 220 },
                 borderColor: 'divider',
                 bgcolor: 'background.paper',
@@ -221,7 +213,7 @@ export function HardwareProbeBar() {
               label={`${hardware.ramGb} GB RAM`}
               variant="outlined"
               sx={{
-                fontWeight: 700,
+                fontWeight: 600,
                 borderColor: 'divider',
                 bgcolor: 'background.paper',
                 color: 'text.primary',
@@ -235,7 +227,7 @@ export function HardwareProbeBar() {
                 label={`${hardware.refreshRateHz}Hz ${hardware.isHdr ? 'HDR' : ''}`}
                 variant="outlined"
                 sx={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   borderColor: 'divider',
                   bgcolor: 'background.paper',
                   color: 'text.primary',
@@ -249,12 +241,11 @@ export function HardwareProbeBar() {
               color="primary"
               variant="filled"
               sx={{
-                fontWeight: 900,
-                letterSpacing: 0.5,
+                fontWeight: 600,
               }}
             />
 
-            {/* Configure Rig Button */}
+            {/* Edit Specs Button */}
             <Button
               size="small"
               variant="outlined"
@@ -262,23 +253,23 @@ export function HardwareProbeBar() {
               onClick={handleOpen}
               sx={{
                 textTransform: 'none',
-                fontWeight: 800,
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
                 borderColor: 'divider',
-                '&:hover': { borderColor: 'primary.main', bgcolor: 'primary.main', color: 'primary.contrastText' },
+                '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
               }}
             >
-              Configure Rig
+              Edit Specs
             </Button>
           </Stack>
         </Stack>
       </Paper>
 
-      {/* Manual Hardware Override & Diagnostic Modal */}
+      {/* Manual Hardware Override Modal */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <SpeedIcon color="primary" /> Configure Hardware Rig Specifications
+        <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SpeedIcon color="primary" /> Configure Your PC Specs
         </DialogTitle>
         <DialogContent dividers>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
@@ -394,7 +385,7 @@ export function HardwareProbeBar() {
               setOpenModal(false)
             }}
           >
-            Re-run Diagnostic Probe
+            Auto-Detect Specs
           </Button>
           <Stack direction="row" spacing={1}>
             <Button onClick={() => setOpenModal(false)}>Cancel</Button>
@@ -402,9 +393,9 @@ export function HardwareProbeBar() {
               variant="contained"
               startIcon={<CheckCircleIcon />}
               onClick={handleSave}
-              sx={{ fontWeight: 800 }}
+              sx={{ fontWeight: 600 }}
             >
-              Apply Specifications
+              Save Specs
             </Button>
           </Stack>
         </DialogActions>

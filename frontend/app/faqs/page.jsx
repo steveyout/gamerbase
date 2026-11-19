@@ -21,7 +21,7 @@ import { Iconify } from 'src/components/iconify';
 const GAMERBASE_FAQS = [
   {
     category: 'Compatibility Engine',
-    question: 'How does the "Can I Run It" Hardware Compatibility Engine calculate FPS and clearance?',
+    question: 'How does the "Can I Run It?" tool estimate FPS and compatibility?',
     answer:
       'GamerBase compares your selected CPU, GPU, and system RAM against each game’s minimum and recommended hardware tiers. Our engine combines calibrated architecture ratings with real-world community benchmark runs to estimate 1080p, 1440p, and 4K performance as well as potential CPU/GPU bottlenecks.',
   },
@@ -29,7 +29,7 @@ const GAMERBASE_FAQS = [
     category: 'Compatibility Engine',
     question: 'How does the 1-Click WebGL Hardware Probe work?',
     answer:
-      'When you click "Auto-Detect Hardware", your browser queries the unmasked WebGL renderer string, logical CPU thread count, and reported system memory. We match that signature against our verified hardware intelligence catalog of CPUs and GPUs so you do not have to enter specs manually.',
+      'When you click "Auto-Detect Hardware", your browser reads the WebGL GPU renderer string, CPU thread count, and reported RAM and matches them against our CPU and GPU database so you do not have to enter specs manually.',
   },
   {
     category: 'Benchmarks & Rep',
@@ -38,10 +38,10 @@ const GAMERBASE_FAQS = [
       'Submitted runs include Average FPS, 1% Low, and 0.1% Low frame-pacing metrics alongside resolution, graphics preset, and upscaling (DLSS/FSR/XeSS) settings. Runs are cross-checked against hardware tier envelopes and certified by moderators, awarding +25 Contributor Rep.',
   },
   {
-    category: 'DRM & Crack Watch',
-    question: 'How does the Community Crack Tracker prevent fake or troll reports?',
+    category: 'DRM & Anti-Cheat',
+    question: 'How does GamerBase verify DRM & anti-cheat compatibility reports?',
     answer:
-      'Every crack status submission requires a verifiable proof source URL (such as a SteamDB depot update, official patch note removing Denuvo, or scene NFO record). Reports remain in the Pending Peer Review queue until they achieve a +3 net verification score from community peers or direct moderator certification (+50 Karma reward). False reports incur a -20 Karma penalty.',
+      'Every DRM submission requires a verifiable public reference URL (such as a SteamDB depot update, store page disclosure, or official publisher patch note removing Denuvo). Reports stay in peer review until confirmed by community consensus (+3 score) or moderator audit (+50 Rep).',
   },
   {
     category: 'Calculators',
@@ -51,7 +51,7 @@ const GAMERBASE_FAQS = [
   },
   {
     category: 'Community',
-    question: 'How do I earn Contributor Karma and advance my Rig Rank Tier?',
+    question: 'How do I earn Reputation and advance my Contributor Rank?',
     answer:
       'You earn Contributor Karma by publishing helpful optimization guides (+5 Rep per upvote), having your reply marked as a Verified Solution (+15 Rep), submitting verified FPS benchmarks (+25 Rep), and submitting or auditing verified DRM status updates (+50 Rep / +5 Rep).',
   },
@@ -78,7 +78,7 @@ export default function FaqsPage() {
               Frequently Asked Questions
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 620 }}>
-              Learn how GamerBase evaluates hardware clearance, verifies frame-pacing telemetry, and maintains our community-audited DRM tracker.
+              Learn how GamerBase checks hardware compatibility, verifies FPS benchmarks, and tracks DRM status.
             </Typography>
 
             <TextField

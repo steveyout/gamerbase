@@ -141,7 +141,7 @@ export function MobileBottomBar({ sx }) {
         type: 'text',
         turnstileToken: 'dev-bypass-token',
       });
-      setPostSuccess('Gaming intel published to community feed!');
+      setPostSuccess('Post published to community!');
       setTimeout(() => {
         setPostModalOpen(false);
         setPostSuccess('');
@@ -175,12 +175,10 @@ export function MobileBottomBar({ sx }) {
         gameTitle: crackForm.gameTitle.trim(),
         proposedStatus: crackForm.proposedStatus,
         drmProtection: crackForm.drmProtection.trim() || undefined,
-        sceneGroup: crackForm.sceneGroup.trim() || undefined,
-        crackDate: crackForm.crackDate || undefined,
         proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       });
-      setPostSuccess('Crack status submitted for verification!');
+      setPostSuccess('DRM report submitted for verification!');
       setTimeout(() => {
         setCrackModalOpen(false);
         setPostSuccess('');
@@ -193,14 +191,14 @@ export function MobileBottomBar({ sx }) {
           proofUrl: '',
           notes: '',
         });
-        router.push('/cracks');
+        router.push('/drm-tracker');
       }, 1500);
     } catch (err) {
       setCrackError(
         err.response?.data?.errors?.[0]?.message ||
           err.response?.data?.error ||
           err.response?.data?.message ||
-          'Failed to submit crack status'
+          'Failed to submit DRM update'
       );
     } finally {
       setCrackSubmitting(false);
@@ -227,23 +225,21 @@ export function MobileBottomBar({ sx }) {
               sx={{
                 px: 2.5,
                 py: 1.5,
-                height: 48,
+                minHeight: 48,
                 borderRadius: '24px',
-                background: (theme) =>
-                  `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 50%, ${theme.palette.primary.dark} 100%)`,
-                color: (theme) => theme.palette.primary.contrastText || '#000',
-                fontWeight: 900,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                fontWeight: 600,
                 fontSize: 14,
                 textTransform: 'none',
-                boxShadow: (theme) => `0 8px 24px ${theme.palette.primary.main}66`,
-                transition: 'all 0.25s ease-in-out',
-                border: '2px solid',
-                borderColor: 'background.paper',
+                boxShadow: 6,
+                transition: 'transform 0.2s, box-shadow 0.2s, background-color 0.2s',
+                border: '1px solid',
+                borderColor: 'divider',
                 '&:hover': {
-                  transform: 'translateY(-3px) scale(1.04)',
-                  boxShadow: (theme) => `0 14px 32px ${theme.palette.primary.main}99`,
-                  background: (theme) =>
-                    `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                  transform: 'translateY(-2px)',
+                  boxShadow: 8,
+                  bgcolor: 'primary.dark',
                 },
               }}
             >
@@ -301,10 +297,10 @@ export function MobileBottomBar({ sx }) {
           </Typography>
         </Box>
 
-        {/* Left Item 2: Crack Status */}
+        {/* Left Item 2: DRM & Anti-Cheat */}
         <Box
           component={Link}
-          href="/cracks"
+          href="/drm-tracker"
           sx={{
             flex: 1,
             display: 'flex',
@@ -312,13 +308,13 @@ export function MobileBottomBar({ sx }) {
             alignItems: 'center',
             justifyContent: 'center',
             textDecoration: 'none',
-            color: isNavActive('/cracks') ? 'primary.main' : 'text.secondary',
+            color: isNavActive('/drm-tracker') ? 'primary.main' : 'text.secondary',
             transition: 'color 0.2s',
           }}
         >
           <SecurityIcon sx={{ fontSize: 21 }} />
-          <Typography variant="caption" sx={{ fontSize: 10, fontWeight: isNavActive('/cracks') ? 800 : 600, mt: 0.25 }}>
-            Cracks
+          <Typography variant="caption" sx={{ fontSize: 10, fontWeight: isNavActive('/drm-tracker') ? 800 : 600, mt: 0.25 }}>
+            DRM
           </Typography>
         </Box>
 
@@ -344,18 +340,17 @@ export function MobileBottomBar({ sx }) {
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              background: (theme) =>
-                `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 50%, ${theme.palette.primary.dark} 100%)`,
-              boxShadow: (theme) => `0 0 20px ${theme.palette.primary.main}88, 0 4px 16px rgba(0, 0, 0, 0.4)`,
+              background: (theme) => theme.palette.primary.main,
+              boxShadow: 6,
               border: '3px solid',
               borderColor: 'background.paper',
-              transition: 'transform 0.2s, box-shadow 0.2s',
+              transition: 'transform 0.2s, background-color 0.2s',
               '&:hover': {
-                transform: 'scale(1.08)',
-                boxShadow: (theme) => `0 0 28px ${theme.palette.primary.main}, 0 6px 20px rgba(0, 0, 0, 0.5)`,
+                transform: 'scale(1.04)',
+                bgcolor: 'primary.dark',
               },
               '&:active': {
-                transform: 'scale(0.95)',
+                transform: 'scale(0.96)',
               },
             }}
           >
@@ -457,8 +452,8 @@ export function MobileBottomBar({ sx }) {
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3, mb: 0.25 }}>
-                  🎮 Game Discussion
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3, mb: 0.25 }}>
+                  Game Discussion
                 </Typography>
                 <Typography
                   variant="caption"
@@ -475,7 +470,7 @@ export function MobileBottomBar({ sx }) {
               </Box>
             </Button>
 
-            {/* Post Gaming Intel Option */}
+            {/* Post Option */}
             <Button
               variant="outlined"
               fullWidth
@@ -488,8 +483,8 @@ export function MobileBottomBar({ sx }) {
               sx={ACTION_OPTION_SX}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3, mb: 0.25 }}>
-                  🚀 Post Gaming Intel
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3, mb: 0.25 }}>
+                  New Post
                 </Typography>
                 <Typography
                   variant="caption"
@@ -501,7 +496,7 @@ export function MobileBottomBar({ sx }) {
                     wordBreak: 'break-word',
                   }}
                 >
-                  Share frametime analysis, stutter fix or modding guide
+                  Share frametime analysis, stutter fix, or modding guide
                 </Typography>
               </Box>
             </Button>
@@ -518,8 +513,8 @@ export function MobileBottomBar({ sx }) {
               sx={ACTION_OPTION_SX}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3, mb: 0.25 }}>
-                  🛡️ Submit Crack Status
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3, mb: 0.25 }}>
+                  Submit DRM Update
                 </Typography>
                 <Typography
                   variant="caption"
@@ -531,12 +526,12 @@ export function MobileBottomBar({ sx }) {
                     wordBreak: 'break-word',
                   }}
                 >
-                  Report verified Denuvo removal or DRM bypass
+                  Report verified store DRM changes or Denuvo removal patches
                 </Typography>
               </Box>
             </Button>
 
-            {/* Submit Rig Benchmark */}
+            {/* Submit Benchmark */}
             <Button
               variant="outlined"
               fullWidth
@@ -547,8 +542,8 @@ export function MobileBottomBar({ sx }) {
               sx={ACTION_OPTION_SX}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.3, mb: 0.25 }}>
-                  ⚡ Submit Rig Benchmark
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3, mb: 0.25 }}>
+                  Submit Benchmark
                 </Typography>
                 <Typography
                   variant="caption"
@@ -560,7 +555,7 @@ export function MobileBottomBar({ sx }) {
                     wordBreak: 'break-word',
                   }}
                 >
-                  Record hardware FPS and earn contributor rep
+                  Log benchmark FPS and earn reputation
                 </Typography>
               </Box>
             </Button>
@@ -570,34 +565,34 @@ export function MobileBottomBar({ sx }) {
 
       {/* Post Discussion Modal with Instant Game Auto-lookup */}
       <Dialog open={postModalOpen} onClose={() => setPostModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>
-          {postCategory === 'game_discussion' ? '🎮 New Game Discussion' : '🚀 Post Gaming Intel'}
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          {postCategory === 'game_discussion' ? 'New Game Discussion' : 'New Post'}
         </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             {postError && (
-              <Alert severity="error" sx={{ fontWeight: 700 }}>
+              <Alert severity="error" sx={{ fontWeight: 600 }}>
                 {postError}
               </Alert>
             )}
             {postSuccess && (
-              <Alert severity="success" sx={{ fontWeight: 700 }}>
+              <Alert severity="success" sx={{ fontWeight: 600 }}>
                 {postSuccess}
               </Alert>
             )}
 
             <TextField
               select
-              label="Intel / Discussion Category"
+              label="Category"
               value={postCategory}
               onChange={(e) => setPostCategory(e.target.value)}
               fullWidth
             >
-              <MenuItem value="game_discussion">🎮 Game Discussion & Reviews</MenuItem>
-              <MenuItem value="performance">🚀 FPS & Performance Optimization</MenuItem>
-              <MenuItem value="stutter_fix">🐛 Stutter & DirectStorage Fix</MenuItem>
-              <MenuItem value="optimal_settings">⚙️ Optimal Visuals vs FPS Settings</MenuItem>
-              <MenuItem value="modding">🔧 Engine INI & Ultra Modding</MenuItem>
+              <MenuItem value="game_discussion">Game Discussion & Reviews</MenuItem>
+              <MenuItem value="performance">FPS & Performance Optimization</MenuItem>
+              <MenuItem value="stutter_fix">Stutter & DirectStorage Fix</MenuItem>
+              <MenuItem value="optimal_settings">Optimal Visuals vs FPS Settings</MenuItem>
+              <MenuItem value="modding">Engine INI & Modding</MenuItem>
             </TextField>
 
             <TextField
@@ -648,7 +643,7 @@ export function MobileBottomBar({ sx }) {
             />
 
             <TextField
-              label="Discussion Content & Intel"
+              label="Post Content"
               multiline
               rows={4}
               value={postContent}
@@ -673,9 +668,9 @@ export function MobileBottomBar({ sx }) {
         </DialogActions>
       </Dialog>
 
-      {/* Crack Submission Modal with Instant Game Auto-lookup */}
+      {/* DRM Submission Modal with Instant Game Auto-lookup */}
       <Dialog open={crackModalOpen} onClose={() => setCrackModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Submit Crack Status</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Submit DRM &amp; Anti-Cheat Update</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
             {crackError && (
@@ -711,56 +706,33 @@ export function MobileBottomBar({ sx }) {
               <Grid xs={12} sm={6}>
                 <TextField
                   select
-                  label="Status"
+                  label="DRM Tier"
                   value={crackForm.proposedStatus}
                   onChange={(e) => setCrackForm({ ...crackForm, proposedStatus: e.target.value })}
                   fullWidth
                 >
-                  <MenuItem value="cracked">🟢 Cracked (Working release)</MenuItem>
-                  <MenuItem value="uncracked">🔴 Uncracked (Active Denuvo)</MenuItem>
-                  <MenuItem value="drm_free">🔵 DRM-Free (Native build)</MenuItem>
+                  <MenuItem value="cracked">Standard Store DRM</MenuItem>
+                  <MenuItem value="uncracked">Active Anti-Tamper (Denuvo)</MenuItem>
+                  <MenuItem value="drm_free">DRM-Free (GOG / Native)</MenuItem>
                 </TextField>
               </Grid>
 
               <Grid xs={12} sm={6}>
                 <TextField
-                  label="Protection"
+                  label="Protection / Anti-Cheat"
                   value={crackForm.drmProtection}
                   onChange={(e) => setCrackForm({ ...crackForm, drmProtection: e.target.value })}
-                  placeholder="e.g. Denuvo v18"
-                  fullWidth
-                />
-              </Grid>
-            </Grid>
-
-            <Grid container spacing={2}>
-              <Grid xs={12} sm={6}>
-                <TextField
-                  label="Release Group"
-                  value={crackForm.sceneGroup}
-                  onChange={(e) => setCrackForm({ ...crackForm, sceneGroup: e.target.value })}
-                  placeholder="e.g. RUNE, EMPRESS"
-                  fullWidth
-                />
-              </Grid>
-
-              <Grid xs={12} sm={6}>
-                <TextField
-                  label="Date"
-                  type="date"
-                  value={crackForm.crackDate}
-                  onChange={(e) => setCrackForm({ ...crackForm, crackDate: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
+                  placeholder="e.g. Steam DRM, Denuvo, EAC"
                   fullWidth
                 />
               </Grid>
             </Grid>
 
             <TextField
-              label="Proof / Source Link (Optional)"
+              label="Source / Patch Notes Link (Optional)"
               value={crackForm.proofUrl}
               onChange={(e) => setCrackForm({ ...crackForm, proofUrl: e.target.value })}
-              placeholder="https://steamdb.info/... or patch notes URL"
+              placeholder="https://steamdb.info/... or official patch notes URL"
               fullWidth
             />
 
@@ -770,7 +742,7 @@ export function MobileBottomBar({ sx }) {
               rows={2}
               value={crackForm.notes}
               onChange={(e) => setCrackForm({ ...crackForm, notes: e.target.value })}
-              placeholder="Notes on Denuvo removal, frametime improvements, or bypass details..."
+              placeholder="Notes on Denuvo removal patches, offline mode, or frame-pacing impact..."
               fullWidth
             />
           </Stack>

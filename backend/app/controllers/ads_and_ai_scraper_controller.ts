@@ -451,7 +451,7 @@ export default class AdsAndAiScraperController {
         await Notification.create({
           userId: targetUser.id,
           type: 'system',
-          title: `🎮 Welcome to GamerBase, ${nameToUse}!`,
+          title: `Welcome to GamerBase, ${nameToUse}!`,
           message:
             'Your Rig Intelligence profile is active. Configure your GPU/CPU specs in the dashboard to unlock personalized FPS benchmarks and DRM alerts.',
           link: '/dashboard',

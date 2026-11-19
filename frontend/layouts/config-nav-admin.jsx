@@ -7,28 +7,28 @@ import { Iconify } from 'src/components/iconify';
 
 export const adminNavData = [
   /**
-   * Command Center
+   * Administration
    */
   {
-    subheader: 'Command Center',
+    subheader: 'Administration',
     items: [
       {
-        title: 'Platform Overview',
+        title: 'Overview',
         path: paths.admin.root,
         icon: <Iconify icon="solar:server-square-bold-duotone" />,
         info: (
           <Label color="error" variant="filled">
-            ADMIN
+            Admin
           </Label>
         ),
       },
       {
-        title: 'Content Ingestion & Feeds',
+        title: 'Content Feeds',
         path: paths.admin.aiScraper,
         icon: <Iconify icon="solar:magic-stick-3-bold-duotone" />,
         info: (
           <Label color="info" variant="soft">
-            FEEDS
+            Feeds
           </Label>
         ),
       },
@@ -41,13 +41,13 @@ export const adminNavData = [
   },
 
   /**
-   * Gaming Intelligence & Engine
+   * Catalog & Community
    */
   {
-    subheader: 'Gaming Intelligence',
+    subheader: 'Catalog & Community',
     items: [
       {
-        title: 'Game Intel & IGDB Sync',
+        title: 'Games & IGDB Sync',
         path: paths.admin.games,
         icon: <Iconify icon="solar:gamepad-bold-duotone" />,
       },
@@ -57,17 +57,17 @@ export const adminNavData = [
         icon: <Iconify icon="solar:speedometer-low-bold-duotone" />,
       },
       {
-        title: 'DRM & Crack Tracker',
+        title: 'DRM & Crack Status',
         path: paths.admin.cracks,
         icon: <Iconify icon="solar:lock-keyhole-minimalistic-bold-duotone" />,
       },
       {
-        title: 'Squad Lobbies & Playmates',
+        title: 'Squads & Players',
         path: paths.admin.squads,
         icon: <Iconify icon="solar:user-hand-up-bold-duotone" />,
       },
       {
-        title: 'Community Threads & Boards',
+        title: 'Community Threads',
         path: paths.admin.threads,
         icon: <Iconify icon="solar:chat-round-line-bold-duotone" />,
       },
@@ -95,14 +95,19 @@ export const adminNavData = [
     subheader: 'Communication',
     items: [
       {
-        title: 'Notification Dispatch',
+        title: 'In-App Broadcasts',
         path: paths.admin.notifications,
         icon: <Iconify icon="solar:bell-bing-bold-duotone" />,
       },
       {
-        title: 'Email & Transports',
+        title: 'Email Campaigns & SMTP',
         path: paths.admin.emails,
         icon: <Iconify icon="solar:letter-bold-duotone" />,
+      },
+      {
+        title: 'Dropdown Options',
+        path: paths.admin.options,
+        icon: <Iconify icon="solar:list-check-bold-duotone" />,
       },
     ],
   },

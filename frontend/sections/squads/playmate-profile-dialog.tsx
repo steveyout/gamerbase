@@ -241,7 +241,7 @@ export function PlaymateProfileDialog({ open, onClose, onSaved }: PlaymateProfil
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <Iconify icon="solar:radar-2-bold" width={20} sx={{ color: 'primary.main' }} />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                        Active Squad Radar: Show me in the Playmate Directory
+                        Show my profile in the Playmate Directory
                       </Typography>
                     </Stack>
                   }
@@ -252,7 +252,7 @@ export function PlaymateProfileDialog({ open, onClose, onSaved }: PlaymateProfil
             {/* In-Game IDs Section Header */}
             <Grid item xs={12}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                🎮 IN-GAME TAGS & PLATFORM ACCOUNTS
+                IN-GAME TAGS & PLATFORM ACCOUNTS
               </Typography>
             </Grid>
 

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -37,9 +38,7 @@ import { Iconify } from 'src/components/iconify';
 import { Chart, useChart } from 'src/components/chart';
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete';
 import { api } from 'src/utils/api';
-import { AdminAdsView } from 'src/sections/admin/admin-ads-view';
-import { AdminAiScraperView } from 'src/sections/admin/admin-ai-scraper-view';
-import { AdminSquadsView } from 'src/sections/admin/admin-squads-view';
+import { getGamePlatformInfo, formatMetascore } from 'src/utils/game-platform';
 import { fRelativeOrDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
@@ -198,6 +197,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
 
   const [crackSubmissions, setCrackSubmissions] = useState([]);
   const [crackSubmissionsStatus, setCrackSubmissionsStatus] = useState('pending');
+  const [cracksSubTab, setCracksSubTab] = useState('releases');
 
   const [crackDialogOpen, setCrackDialogOpen] = useState(false);
   const [crackSubmitting, setCrackSubmitting] = useState(false);
@@ -496,63 +496,88 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
     }
   }, []);
 
-  const loadDashboardData = useCallback(async () => {
-    setLoading(true);
-    await Promise.allSettled([
-      loadStatsAndCharts(),
-      loadUsers(1, false),
-      loadGames(1, false),
-      loadBenchmarks(1, false),
-      loadCracks(1, false),
-      loadThreadsAndPosts(1, false),
-      loadNotifications(),
-      loadDropdownOptions(),
-    ]);
+  const loadSectionData = useCallback(
+    async (tab = currentTab) => {
+      setLoading(true);
+      try {
+        await loadStatsAndCharts();
+        if (tab === 'users') await loadUsers(1, false);
+        else if (tab === 'games') await loadGames(1, false);
+        else if (tab === 'benchmarks') await loadBenchmarks(1, false);
+        else if (tab === 'cracks') await loadCracks(1, false);
+        else if (tab === 'threads') await loadThreadsAndPosts(1, false);
+        else if (tab === 'notifications') await loadNotifications();
+        else if (tab === 'options') await loadDropdownOptions();
+      } finally {
+        setLoading(false);
+      }
+    },
+    [
+      currentTab,
+      loadStatsAndCharts,
+      loadUsers,
+      loadGames,
+      loadBenchmarks,
+      loadCracks,
+      loadThreadsAndPosts,
+      loadNotifications,
+      loadDropdownOptions,
+    ]
+  );
+
+  const loadDashboardData = useCallback(() => loadSectionData(currentTab), [loadSectionData, currentTab]);
+
+  useEffect(() => {
+    loadStatsAndCharts();
+  }, [loadStatsAndCharts]);
+
+  useEffect(() => {
+    if (currentTab === 'users') loadUsers(usersPage, false);
+    else if (currentTab === 'games') loadGames(gamesPage, false);
+    else if (currentTab === 'benchmarks') loadBenchmarks(benchmarksPage, false);
+    else if (currentTab === 'cracks') loadCracks(cracksPage, false);
+    else if (currentTab === 'threads') loadThreadsAndPosts(postsPage, false);
+    else if (currentTab === 'notifications') loadNotifications();
+    else if (currentTab === 'options') loadDropdownOptions();
     setLoading(false);
-  }, [
-    loadStatsAndCharts,
-    loadUsers,
-    loadGames,
-    loadBenchmarks,
-    loadCracks,
-    loadThreadsAndPosts,
-    loadNotifications,
-    loadDropdownOptions,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTab]);
 
   useEffect(() => {
-    loadDashboardData();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
+    if (currentTab !== 'users') return undefined;
     const t = setTimeout(() => loadUsers(usersPage, false), 250);
     return () => clearTimeout(t);
-  }, [usersSearch, usersRoleFilter, usersStatusFilter, usersPage, loadUsers]);
+  }, [currentTab, usersSearch, usersRoleFilter, usersStatusFilter, usersTypeFilter, usersPage, loadUsers]);
 
   useEffect(() => {
+    if (currentTab !== 'games') return undefined;
     const t = setTimeout(() => loadGames(gamesPage, false), 250);
     return () => clearTimeout(t);
-  }, [gamesSearch, gamesPage, loadGames]);
+  }, [currentTab, gamesSearch, gamesPage, loadGames]);
 
   useEffect(() => {
+    if (currentTab !== 'benchmarks') return undefined;
     const t = setTimeout(() => loadBenchmarks(benchmarksPage, false), 250);
     return () => clearTimeout(t);
-  }, [benchmarksSearch, benchmarksStatus, benchmarksResolution, benchmarksPage, loadBenchmarks]);
+  }, [currentTab, benchmarksSearch, benchmarksStatus, benchmarksResolution, benchmarksPage, loadBenchmarks]);
 
   useEffect(() => {
+    if (currentTab !== 'cracks') return undefined;
     const t = setTimeout(() => loadCracks(cracksPage, false), 250);
     return () => clearTimeout(t);
-  }, [cracksSearch, cracksStatusFilter, crackSubmissionsStatus, cracksPage, loadCracks]);
+  }, [currentTab, cracksSearch, cracksStatusFilter, crackSubmissionsStatus, cracksPage, loadCracks]);
 
   useEffect(() => {
+    if (currentTab !== 'threads') return undefined;
     const t = setTimeout(() => loadThreadsAndPosts(postsPage, false), 250);
     return () => clearTimeout(t);
-  }, [threadsSearch, postsSearch, postsPage, loadThreadsAndPosts]);
+  }, [currentTab, threadsSearch, postsSearch, postsPage, loadThreadsAndPosts]);
 
   useEffect(() => {
+    if (currentTab !== 'notifications') return undefined;
     const t = setTimeout(() => loadNotifications(), 250);
     return () => clearTimeout(t);
-  }, [notificationsSearch, loadNotifications]);
+  }, [currentTab, notificationsSearch, loadNotifications]);
 
   // =========================================================================
   // USER & ACL + BAN/UNBAN HANDLERS
@@ -1132,7 +1157,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
 
   const areaChartOptions = useChart({
     xaxis: { categories: timelineCategories },
-    colors: ['#00F0FF', '#22C55E', '#A855F7', '#F59E0B'],
+    colors: ['#00A76F', '#22C55E', '#4F46E5', '#F59E0B'],
     stroke: { width: 2.5, curve: 'smooth' },
     legend: { show: true, position: 'top', horizontalAlign: 'right' },
   });
@@ -1154,7 +1179,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
 
   const drmChartOptions = useChart({
     labels: chartsData?.drmDistribution?.labels || ['Cracked', 'Uncracked (Denuvo)', 'DRM-Free'],
-    colors: ['#22C55E', '#EF4444', '#00F0FF'],
+    colors: ['#22C55E', '#EF4444', '#00A76F'],
     legend: { show: true, position: 'bottom' },
     plotOptions: { pie: { donut: { size: '70%' } } },
   });
@@ -1171,7 +1196,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
     xaxis: {
       categories: chartsData?.benchmarksByResolution?.categories || ['1080p', '1440p', '4K'],
     },
-    colors: ['#00F0FF', '#F59E0B'],
+    colors: ['#00A76F', '#F59E0B'],
     plotOptions: { bar: { borderRadius: 6, columnWidth: '48%' } },
     legend: { show: true, position: 'top', horizontalAlign: 'right' },
   });
@@ -1189,160 +1214,273 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
         </Alert>
       )}
 
-      {/* 1. ADMIN COMMAND HEADER */}
-      <Card
-        sx={{
-          p: { xs: 3, md: 4 },
-          mb: 4,
-          borderRadius: 3,
-          position: 'relative',
-          overflow: 'hidden',
-          background: 'linear-gradient(135deg, #090D16 0%, #0F172A 50%, #1E1B4B 100%)',
-          border: '1.5px solid rgba(0, 240, 255, 0.4)',
-          boxShadow: '0 0 30px rgba(0, 240, 255, 0.15)',
-          color: '#fff',
-        }}
-      >
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
-          <Box>
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1, flexWrap: 'wrap' }}>
-              <Chip
-                label="SUPER ADMIN COMMAND CENTER"
+      {/* 1. SECTION-SPECIFIC ADMIN HEADER */}
+      {(() => {
+        const SECTION_META = {
+          overview: {
+            eyebrow: 'PLATFORM TELEMETRY',
+            title: 'Admin Operations Overview',
+            subtitle: 'Traffic trends, content volume, moderation queue totals, and recent security events.',
+            actions: (
+              <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<Iconify icon="solar:refresh-bold" />}
+                  onClick={loadDashboardData}
+                  sx={{ fontWeight: 700 }}
+                >
+                  Refresh
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  color="primary"
+                  href="/admin/audit-logs"
+                  startIcon={<Iconify icon="solar:shield-check-bold" />}
+                  sx={{ fontWeight: 700 }}
+                >
+                  Audit Logs
+                </Button>
+              </Stack>
+            ),
+          },
+          users: {
+            eyebrow: 'IDENTITY & ACCESS',
+            title: 'Users, Roles & Moderation',
+            subtitle: 'Manage accounts, ACL role permissions, reputation balances, and account suspensions.',
+            actions: (
+              <Button
                 size="small"
-                sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  bgcolor: 'rgba(0, 240, 255, 0.2)',
-                  color: '#00F0FF',
-                  border: '1px solid #00F0FF',
-                }}
-              />
-              <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Uptime: {stats?.serverUptimeHours ?? 0}h • Primary Database: {stats?.databaseSizeMb ?? 0} MB ({stats?.databaseTablesCount ?? 20} tables) • Platform Queue Active
-              </Typography>
-            </Stack>
-
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
-              Platform Command Center
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'grey.400', maxWidth: 740, mt: 0.5 }}>
-              Real-time telemetry graphs, full CRUD across Games, Benchmarks, DRM Cracks, Community Threads, Users (Ban/Unban + ACL), Mass Email Queue Jobs, Database Backups, and Persistent Event Logs.
-            </Typography>
-          </Box>
-
-          <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-            <Button
-              variant="contained"
-              startIcon={<Iconify icon="solar:user-plus-bold" />}
-              onClick={handleOpenCreateUser}
-              sx={{ fontWeight: 800, bgcolor: '#22C55E', color: '#000', '&:hover': { bgcolor: '#16A34A' } }}
-            >
-              Add User
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<Iconify icon="solar:gamepad-bold" />}
-              onClick={handleOpenCreateGame}
-              sx={{ fontWeight: 800, bgcolor: 'primary.main', color: '#000', '&:hover': { bgcolor: 'primary.light' } }}
-            >
-              Add Game
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<Iconify icon="solar:plain-bold" />}
-              onClick={() => setNotifDialogOpen(true)}
-              sx={{ fontWeight: 800, bgcolor: '#A855F7', color: '#fff', '&:hover': { bgcolor: '#9333EA' } }}
-            >
-              Mass Email / Alert
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<Iconify icon="solar:clapperboard-play-bold" />}
-              onClick={() => setIgdbDialogOpen(true)}
-              sx={{ fontWeight: 800, bgcolor: '#00F0FF', color: '#000', '&:hover': { bgcolor: '#00C8D6' } }}
-            >
-              IGDB 1-Click Sync
-            </Button>
-          </Stack>
-        </Stack>
-      </Card>
-
-      {/* 2. ADMIN TELEMETRY KPI METRICS */}
-      <Grid container spacing={2.5} sx={{ mb: 4 }}>
-        <Grid xs={12} sm={6} md={3}>
-          <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              REGISTERED USERS & ACL
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              {(stats?.totalUsers ?? usersMeta.total ?? users.length).toLocaleString()}
-            </Typography>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap', mt: 0.5 }}>
-              <Chip
-                label={`${stats?.realUsersCount ?? usersMeta.counts?.real ?? 0} Real`}
+                variant="contained"
+                startIcon={<Iconify icon="solar:user-plus-bold" />}
+                onClick={handleOpenCreateUser}
+                sx={{ fontWeight: 700 }}
+              >
+                Create User
+              </Button>
+            ),
+          },
+          games: {
+            eyebrow: 'CATALOG & METADATA',
+            title: 'Games & IGDB Synchronization',
+            subtitle: 'Review platform coverage (PC vs Console), edit system requirements, and sync IGDB records.',
+            actions: (
+              <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<Iconify icon="solar:add-circle-bold" />}
+                  onClick={handleOpenCreateGame}
+                  sx={{ fontWeight: 700 }}
+                >
+                  Create Game
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  startIcon={<Iconify icon="solar:clapperboard-play-bold" />}
+                  onClick={() => setIgdbDialogOpen(true)}
+                  sx={{ fontWeight: 700 }}
+                >
+                  Sync IGDB
+                </Button>
+              </Stack>
+            ),
+          },
+          benchmarks: {
+            eyebrow: 'PERFORMANCE AUDIT',
+            title: 'Benchmark Verification Queue',
+            subtitle: 'Inspect submitted GPU/CPU framerates and 1% low stability before certifying live.',
+            actions: (
+              <Button
                 size="small"
-                variant="soft"
-                color="success"
-                sx={{ fontWeight: 800, fontSize: 10, height: 20 }}
-              />
-              <Chip
-                label={`${stats?.seededUsersCount ?? usersMeta.counts?.seeded ?? 0} Seeded`}
+                variant="outlined"
+                startIcon={<Iconify icon="solar:refresh-bold" />}
+                onClick={() => loadBenchmarks(1, false)}
+                sx={{ fontWeight: 700 }}
+              >
+                Refresh Queue
+              </Button>
+            ),
+          },
+          cracks: {
+            eyebrow: 'PC DRM PRESERVATION',
+            title: 'DRM & Crack Status Manager',
+            subtitle: 'Maintain official PC anti-tamper records and approve or reject community release reports.',
+            actions: (
+              <Button
                 size="small"
-                variant="soft"
-                color="default"
-                sx={{ fontWeight: 700, fontSize: 10, height: 20 }}
-              />
-              <Typography variant="caption" sx={{ color: stats?.bannedUsers > 0 ? 'error.main' : 'text.secondary', fontWeight: 700, ml: 'auto' }}>
-                {stats?.bannedUsers ?? 0} Banned
-              </Typography>
-            </Stack>
-          </Card>
-        </Grid>
+                variant="contained"
+                startIcon={<Iconify icon="solar:add-circle-bold" />}
+                onClick={() => handleOpenCrackDialog(null)}
+                sx={{ fontWeight: 700 }}
+              >
+                Add Tracked Release
+              </Button>
+            ),
+          },
+          threads: {
+            eyebrow: 'COMMUNITY FORUMS',
+            title: 'Discussion Boards & Posts',
+            subtitle: 'Configure topic boards, rules, and moderate member threads across the community.',
+            actions: (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Iconify icon="solar:add-circle-bold" />}
+                onClick={handleOpenCreateThread}
+                sx={{ fontWeight: 700 }}
+              >
+                Create Board
+              </Button>
+            ),
+          },
+          notifications: {
+            eyebrow: 'IN-APP MESSAGING',
+            title: 'Broadcasts & In-App Alerts',
+            subtitle: 'Send targeted in-app announcements to members, moderators, or specific groups.',
+            actions: (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Iconify icon="solar:bell-bing-bold" />}
+                onClick={() => setNotifDialogOpen(true)}
+                sx={{ fontWeight: 700 }}
+              >
+                New Broadcast
+              </Button>
+            ),
+          },
+          options: {
+            eyebrow: 'SYSTEM CONFIGURATION',
+            title: 'Dropdown Options & Selectors',
+            subtitle: 'Manage curated selector values for resolutions, presets, categories, and hardware forms.',
+            actions: (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Iconify icon="solar:add-circle-bold" />}
+                onClick={handleOpenCreateOption}
+                sx={{ fontWeight: 700 }}
+              >
+                Add Option
+              </Button>
+            ),
+          },
+        };
 
-        <Grid xs={12} sm={6} md={3}>
-          <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              CROWDSOURCED BENCHMARKS
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#00F0FF' }}>
-              {(stats?.totalBenchmarks ?? benchmarksMeta.total ?? benchmarks.length).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {stats?.benchmarkVerificationRate ?? 0}% Certified • {stats?.pendingBenchmarks ?? 0} Pending
-            </Typography>
-          </Card>
-        </Grid>
+        const meta = SECTION_META[currentTab] || SECTION_META.overview;
+        const pendingTotal = Number(stats?.pendingBenchmarks || 0) + Number(stats?.pendingCrackSubmissions || 0);
 
-        <Grid xs={12} sm={6} md={3}>
-          <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              DRM & CRACK WATCH
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'error.main' }}>
-              {stats?.uncrackedDenuvoCount ?? 0}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'warning.main', fontWeight: 800 }}>
-              Uncracked • {stats?.crackedCount ?? 0} Cracked • {stats?.pendingCrackSubmissions ?? 0} Peer Queue
-            </Typography>
-          </Card>
-        </Grid>
+        const SECTION_KPIS = {
+          overview: [
+            { label: 'TOTAL USERS', value: (stats?.totalUsers ?? 0).toLocaleString(), sub: `${stats?.realUsersCount ?? 0} real • ${stats?.seededUsersCount ?? 0} seeded`, color: 'text.primary' },
+            { label: 'CATALOGED GAMES', value: (stats?.totalGames ?? 0).toLocaleString(), sub: 'Indexed across PC & Console', color: 'primary.main' },
+            { label: 'PENDING MODERATION', value: pendingTotal.toLocaleString(), sub: `${stats?.pendingBenchmarks ?? 0} benchmarks • ${stats?.pendingCrackSubmissions ?? 0} crack reports`, color: pendingTotal > 0 ? 'warning.main' : 'success.main' },
+            { label: 'TRACKED PC RELEASES', value: (stats?.totalCracks ?? 0).toLocaleString(), sub: `${stats?.crackedGames ?? 0} cracked • ${stats?.uncrackedGames ?? 0} protected`, color: 'info.main' },
+          ],
+          users: [
+            { label: 'TOTAL ACCOUNTS', value: (usersMeta.counts?.total ?? usersMeta.total ?? stats?.totalUsers ?? 0).toLocaleString(), sub: 'All registered members', color: 'text.primary' },
+            { label: 'REAL ACCOUNTS', value: (usersMeta.counts?.real ?? stats?.realUsersCount ?? 0).toLocaleString(), sub: 'Organic registrations', color: 'success.main' },
+            { label: 'SEEDED ACCOUNTS', value: (usersMeta.counts?.seeded ?? stats?.seededUsersCount ?? 0).toLocaleString(), sub: 'Fixture profiles', color: 'text.secondary' },
+            { label: 'SHOWING ON PAGE', value: users.length.toLocaleString(), sub: `Filter: ${usersRoleFilter} / ${usersStatusFilter}`, color: 'primary.main' },
+          ],
+          games: [
+            { label: 'TOTAL GAMES', value: (gamesMeta.total || stats?.totalGames || 0).toLocaleString(), sub: 'Cataloged in PostgreSQL', color: 'text.primary' },
+            { label: 'PC RELEASES (PAGE)', value: games.filter((g) => getGamePlatformInfo(g).isPc).length.toLocaleString(), sub: 'Native PC support', color: 'success.main' },
+            { label: 'CONSOLE EXCLUSIVES (PAGE)', value: games.filter((g) => !getGamePlatformInfo(g).isPc).length.toLocaleString(), sub: 'No native PC build', color: 'info.main' },
+            { label: 'IGDB LINKED (PAGE)', value: games.filter((g) => Boolean(g.igdbId)).length.toLocaleString(), sub: 'Synced external IDs', color: 'primary.main' },
+          ],
+          benchmarks: [
+            { label: 'TOTAL BENCHMARKS', value: (benchmarksMeta.total || stats?.totalBenchmarks || 0).toLocaleString(), sub: 'Submitted telemetry runs', color: 'text.primary' },
+            { label: 'PENDING AUDIT', value: (stats?.pendingBenchmarks ?? benchmarks.filter((b) => !b.isVerified).length).toLocaleString(), sub: 'Awaiting certification', color: 'warning.main' },
+            { label: 'CERTIFIED (PAGE)', value: benchmarks.filter((b) => b.isVerified).length.toLocaleString(), sub: 'Approved on current view', color: 'success.main' },
+            { label: 'RESOLUTION FILTER', value: benchmarksResolution === 'all' ? 'ALL' : benchmarksResolution.toUpperCase(), sub: `Status: ${benchmarksStatus}`, color: 'info.main' },
+          ],
+          cracks: [
+            { label: 'TRACKED PC RELEASES', value: (cracksMeta.total || stats?.totalCracks || 0).toLocaleString(), sub: 'PC anti-tamper records', color: 'text.primary' },
+            { label: 'PENDING REPORTS', value: (stats?.pendingCrackSubmissions ?? crackSubmissions.length).toLocaleString(), sub: 'Community verification queue', color: 'warning.main' },
+            { label: 'CRACKED / BYPASSED', value: (stats?.crackedGames ?? cracks.filter((c) => c.status === 'cracked').length).toLocaleString(), sub: 'Verified scene releases', color: 'success.main' },
+            { label: 'UNCRACKED / PROTECTED', value: (stats?.uncrackedGames ?? cracks.filter((c) => c.status === 'uncracked').length).toLocaleString(), sub: 'Active DRM protection', color: 'error.main' },
+          ],
+          threads: [
+            { label: 'DISCUSSION BOARDS', value: threads.length.toLocaleString(), sub: 'Configured topic hubs', color: 'primary.main' },
+            { label: 'COMMUNITY POSTS', value: (postsMeta.total || posts.length).toLocaleString(), sub: 'Indexed threads & guides', color: 'text.primary' },
+            { label: 'BOARD FILTER', value: threadsSearch ? 'Active' : 'All', sub: threadsSearch || 'No active filter', color: 'info.main' },
+            { label: 'POST FILTER', value: postsSearch ? 'Active' : 'All', sub: postsSearch || 'No active filter', color: 'text.secondary' },
+          ],
+          notifications: [
+            { label: 'BROADCASTS SENT', value: (notificationsMeta.total || notificationsList.length).toLocaleString(), sub: 'Stored in dispatch feed', color: 'primary.main' },
+            { label: 'LOADED BATCH', value: notificationsList.length.toLocaleString(), sub: 'Most recent announcements', color: 'text.primary' },
+            { label: 'DELIVERY CHANNEL', value: 'In-App', sub: 'For SMTP campaigns see Email', color: 'info.main' },
+            { label: 'SEARCH FILTER', value: notificationsSearch ? 'Active' : 'All', sub: notificationsSearch || 'Showing latest items', color: 'text.secondary' },
+          ],
+          options: [
+            { label: 'TOTAL OPTIONS', value: (optionsStats.total || dropdownOptions.length).toLocaleString(), sub: 'Selector values stored', color: 'text.primary' },
+            { label: 'SEEDED DEFAULTS', value: (optionsStats.seeded || 0).toLocaleString(), sub: 'System baseline items', color: 'info.main' },
+            { label: 'MANUAL ENTRIES', value: (optionsStats.manual || 0).toLocaleString(), sub: 'Admin-created values', color: 'success.main' },
+            { label: 'CATEGORIES', value: dropdownCategories.length.toLocaleString(), sub: 'Distinct selector groups', color: 'primary.main' },
+          ],
+        };
 
-        <Grid xs={12} sm={6} md={3}>
-          <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
-              EVENTS, QUEUES & LOGS
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#A855F7' }}>
-              {(stats?.totalEventLogs ?? 0).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'info.main', fontWeight: 800 }}>
-              {stats?.totalEmailCampaigns ?? 0} Campaigns • {stats?.totalBackups ?? 0} Snapshots
-            </Typography>
-          </Card>
-        </Grid>
-      </Grid>
+        const kpis = SECTION_KPIS[currentTab] || SECTION_KPIS.overview;
 
-      {/* 3. VISUAL TELEMETRY GRAPHS (SHOWN ON OVERVIEW TAB) */}
+        return (
+          <>
+            <Card
+              sx={{
+                p: { xs: 2.5, md: 3 },
+                mb: 3,
+                borderRadius: 2.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+              }}
+            >
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
+                spacing={2}
+              >
+                <Box>
+                  <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 800 }}>
+                    {meta.eyebrow}
+                  </Typography>
+                  <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.25 }}>
+                    {meta.title}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                    {meta.subtitle}
+                  </Typography>
+                </Box>
+                {meta.actions}
+              </Stack>
+            </Card>
+
+            <Grid container spacing={2.5} sx={{ mb: 4 }}>
+              {kpis.map((item) => (
+                <Grid xs={12} sm={6} md={3} key={item.label}>
+                  <Card sx={{ p: 2.5, borderRadius: 2, border: '1px solid', borderColor: 'divider', height: '100%' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
+                      {item.label}
+                    </Typography>
+                    <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: item.color }}>
+                      {item.value}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                      {item.sub}
+                    </Typography>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          </>
+        );
+      })()}
+
+      {/* 3. OVERVIEW CHARTS (SHOWN ON OVERVIEW TAB) */}
       {currentTab === 'overview' && (
         <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid xs={12} lg={8}>
@@ -1350,7 +1488,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                 <Box>
                   <Typography variant="h6" sx={{ fontWeight: 900 }}>
-                    7-Day Platform Activity & Event Telemetry
+                    7-Day Platform Activity
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     Live time-series aggregation of Benchmarks, Community Discussions, Audit Events, and User Signups.
@@ -1380,7 +1518,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 Crowdsourced Benchmarks by Resolution
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-                Hardware telemetry density across 1080p, 1440p, and 4K Ultra presets.
+                Submitted benchmarks across 1080p, 1440p, and 4K Ultra presets.
               </Typography>
               <Chart type="bar" series={resSeries} options={resChartOptions} height={260} />
             </Card>
@@ -1448,41 +1586,60 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
         </Grid>
       )}
 
-      {/* 4. SCROLLABLE TABS NAVIGATION */}
-      <Tabs
-        value={currentTab}
-        onChange={(e, val) => setCurrentTab(val)}
-        variant="scrollable"
-        scrollButtons="auto"
-        allowScrollButtonsMobile
-        sx={{ mb: 3, borderBottom: '1px solid', borderColor: 'divider' }}
-      >
-        <Tab label="Analytics & Benchmarks" value="overview" icon={<Iconify icon="solar:chart-2-bold" />} iconPosition="start" />
-        <Tab label={`Users, ACL & Bans (${usersMeta.total || users.length})`} value="users" icon={<Iconify icon="solar:users-group-two-rounded-bold" />} iconPosition="start" />
-        <Tab label={`Games & IGDB (${gamesMeta.total || games.length})`} value="games" icon={<Iconify icon="solar:gamepad-bold" />} iconPosition="start" />
-        <Tab label={`DRM & Cracks (${cracksMeta.total || cracks.length})`} value="cracks" icon={<Iconify icon="solar:lock-keyhole-minimalistic-bold" />} iconPosition="start" />
-        <Tab label="Benchmark Auditing" value="benchmarks" icon={<Iconify icon="solar:speedometer-low-bold" />} iconPosition="start" />
-        <Tab label={`Threads & Posts (${threads.length})`} value="threads" icon={<Iconify icon="solar:chat-round-line-bold" />} iconPosition="start" />
-        <Tab label="Broadcasts & Queue" value="notifications" icon={<Iconify icon="solar:bell-bing-bold" />} iconPosition="start" />
-        <Tab label="Ads & Sponsorships" value="ads" icon={<Iconify icon="solar:tag-price-bold" />} iconPosition="start" />
-        <Tab label="AI Web Scraper & UGC" value="ai_scraper" icon={<Iconify icon="solar:magic-stick-3-bold" />} iconPosition="start" />
-        <Tab label="Squad Lobbies" value="squads" icon={<Iconify icon="solar:users-group-two-rounded-bold" />} iconPosition="start" />
-        <Tab label={`Dropdown Options (${optionsStats.total || dropdownOptions.length})`} value="options" icon={<Iconify icon="solar:tuning-square-2-bold" />} iconPosition="start" />
-      </Tabs>
+      {/* 4. OVERVIEW MODERATION QUEUE SUMMARY */}
+      {currentTab === 'overview' && (
+        <Card sx={{ p: 3, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', mb: 4 }}>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ md: 'center' }}
+            spacing={2}
+          >
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                Moderation Queue Summary
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
+                Pending submissions awaiting moderator verification before publishing.
+              </Typography>
+            </Box>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <Button
+                variant="outlined"
+                color={Number(stats?.pendingBenchmarks || 0) > 0 ? 'warning' : 'inherit'}
+                href="/admin/benchmarks"
+                startIcon={<Iconify icon="solar:speedometer-low-bold" />}
+                sx={{ fontWeight: 800 }}
+              >
+                Benchmark Queue ({stats?.pendingBenchmarks ?? 0})
+              </Button>
+              <Button
+                variant="outlined"
+                color={Number(stats?.pendingCrackSubmissions || 0) > 0 ? 'warning' : 'inherit'}
+                href="/admin/cracks"
+                startIcon={<Iconify icon="solar:lock-keyhole-minimalistic-bold" />}
+                sx={{ fontWeight: 800 }}
+              >
+                Crack Reports ({stats?.pendingCrackSubmissions ?? 0})
+              </Button>
+            </Stack>
+          </Stack>
+        </Card>
+      )}
 
       {/* ===================================================================== */}
-      {/* TAB: BENCHMARK AUDITING (SHOWN ON OVERVIEW & BENCHMARKS)              */}
+      {/* TAB: BENCHMARK AUDITING (DEDICATED /admin/benchmarks ROUTE)           */}
       {/* ===================================================================== */}
-      {(currentTab === 'overview' || currentTab === 'benchmarks') && (
+      {currentTab === 'benchmarks' && (
         <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider', mb: 4 }}>
           <Box sx={{ p: 2.5 }}>
             <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 900 }}>
-                  Crowdsourced Benchmark Telemetry Auditing ({benchmarksMeta.total || benchmarks.length})
+                  Benchmark Review Queue ({benchmarksMeta.total || benchmarks.length})
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Certify real-world 1% low and average FPS runs (+25 Rep), edit telemetry parameters, or purge invalid runs.
+                  Verify submitted 1% low and average FPS runs (+25 Rep), edit benchmark details, or remove invalid runs.
                 </Typography>
               </Box>
 
@@ -1909,8 +2066,8 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                             color="primary"
                             onClick={() => handleOpenEditUser(u)}
                             sx={{
-                              bgcolor: 'rgba(0, 240, 255, 0.08)',
-                              '&:hover': { bgcolor: 'rgba(0, 240, 255, 0.18)' },
+                              bgcolor: 'rgba(0, 167, 111, 0.08)',
+                              '&:hover': { bgcolor: 'rgba(0, 167, 111, 0.16)' },
                             }}
                           >
                             <Iconify icon="solar:pen-bold" />
@@ -1966,7 +2123,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
       )}
 
       {/* ===================================================================== */}
-      {/* TAB: GAME INTEL & IGDB SYNC CRUD                                      */}
+      {/* TAB: GAMES & IGDB SYNC CRUD                                          */}
       {/* ===================================================================== */}
       {currentTab === 'games' && (
         <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
@@ -2028,6 +2185,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 <TableRow>
                   <TableCell sx={{ fontWeight: 800 }}>ID</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Title & Slug</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Platform</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Release Year</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Genre</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Metascore</TableCell>
@@ -2036,7 +2194,12 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {games.map((g) => (
+                {games.map((g) => {
+                  const platformInfo = getGamePlatformInfo(g);
+                  const metascore = formatMetascore(g.metacriticScore ?? g.metascore);
+                  const year = g.releaseYear || (g.releaseDate ? new Date(g.releaseDate).getFullYear() : null);
+
+                  return (
                   <TableRow key={g.id} hover>
                     <TableCell sx={{ fontFamily: 'monospace' }}>#{g.id}</TableCell>
                     <TableCell>
@@ -2047,13 +2210,33 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                         /{g.slug}
                       </Typography>
                     </TableCell>
-                    <TableCell>{g.releaseYear || '—'}</TableCell>
+                    <TableCell>
+                      <Chip
+                        label={platformInfo.primaryPlatform}
+                        size="small"
+                        variant="outlined"
+                        color={platformInfo.isPc ? 'primary' : 'info'}
+                        sx={{ fontWeight: 700, fontSize: 11 }}
+                      />
+                    </TableCell>
+                    <TableCell>{year || '—'}</TableCell>
                     <TableCell>{g.genre || '—'}</TableCell>
                     <TableCell>
-                      <Chip label={`${g.metascore || 0}%`} color="success" size="small" sx={{ fontWeight: 800 }} />
+                      {metascore !== null ? (
+                        <Chip
+                          label={`${metascore}/100`}
+                          color={metascore >= 75 ? 'success' : metascore >= 50 ? 'warning' : 'error'}
+                          size="small"
+                          sx={{ fontWeight: 800 }}
+                        />
+                      ) : (
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          —
+                        </Typography>
+                      )}
                     </TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
-                      #{g.igdbId || g.id}
+                      {g.igdbId ? `#${g.igdbId}` : '—'}
                     </TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={0.75} justifyContent="flex-end">
@@ -2066,7 +2249,8 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                       </Stack>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </TableContainer>
@@ -2103,8 +2287,27 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
       {/* TAB: DRM & CRACK TRACKER + COMMUNITY SUBMISSIONS MODERATION           */}
       {/* ===================================================================== */}
       {currentTab === 'cracks' && (
-        <Stack spacing={4}>
-          {/* COMMUNITY CRACK SUBMISSIONS MODERATION QUEUE */}
+        <Stack spacing={3}>
+          <Paper variant="outlined" sx={{ px: 2, borderRadius: 2 }}>
+            <Tabs
+              value={cracksSubTab}
+              onChange={(_, v) => setCracksSubTab(v)}
+              sx={{ minHeight: 46 }}
+            >
+              <Tab
+                value="releases"
+                label={`Tracked Releases (${cracksMeta.total || cracks.length})`}
+                sx={{ fontWeight: 700, textTransform: 'none' }}
+              />
+              <Tab
+                value="reports"
+                label={`Community Reports (${crackSubmissions.length})`}
+                sx={{ fontWeight: 700, textTransform: 'none' }}
+              />
+            </Tabs>
+          </Paper>
+
+          {cracksSubTab === 'reports' && (
           <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ p: 2.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
               <Box>
@@ -2196,7 +2399,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 <TableBody>
                   {crackSubmissions.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         No community crack submissions in `{crackSubmissionsStatus}` state.
                       </TableCell>
                     </TableRow>
@@ -2279,8 +2482,9 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               </Table>
             </TableContainer>
           </Card>
+          )}
 
-          {/* OFFICIAL CRACK STATUS DATABASE TABLE */}
+          {cracksSubTab === 'releases' && (
           <Card sx={{ borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ p: 2.5 }}>
               <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
@@ -2423,6 +2627,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               />
             </Stack>
           </Card>
+          )}
         </Stack>
       )}
 
@@ -2892,23 +3097,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
       {/* MODALS & DIALOGS                                                      */}
       {/* ===================================================================== */}
 
-      {currentTab === 'ads' && (
-        <Box sx={{ mb: 4 }}>
-          <AdminAdsView embedded />
-        </Box>
-      )}
 
-      {currentTab === 'ai_scraper' && (
-        <Box sx={{ mb: 4 }}>
-          <AdminAiScraperView embedded />
-        </Box>
-      )}
-
-      {currentTab === 'squads' && (
-        <Box sx={{ mb: 4 }}>
-          <AdminSquadsView embedded />
-        </Box>
-      )}
 
       {/* CREATE / EDIT USER MODAL */}
       <Dialog open={userModalOpen} onClose={() => setUserModalOpen(false)} maxWidth="sm" fullWidth>
@@ -3099,7 +3288,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
 
       {/* EDIT BENCHMARK DIALOG */}
       <Dialog open={Boolean(editBenchmarkRow)} onClose={() => setEditBenchmarkRow(null)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Edit Benchmark Telemetry #{editBenchmarkRow?.id}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Edit Benchmark #{editBenchmarkRow?.id}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Stack direction="row" spacing={2}>

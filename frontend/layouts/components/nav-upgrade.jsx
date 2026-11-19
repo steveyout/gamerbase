@@ -137,7 +137,7 @@ export function UpgradeBlock({ sx, ...other }) {
             typography: 'subtitle2',
           }}
         >
-          Telemetry, Benchmarks & Community
+          Benchmarks, Specs & Community
         </Box>
 
         <Button

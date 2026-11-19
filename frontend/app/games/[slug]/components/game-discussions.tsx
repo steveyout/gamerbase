@@ -87,8 +87,8 @@ const CATEGORY_MAP: Record<
     color: 'secondary',
   },
   general: {
-    label: 'General Rig Talk',
-    badgeLabel: 'GENERAL RIG TALK',
+    label: 'General Discussion',
+    badgeLabel: 'GENERAL',
     icon: <ForumIcon fontSize="small" />,
     color: 'info',
   },
@@ -336,7 +336,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
         setTitle('')
         setContent('')
         setFormErrors({})
-        setSuccessMessage('Your gaming discussion and rig tweak was submitted!')
+        setSuccessMessage('Your discussion post was submitted!')
         setTimeout(() => setSuccessMessage(''), 4000)
       } else {
         const errData = await res.json().catch(() => null)
@@ -381,20 +381,20 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
             >
               <ForumIcon fontSize="small" />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 900 }}>
-              {gameTitle} Community Intelligence & Rig Tweaks
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
+              {gameTitle} Community Discussions &amp; Fixes
             </Typography>
             <Chip
               icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
-              label={`🎮 ${gameTitle} Discussions`}
+              label={`${gameTitle} Discussions`}
               size="small"
               color="info"
-              sx={{ fontWeight: 800, fontSize: 11 }}
+              sx={{ fontWeight: 600, fontSize: 11 }}
             />
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Crowdsourced shader stutter solutions, optimal graphics settings, driver regression
-            workarounds, and telemetry discussions.
+            workarounds, and PC performance discussions.
           </Typography>
         </Box>
 
@@ -463,7 +463,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
           >
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Chip
-                label="All Intel"
+                label="All Posts"
                 variant={activeCategory === 'all' ? 'filled' : 'outlined'}
                 color={activeCategory === 'all' ? 'primary' : 'default'}
                 onClick={() => setActiveCategory('all')}
@@ -543,7 +543,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                   borderRadius: 2.5,
                   borderColor: item.isSolution ? 'success.main' : 'divider',
                   bgcolor: 'background.paper',
-                  boxShadow: item.isSolution ? '0 0 15px rgba(16, 185, 129, 0.12)' : undefined,
+                  boxShadow: item.isSolution ? 2 : undefined,
                   transition: 'border-color 0.2s, box-shadow 0.2s',
                   '&:hover': {
                     borderColor: 'primary.main',
@@ -563,14 +563,13 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                     {/* Specific Game Discussion Badge */}
                     <Chip
                       icon={<SportsEsportsIcon sx={{ fontSize: '14px !important' }} />}
-                      label={`🎮 ${item.game?.title || gameTitle}`}
+                      label={item.game?.title || gameTitle}
                       size="small"
+                      color="primary"
+                      variant="soft"
                       sx={{
-                        fontWeight: 900,
-                        fontSize: 10.5,
-                        bgcolor: 'rgba(0, 240, 255, 0.14)',
-                        color: '#00F0FF',
-                        border: '1px solid rgba(0, 240, 255, 0.45)',
+                        fontWeight: 600,
+                        fontSize: 11,
                       }}
                     />
 
@@ -597,7 +596,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                     </Typography>
                   </Stack>
 
-                  {/* Gamer Rig HUD Tag */}
+                  {/* Author PC Specs Tag */}
                   {item.author?.hardwareProfile && (
                     <Chip
                       icon={<SpeedIcon sx={{ fontSize: 14 }} />}
@@ -609,7 +608,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                         fontSize: 11,
                         fontFamily: 'monospace',
                         bgcolor: 'background.neutral',
-                        borderColor: 'rgba(0, 240, 255, 0.3)',
+                        borderColor: 'divider',
                         color: 'text.primary',
                         maxWidth: { xs: '100%', sm: 300 },
                         '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
@@ -688,15 +687,13 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                           </Link>
                         </Tooltip>
                         <Chip
-                          label={item.author?.rankTier || 'Rig Builder'}
+                          label={item.author?.rankTier || 'Contributor'}
                           size="small"
+                          color="primary"
+                          variant="soft"
                           sx={{
-                            height: 18,
-                            fontSize: 9,
-                            fontWeight: 900,
-                            bgcolor: 'rgba(0, 240, 255, 0.1)',
-                            color: '#00F0FF',
-                            border: '1px solid rgba(0, 240, 255, 0.3)',
+                            fontSize: 11,
+                            fontWeight: 600,
                           }}
                         />
                       </Stack>
@@ -711,20 +708,17 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                       size="small"
                       variant={item.userHasReacted ? 'contained' : 'outlined'}
                       color="primary"
-                      startIcon={
-                        <BoltIcon sx={{ color: item.userHasReacted ? '#000' : '#00F0FF' }} />
-                      }
+                      startIcon={<BoltIcon />}
                       onClick={() => handleHelpfulReact(item.id)}
                       disabled={!!reactingIds[item.id]}
                       sx={{
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontSize: 12,
                         textTransform: 'none',
                         whiteSpace: 'nowrap',
-                        borderColor: 'rgba(0, 240, 255, 0.4)',
                       }}
                     >
-                      Helpful Rig Fix ({item.helpfulReactionsCount || 0})
+                      Helpful ({item.helpfulReactionsCount || 0})
                     </Button>
 
                     {item.slug ? (
@@ -785,7 +779,7 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                                 </Typography>
                               </Link>
                               <Chip
-                                label={comm.author?.rankTier || 'Rig Builder'}
+                                label={comm.author?.rankTier || 'Contributor'}
                                 size="small"
                                 sx={{ height: 16, fontSize: 9, fontWeight: 800 }}
                               />
@@ -832,16 +826,16 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
 
       {/* Post Modal with Validation */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Post {gameTitle} Performance Intel</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>New {gameTitle} Discussion</DialogTitle>
         <DialogContent dividers>
           <Alert severity="info" sx={{ mb: 2, fontSize: 13, borderRadius: 1.5 }}>
             <strong>Gaming Platform Guidelines:</strong> Submissions must be directly relevant to{' '}
-            {gameTitle}, PC hardware specs, stutter fixes, or gaming telemetry.
+            {gameTitle}, PC hardware specs, stutter fixes, or performance tips.
           </Alert>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5 }}>
             Share verified graphics settings, driver regression fixes, or shader compilation
-            recommendations with the GamerBase community. Useful tips earn you Contributor Rep and
-            Rig Rank!
+            recommendations with the GamerBase community. Helpful posts earn Contributor Reputation and
+            higher community ranks.
           </Typography>
 
           <Stack spacing={2.5}>
@@ -870,17 +864,17 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
 
             <TextField
               select
-              label="Intel Category"
+              label="Category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               fullWidth
             >
-              <MenuItem value="game_discussion">🕹️ Game Discussion & Reviews</MenuItem>
-              <MenuItem value="performance">🚀 FPS & Performance Optimization</MenuItem>
-              <MenuItem value="stutter_fix">🐛 Stutter, Crash & DirectStorage Fix</MenuItem>
-              <MenuItem value="optimal_settings">🎮 Optimal Visuals vs FPS Settings</MenuItem>
-              <MenuItem value="modding">⚙️ Engine INI & Ultra Modding</MenuItem>
-              <MenuItem value="general">💬 General Rig Compatibility</MenuItem>
+              <MenuItem value="game_discussion">Game Discussion & Reviews</MenuItem>
+              <MenuItem value="performance">FPS & Performance Optimization</MenuItem>
+              <MenuItem value="stutter_fix">Stutter, Crash & DirectStorage Fix</MenuItem>
+              <MenuItem value="optimal_settings">Optimal Visuals vs FPS Settings</MenuItem>
+              <MenuItem value="modding">Engine INI & Modding</MenuItem>
+              <MenuItem value="general">General PC Compatibility</MenuItem>
             </TextField>
 
             <TextField

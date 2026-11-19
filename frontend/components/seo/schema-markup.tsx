@@ -103,7 +103,7 @@ export function BenchmarkJsonLd({
     description: `Crowdsourced gaming benchmark test: ${gameTitle} running on ${gpuName} achieves ${avgFps} average FPS at ${resolution} ${qualityPreset} preset.`,
     author: {
       '@type': 'Organization',
-      name: 'GamerBase Benchmark Telemetry',
+      name: 'GamerBase Benchmarks',
       url: 'https://gamerbase.co/benchmarks',
     },
     publisher: {
@@ -227,10 +227,10 @@ export function WebSiteJsonLd() {
     '@type': 'WebSite',
     '@id': 'https://gamerbase.co/#website',
     name: 'GamerBase',
-    alternateName: 'GamerBase Intelligence & Compatibility Platform',
+    alternateName: 'GamerBase PC Game Database & Benchmarks',
     url: 'https://gamerbase.co',
     description:
-      'All-in-one gaming intelligence: Gamerbase Game Database & Backlog, "Can I Run It" compatibility engine, crowdsourced telemetry benchmarks, Reddit-style community discussions, and precision hardware calculators.',
+      'Check PC system requirements against your hardware, browse community FPS benchmarks, track DRM status, and plan PC upgrades.',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
@@ -242,7 +242,7 @@ export function WebSiteJsonLd() {
     publisher: {
       '@type': 'Organization',
       '@id': 'https://gamerbase.co/#organization',
-      name: 'GamerBase Intelligence Lab',
+      name: 'GamerBase',
       url: 'https://gamerbase.co',
       logo: {
         '@type': 'ImageObject',
@@ -276,8 +276,8 @@ export function OrganizationJsonLd() {
     '@type': 'Organization',
     '@id': 'https://gamerbase.co/#organization',
     name: 'GamerBase',
-    alternateName: 'GamerBase Gaming Intelligence',
-    legalName: 'GamerBase Platform',
+    alternateName: 'GamerBase',
+    legalName: 'GamerBase',
     url: 'https://gamerbase.co',
     logo: {
       '@type': 'ImageObject',
@@ -290,14 +290,14 @@ export function OrganizationJsonLd() {
     },
     image: 'https://gamerbase.co/icon-512.png',
     description:
-      'GamerBase is the premier gaming intelligence platform featuring system requirement validation, crowdsourced real-world framerate telemetry, hardware calculators, and DRM crack tracking.',
+      'GamerBase is a PC gaming platform for checking system requirements, browsing community FPS benchmarks, calculating hardware balance, and tracking DRM status.',
     knowsAbout: [
       'PC Gaming Hardware',
-      'Graphics Processing Unit Benchmarks',
-      'System Requirements Validation',
-      'Can I Run It Compatibility Engine',
-      'Game DRM & Denuvo Crack Tracking',
-      'PC Bottleneck Diagnostics',
+      'Graphics Card Benchmarks',
+      'System Requirements',
+      'Can I Run It Compatibility',
+      'PC Game DRM & Anti-Cheat Info',
+      'PC Bottleneck Calculators',
     ],
     sameAs: [
       'https://twitter.com/GamerBaseGG',

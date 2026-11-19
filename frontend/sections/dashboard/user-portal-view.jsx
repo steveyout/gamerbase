@@ -136,7 +136,7 @@ export function UserPortalView() {
         return [newSub, ...prev];
       });
       playNotificationSound('crack');
-      setCrackNotice(`🚨 New Community Crack Report: "${newSub.gameTitle}" (${newSub.proposedStatus?.toUpperCase()})`);
+      setCrackNotice(`New DRM report: "${newSub.gameTitle}"`);
       setTimeout(() => setCrackNotice(''), 5000);
     });
 
@@ -158,7 +158,7 @@ export function UserPortalView() {
 
       if (data.verificationStatus === 'verified') {
         playNotificationSound('reward');
-        setCrackNotice(`🏆 Community Consensus: Crack report #${data.submissionId} verified! +50 Rep awarded.`);
+        setCrackNotice(`DRM report #${data.submissionId} verified by community votes (+50 Rep).`);
         setTimeout(() => setCrackNotice(''), 5000);
       }
     });
@@ -223,7 +223,7 @@ export function UserPortalView() {
         });
 
         await checkUserSession?.();
-        setProbeSuccess(`Probed: ${cleanGpu} & ${cleanCpu}. Rig profile successfully updated!`);
+        setProbeSuccess(`Detected: ${cleanGpu} and ${cleanCpu}. PC specs updated.`);
         setTimeout(() => setProbeSuccess(''), 5000);
         fetchUserData();
       }
@@ -259,7 +259,7 @@ export function UserPortalView() {
     try {
       await api.patch('/user/avatar', { avatarUrl });
       await checkUserSession?.();
-      setProbeSuccess('Gaming avatar equipped successfully from Avatar Vault!');
+      setProbeSuccess('Avatar updated successfully.');
       setTimeout(() => setProbeSuccess(''), 4000);
       playNotificationSound('reward');
       fetchUserData();
@@ -286,8 +286,6 @@ export function UserPortalView() {
         gameTitle: crackForm.gameTitle.trim(),
         proposedStatus: crackForm.proposedStatus,
         drmProtection: crackForm.drmProtection.trim(),
-        sceneGroup: crackForm.sceneGroup.trim() || undefined,
-        crackDate: crackForm.crackDate || undefined,
         proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       });
@@ -297,7 +295,7 @@ export function UserPortalView() {
         setCrackSubmissions((prev) => [res.data.submission, ...prev]);
       }
       setCrackModalOpen(false);
-      setCrackNotice('Crack status update submitted for community peer review! You will earn +50 Karma when verified (+3 consensus).');
+      setCrackNotice('DRM update submitted for community peer review! You will earn +50 Rep when verified (+3 consensus).');
       setTimeout(() => setCrackNotice(''), 5000);
       setCrackForm({
         gameTitle: '',
@@ -376,8 +374,8 @@ export function UserPortalView() {
 
   const rankInfo = data?.rankInfo || {
     score: (authUser?.karma ?? 0) * 2,
-    rankTier: authUser?.rankTier || 'PC Rig Builder',
-    nextTier: 'Telemetry Veteran',
+    rankTier: authUser?.rankTier || 'Contributor',
+    nextTier: 'Verified Tester',
     progressPercent: 0,
     nextTierThreshold: 1000,
   };
@@ -408,7 +406,7 @@ export function UserPortalView() {
         </Alert>
       )}
 
-      {/* 1. CYBERPUNK RIG HUD HERO */}
+      {/* 1. USER PROFILE & PC OVERVIEW HERO */}
       <Card
         sx={{
           p: { xs: 3, md: 4 },
@@ -416,10 +414,10 @@ export function UserPortalView() {
           borderRadius: 3,
           position: 'relative',
           overflow: 'hidden',
-          background: 'linear-gradient(135deg, #0A0E17 0%, #111827 50%, #1E1B4B 100%)',
-          border: '1.5px solid rgba(0, 240, 255, 0.4)',
-          boxShadow: '0 0 30px rgba(0, 240, 255, 0.12)',
-          color: '#fff',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
         }}
       >
         <Grid container spacing={3} alignItems="center">
@@ -430,10 +428,11 @@ export function UserPortalView() {
                 sx={{
                   width: 68,
                   height: 68,
-                  bgcolor: 'primary.dark',
-                  border: '2px solid #00F0FF',
+                  bgcolor: 'background.neutral',
+                  border: '2px solid',
+                  borderColor: 'primary.main',
                   fontSize: 24,
-                  fontWeight: 900,
+                  fontWeight: 700,
                 }}
               >
                 {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'G'}
@@ -441,50 +440,50 @@ export function UserPortalView() {
 
               <Box>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Typography variant="h4" sx={{ fontWeight: 900 }}>
-                    {user.fullName || authUser?.displayName || 'Rig Commander'}
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                    {user.fullName || authUser?.displayName || 'Member'}
                   </Typography>
                   <Chip
                     label={rankInfo.rankTier}
                     size="small"
+                    color="primary"
+                    variant="soft"
                     sx={{
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: 11,
-                      bgcolor: 'rgba(0, 240, 255, 0.2)',
-                      color: '#00F0FF',
-                      border: '1px solid rgba(0, 240, 255, 0.5)',
                     }}
                   />
                 </Stack>
-                <Typography variant="body2" sx={{ color: 'grey.400' }}>
-                  {user.email} • Contributor Karma:{' '}
-                  <span style={{ color: '#00F0FF', fontWeight: 800 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {user.email} • Reputation:{' '}
+                  <Box component="span" sx={{ color: 'primary.main', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                     {rankInfo.score?.toLocaleString()} Rep
-                  </span>
+                  </Box>
                 </Typography>
               </Box>
             </Stack>
 
-            {/* Hardware Profile Specs HUD */}
+            {/* PC Specifications Box */}
             <Box
               sx={{
                 p: 2,
                 borderRadius: 2,
-                bgcolor: 'rgba(0, 0, 0, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                bgcolor: 'background.neutral',
+                border: '1px solid',
+                borderColor: 'divider',
                 mb: 2.5,
               }}
             >
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                <Typography variant="caption" sx={{ color: '#00F0FF', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
-                  ACTIVE RIG HARDWARE HUD
+                <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  YOUR PC SPECS
                 </Typography>
                 <Button
                   size="small"
                   variant="text"
                   onClick={() => setEditRigOpen(true)}
                   startIcon={<Iconify icon="solar:pen-bold" sx={{ fontSize: 14 }} />}
-                  sx={{ color: 'grey.300', fontSize: 11, fontWeight: 700, p: 0 }}
+                  sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600, p: 0 }}
                 >
                   Edit Specs
                 </Button>
@@ -492,22 +491,22 @@ export function UserPortalView() {
 
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap">
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>GPU</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>GPU</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {user.hardwareProfile?.gpuModel || gpuModel || 'Not configured'}
                   </Typography>
                 </Box>
-                <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
+                <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider' }} />
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>CPU</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>CPU</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {user.hardwareProfile?.cpuModel || cpuModel || 'Not configured'}
                   </Typography>
                 </Box>
-                <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
+                <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider' }} />
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'grey.500', display: 'block' }}>RAM</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fff' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>RAM</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
                     {user.hardwareProfile?.ramGb || ramGb || 16} GB System Memory
                   </Typography>
                 </Box>
@@ -517,81 +516,67 @@ export function UserPortalView() {
             <Stack direction="row" spacing={1.5} flexWrap="wrap">
               <Button
                 variant="contained"
+                color="primary"
                 startIcon={<Iconify icon="solar:cpu-bolt-bold" />}
                 onClick={handleProbeHardware}
-                sx={{
-                  fontWeight: 800,
-                  bgcolor: '#00F0FF',
-                  color: '#000',
-                  '&:hover': { bgcolor: '#00C8D6' },
-                }}
+                sx={{ fontWeight: 600 }}
               >
-                Re-Probe WebGL
+                Detect Hardware
               </Button>
               <Button
                 variant="outlined"
+                color="inherit"
                 component={Link}
                 href={paths.benchmarks}
                 startIcon={<Iconify icon="solar:graph-up-bold" />}
-                sx={{
-                  fontWeight: 800,
-                  color: '#fff',
-                  borderColor: 'rgba(255,255,255,0.3)',
-                  '&:hover': { borderColor: '#fff' },
-                }}
+                sx={{ fontWeight: 600 }}
               >
-                Submit FPS Telemetry
+                Submit Benchmark
               </Button>
               <Button
                 variant="outlined"
+                color="primary"
                 component={Link}
                 href={getUserProfileUrl(user.username || user.fullName || authUser?.displayName || 'gamer')}
                 startIcon={<Iconify icon="solar:user-id-bold" />}
-                sx={{
-                  fontWeight: 800,
-                  color: '#00F0FF',
-                  borderColor: 'rgba(0, 240, 255, 0.45)',
-                  '&:hover': { borderColor: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.08)' },
-                }}
+                sx={{ fontWeight: 600 }}
               >
-                Public Rig Profile
+                Public Profile
               </Button>
               <Button
                 variant="outlined"
+                color="inherit"
                 component={Link}
                 href={paths.dashboard.settings}
                 startIcon={<Iconify icon="solar:settings-bold" />}
-                sx={{
-                  fontWeight: 800,
-                  color: '#fff',
-                  borderColor: 'rgba(255, 255, 255, 0.3)',
-                  '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255, 255, 255, 0.08)' },
-                }}
+                sx={{ fontWeight: 600 }}
               >
                 Settings & Security
               </Button>
             </Stack>
           </Grid>
 
-          {/* Rank Tier Progress Radar */}
+          {/* Contributor Rank Progress */}
           <Grid xs={12} md={5}>
             <Card
               sx={{
                 p: 3,
-                bgcolor: 'rgba(15, 23, 42, 0.85)',
+                bgcolor: 'background.neutral',
                 borderRadius: 2.5,
-                border: '1px solid rgba(0, 240, 255, 0.3)',
+                border: '1px solid',
+                borderColor: 'divider',
               }}
             >
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'grey.300' }}>
-                  RIG RANK TIER PROGRESSION
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                  CONTRIBUTOR RANK PROGRESS
                 </Typography>
                 <Chip
                   label={`${rankInfo.progressPercent}% to ${rankInfo.nextTier}`}
                   size="small"
                   color="primary"
-                  sx={{ fontWeight: 800, fontSize: 10 }}
+                  variant="soft"
+                  sx={{ fontWeight: 600, fontSize: 11 }}
                 />
               </Stack>
 
@@ -602,23 +587,23 @@ export function UserPortalView() {
                   height: 10,
                   borderRadius: 5,
                   mb: 2,
-                  bgcolor: 'rgba(255,255,255,0.1)',
+                  bgcolor: 'action.hover',
                   '& .MuiLinearProgress-bar': {
-                    background: 'linear-gradient(90deg, #3B82F6 0%, #00F0FF 100%)',
+                    bgcolor: 'primary.main',
                   },
                 }}
               />
 
               <Stack direction="row" justifyContent="space-between">
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'grey.500' }}>Current Rank</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#00F0FF' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Current Rank</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
                     {rankInfo.rankTier}
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>
-                  <Typography variant="caption" sx={{ color: 'grey.500' }}>Next Rank Threshold</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'grey.300' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Next Rank Threshold</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
                     {rankInfo.nextTierThreshold?.toLocaleString()} Rep
                   </Typography>
                 </Box>
@@ -723,7 +708,6 @@ export function UserPortalView() {
           border: '1.5px solid',
           borderColor: 'primary.main',
           bgcolor: 'background.paper',
-          boxShadow: '0 0 20px rgba(0, 240, 255, 0.08)',
         }}
       >
         <Box
@@ -740,13 +724,13 @@ export function UserPortalView() {
         >
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-              <Iconify icon="solar:shield-keyhole-bold-duotone" sx={{ width: 26, height: 26, color: '#00F0FF' }} />
-              <Typography variant="h5" sx={{ fontWeight: 900 }}>
-                Community Crack Tracker & Peer Validation Desk
+              <Iconify icon="solar:shield-keyhole-bold-duotone" sx={{ width: 26, height: 26, color: 'primary.main' }} />
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                Community DRM &amp; Anti-Cheat Tracker
               </Typography>
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 820 }}>
-              Crowdsourced anti-tamper DRM status tracker. Submit verified crack releases, confirm genuine reports (+5 Rep), and earn <strong style={{ color: '#00F0FF' }}>+50 Karma</strong> when your submission achieves community consensus (+3 net verify votes). False reports or malware links are flagged and incur a <strong style={{ color: '#EF4444' }}>-20 Karma penalty</strong>.
+              Community-maintained store DRM &amp; anti-cheat tracker. Submit verified DRM changes or Denuvo removal patches (+5 Rep to verify), and earn <strong style={{ color: '#00A76F' }}>+50 Rep</strong> on consensus (+3 net votes). False reports or unverified links incur a <strong style={{ color: '#EF4444' }}>-20 Rep penalty</strong>.
             </Typography>
           </Box>
 
@@ -760,7 +744,7 @@ export function UserPortalView() {
             }}
             sx={{ fontWeight: 800, whiteSpace: 'nowrap', px: 3, py: 1 }}
           >
-            Update Crack Status
+            Submit DRM Update
           </Button>
         </Box>
 
@@ -777,7 +761,7 @@ export function UserPortalView() {
               sx={{ fontWeight: 800, fontSize: 13 }}
             />
             <Tab
-              label={`Verified Live Cracks (${crackSubmissions.filter((s) => s.verificationStatus === 'verified').length})`}
+              label={`Verified DRM Updates (${crackSubmissions.filter((s) => s.verificationStatus === 'verified').length})`}
               value="verified"
               sx={{ fontWeight: 800, fontSize: 13 }}
             />
@@ -811,12 +795,12 @@ export function UserPortalView() {
             >
               <Iconify icon="solar:shield-warning-bold-duotone" sx={{ width: 44, height: 44, color: 'text.disabled', mb: 1 }} />
               <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                No {crackTab} crack reports
+                No {crackTab} DRM reports
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, mb: 2 }}>
                 {crackTab === 'pending'
-                  ? 'All pending crack submissions have been peer-reviewed!'
-                  : 'Submit a new game crack status update to earn Contributor Rep!'}
+                  ? 'All pending DRM submissions have been peer-reviewed!'
+                  : 'Submit a verified game DRM update to earn Contributor Rep!'}
               </Typography>
               <Button
                 variant="outlined"
@@ -824,7 +808,7 @@ export function UserPortalView() {
                 onClick={() => setCrackModalOpen(true)}
                 sx={{ fontWeight: 800 }}
               >
-                Submit Crack Report
+                Submit DRM Report
               </Button>
             </Paper>
           ) : (
@@ -853,7 +837,7 @@ export function UserPortalView() {
                           : 'divider',
                       boxShadow:
                         sub.verificationStatus === 'verified'
-                          ? '0 0 16px rgba(16, 185, 129, 0.1)'
+                          ? 1
                           : undefined,
                     }}
                   >
@@ -867,25 +851,24 @@ export function UserPortalView() {
                       <Box sx={{ flexGrow: 1 }}>
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mb: 1 }}>
                           <Chip
-                            label={sub.proposedStatus.replace('_', ' ').toUpperCase()}
+                            label={
+                              sub.proposedStatus === 'drm_free'
+                                ? 'DRM-FREE'
+                                : sub.proposedStatus === 'uncracked'
+                                  ? 'ANTI-TAMPER DRM'
+                                  : 'STANDARD STORE DRM'
+                            }
                             size="small"
                             color={statusColor}
                             sx={{ fontWeight: 900, fontSize: 10, letterSpacing: 0.5 }}
                           />
                           <Chip
                             icon={<Iconify icon="solar:lock-bold" sx={{ fontSize: 13 }} />}
-                            label={sub.drmProtection || 'Denuvo'}
+                            label={sub.drmProtection || 'Store DRM'}
                             size="small"
                             variant="outlined"
                             sx={{ fontWeight: 700, fontSize: 10 }}
                           />
-                          {sub.sceneGroup && (
-                            <Chip
-                              label={`Group: ${sub.sceneGroup}`}
-                              size="small"
-                              sx={{ fontWeight: 800, fontSize: 10, bgcolor: 'background.neutral' }}
-                            />
-                          )}
                           {sub.verificationStatus === 'verified' && (
                             <Chip
                               icon={<Iconify icon="solar:check-circle-bold" />}
@@ -1058,10 +1041,10 @@ export function UserPortalView() {
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 900 }}>
-                  Hardware Compatibility Radar
+                  Game Compatibility
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Estimated clearance for your active rig configuration
+                  Estimated compatibility for your saved PC specs
                 </Typography>
               </Box>
               <Button size="small" component={Link} href={paths.canIRunIt} endIcon={<Iconify icon="solar:arrow-right-bold" />}>
@@ -1095,7 +1078,7 @@ export function UserPortalView() {
               </Stack>
             ) : (
               <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
-                Configure or probe your hardware rig above to generate live game compatibility ratings.
+                Configure or detect your PC specs above to see game compatibility estimates.
               </Typography>
             )}
           </Card>
@@ -1126,9 +1109,9 @@ export function UserPortalView() {
                     sx={{
                       p: 2,
                       borderRadius: 2,
-                      bgcolor: notif.isRead ? 'background.neutral' : 'rgba(0, 240, 255, 0.05)',
+                      bgcolor: notif.isRead ? 'background.neutral' : 'rgba(0, 167, 111, 0.06)',
                       border: '1px solid',
-                      borderColor: notif.isRead ? 'divider' : 'rgba(0, 240, 255, 0.3)',
+                      borderColor: notif.isRead ? 'divider' : 'rgba(0, 167, 111, 0.35)',
                     }}
                   >
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
@@ -1159,7 +1142,7 @@ export function UserPortalView() {
         <Box sx={{ p: 2.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 900 }}>
-              My Telemetry Benchmarks
+              My Benchmarks
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Verified 1% low and average framerate runs submitted to the community database
@@ -1211,7 +1194,7 @@ export function UserPortalView() {
                 <TableRow>
                   <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                      No benchmarks submitted yet. Benchmark your gaming rig and earn Contributor Rep!
+                      No benchmarks submitted yet. Share your FPS results to earn Reputation.
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -1223,7 +1206,7 @@ export function UserPortalView() {
 
       {/* EDIT RIG MODAL */}
       <Dialog open={editRigOpen} onClose={() => setEditRigOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Configure Active Hardware Rig</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>Edit PC Specifications</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             <TextField
@@ -1257,16 +1240,16 @@ export function UserPortalView() {
             disabled={savingRig}
             sx={{ fontWeight: 800 }}
           >
-            {savingRig ? <CircularProgress size={20} /> : 'Save Rig Profile'}
+            {savingRig ? <CircularProgress size={20} /> : 'Save PC Specs'}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* SUBMIT CRACK STATUS MODAL WITH ANTI-FALSE-POST SAFEGUARDS */}
+      {/* SUBMIT DRM UPDATE MODAL WITH ANTI-FALSE-POST SAFEGUARDS */}
       <Dialog open={crackModalOpen} onClose={() => setCrackModalOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 900, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Iconify icon="solar:shield-keyhole-bold" sx={{ color: '#00F0FF' }} />
-          Submit PC Game Crack Status Update
+          <Iconify icon="solar:shield-keyhole-bold" sx={{ color: 'primary.main' }} />
+          Submit PC Game DRM &amp; Anti-Cheat Update
         </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
@@ -1306,57 +1289,34 @@ export function UserPortalView() {
               <Grid xs={12} sm={6}>
                 <TextField
                   select
-                  label="Proposed Crack Status"
+                  label="Proposed DRM Tier"
                   value={crackForm.proposedStatus}
                   onChange={(e) => setCrackForm({ ...crackForm, proposedStatus: e.target.value })}
                   fullWidth
                 >
-                  <MenuItem value="cracked">🟢 Cracked (Working scene release)</MenuItem>
-                  <MenuItem value="uncracked">🔴 Uncracked (Active Denuvo / Anti-Tamper)</MenuItem>
-                  <MenuItem value="drm_free">🔵 DRM-Free (Denuvo stripped / GOG native)</MenuItem>
+                  <MenuItem value="cracked">Standard Store DRM</MenuItem>
+                  <MenuItem value="uncracked">Active Anti-Tamper (Denuvo)</MenuItem>
+                  <MenuItem value="drm_free">DRM-Free (GOG / Native Store)</MenuItem>
                 </TextField>
               </Grid>
 
               <Grid xs={12} sm={6}>
                 <TextField
-                  label="DRM Protection Engine"
+                  label="DRM Protection / Anti-Cheat Engine"
                   value={crackForm.drmProtection}
                   onChange={(e) => setCrackForm({ ...crackForm, drmProtection: e.target.value })}
-                  placeholder="e.g. Denuvo v18, VMProtect, Steam DRM, EAC"
-                  fullWidth
-                />
-              </Grid>
-            </Grid>
-
-            <Grid container spacing={2}>
-              <Grid xs={12} sm={6}>
-                <TextField
-                  label="Scene Group / Cracker"
-                  value={crackForm.sceneGroup}
-                  onChange={(e) => setCrackForm({ ...crackForm, sceneGroup: e.target.value })}
-                  placeholder="e.g. RUNE, FLT, EMPRESS, SKIDROW, Official Patch"
-                  fullWidth
-                />
-              </Grid>
-
-              <Grid xs={12} sm={6}>
-                <TextField
-                  label="Crack Release Date"
-                  type="date"
-                  InputLabelProps={{ shrink: true }}
-                  value={crackForm.crackDate}
-                  onChange={(e) => setCrackForm({ ...crackForm, crackDate: e.target.value })}
+                  placeholder="e.g. Steam DRM, Denuvo, Easy Anti-Cheat"
                   fullWidth
                 />
               </Grid>
             </Grid>
 
             <TextField
-              label="Proof / Source Verification Link (Optional)"
+              label="Official Source Verification Link (Optional)"
               value={crackForm.proofUrl}
               onChange={(e) => setCrackForm({ ...crackForm, proofUrl: e.target.value })}
-              placeholder="https://steamdb.info/... or NFO url or official publisher patch notes"
-              helperText="Recommended source link (SteamDB, NFO, or patch notes) to speed up peer verification"
+              placeholder="https://steamdb.info/... or official publisher patch notes"
+              helperText="Recommended source link (SteamDB depot or publisher patch notes) to speed up peer verification"
               fullWidth
             />
 
@@ -1366,7 +1326,7 @@ export function UserPortalView() {
               rows={3}
               value={crackForm.notes}
               onChange={(e) => setCrackForm({ ...crackForm, notes: e.target.value })}
-              placeholder="Notes on whether Denuvo was removed in patch, offline EAC bypass details, or CPU stutters fixed..."
+              placeholder="Notes on official Denuvo removal patch, offline store mode, or CPU frametime improvements..."
               fullWidth
             />
           </Stack>
@@ -1390,7 +1350,7 @@ export function UserPortalView() {
         selectedAvatarUrl={authUser?.photoURL || user?.avatarUrl}
         onSelectAvatar={handleUpdateAvatar}
         isLoading={updatingAvatar}
-        title="Avatar Vault • Equip Official Gaming Identity"
+        title="Choose an Avatar"
       />
     </DashboardContent>
   );

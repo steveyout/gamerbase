@@ -6,6 +6,7 @@ import GameRequirement from '#models/game_requirement'
 import IntelContribution from '#models/intel_contribution'
 import { redisService } from '#services/redis_service'
 import { AiIntelligenceService } from '#services/ai_intelligence_service'
+import { getGamePlatformInfo } from '#utils/game_platform'
 
 export interface IgdbGameResult {
   id: number
@@ -382,8 +383,9 @@ class IgdbService {
     }
 
     // Ensure baseline system requirements exist for the game
+    const platformInfo = getGamePlatformInfo(game)
     const existingReqs = await GameRequirement.query().where('game_id', game.id)
-    if (existingReqs.length === 0) {
+    if (platformInfo.isPc && existingReqs.length === 0) {
       await GameRequirement.createMany([
         {
           gameId: game.id,
@@ -1254,6 +1256,10 @@ class IgdbService {
    * linking it behind the scenes without user friction.
    */
   public async findCrackForGame(game: Game, forceRefresh = false): Promise<GameCrack | null> {
+    const platformInfo = getGamePlatformInfo(game)
+    if (!platformInfo.isPc) {
+      return null
+    }
     let crack = await GameCrack.findBy('gameId', game.id)
     if (!crack) {
       crack = await GameCrack.findBy('slug', game.slug)
@@ -1319,6 +1325,7 @@ class IgdbService {
     const threshold7d = DateTime.now().minus({ days: 7 })
 
     const candidates = await GameCrack.query()
+      .preload('game')
       .where((q) => {
         q.whereNull('checkedAt')
           .orWhere((inner) => {
@@ -1334,6 +1341,10 @@ class IgdbService {
 
     let updatedCount = 0
     for (const crack of candidates) {
+      if (crack.game && !getGamePlatformInfo(crack.game).isPc) {
+        await crack.delete()
+        continue
+      }
       const intel = await this.resolveCrackIntel(crack.gameTitle)
       crack.status = intel.status
       crack.drmProtection = intel.drmProtection
@@ -1351,6 +1362,7 @@ class IgdbService {
       .limit(10)
 
     for (const g of gamesWithoutCrack) {
+      if (!getGamePlatformInfo(g).isPc) continue
       await this.findCrackForGame(g, true)
       updatedCount++
     }
@@ -1465,11 +1477,20 @@ class IgdbService {
       .preload('requirements')
       .limit(limit)
 
-    const results: any[] = dbGames.map((g) => ({
-      ...g.serialize(),
-      source: 'database',
-      isPersisted: true,
-    }))
+    const results: any[] = dbGames.map((g) => {
+      const serialized = g.serialize()
+      const platformInfo = getGamePlatformInfo(serialized)
+      if (!platformInfo.isPc) {
+        serialized.crack = null
+        serialized.requirements = []
+      }
+      return {
+        ...serialized,
+        platformInfo,
+        source: 'database',
+        isPersisted: true,
+      }
+    })
 
     const seenSlugs = new Set(results.map((r) => r.slug.toLowerCase()))
     const seenTitles = new Set(results.map((r) => r.title.toLowerCase()))
@@ -1490,13 +1511,22 @@ class IgdbService {
             this.formatImageUrl(ig.artworks?.[0]?.image_id, '1080p') ||
             this.formatImageUrl(ig.screenshots?.[0]?.image_id, '1080p') ||
             coverUrl
+          const platforms = ig.platforms?.map((p) => p.name).filter(Boolean) || []
+          const igdbMeta = { platforms }
+          const platformInfo = getGamePlatformInfo({
+            title: ig.name,
+            slug: ig.slug,
+            igdbMeta,
+            developer: ig.involved_companies?.find((c) => c.developer)?.company.name,
+            publisher: ig.involved_companies?.find((c) => c.publisher)?.company.name,
+          })
 
           results.push({
             id: ig.id,
             igdbId: ig.id,
             title: ig.name,
             slug: ig.slug,
-            description: ig.summary || ig.storyline || 'PC video game release cataloged via IGDB.',
+            description: ig.summary || ig.storyline || 'Video game release cataloged via IGDB.',
             developer: ig.involved_companies?.find((c) => c.developer)?.company.name || 'Studio Team',
             publisher: ig.involved_companies?.find((c) => c.publisher)?.company.name || 'Publisher',
             releaseDate: ig.first_release_date ? new Date(ig.first_release_date * 1000).toISOString() : null,
@@ -1506,12 +1536,16 @@ class IgdbService {
             metacriticScore: ig.aggregated_rating ? Math.round(ig.aggregated_rating) / 10 : null,
             userRating: ig.rating ? Math.round(ig.rating) / 10 : 8.5,
             ratingCount: 150,
-            crack: {
-              gameTitle: ig.name,
-              slug: ig.slug,
-              status: 'uncracked',
-              drmProtection: 'Steam DRM / Telemetry Monitored',
-            },
+            igdbMeta,
+            platformInfo,
+            crack: platformInfo.isPc
+              ? {
+                  gameTitle: ig.name,
+                  slug: ig.slug,
+                  status: 'uncracked',
+                  drmProtection: 'PC Release (Pending DRM Audit)',
+                }
+              : null,
             requirements: [],
             source: 'igdb',
             isPersisted: false,

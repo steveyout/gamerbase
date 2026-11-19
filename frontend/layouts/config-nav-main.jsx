@@ -13,57 +13,57 @@ export function useNavData() {
   const data = useMemo(
     () => [
       {
-        title: t('nav.games_group', 'Games & Watchlist'),
+        title: t('nav.games_group', 'Games'),
         path: paths.games.root,
         icon: <Iconify width={22} icon="solar:gamepad-bold-duotone" />,
         children: [
           {
-            subheader: t('nav.games_sub', 'Games & Watchlist'),
+            subheader: t('nav.games_sub', 'Games'),
             items: [
               {
-                title: t('nav.games', 'Game Catalog & Specs'),
+                title: t('nav.games', 'Game Catalog'),
                 path: paths.games.root,
                 icon: <Iconify width={18} icon="solar:gamepad-bold-duotone" />,
               },
               {
-                title: t('nav.top_rated', 'Top Rated Games'),
+                title: t('nav.top_rated', 'Top Rated'),
                 path: paths.games.topRated,
                 icon: <Iconify width={18} icon="solar:cup-star-bold-duotone" />,
               },
               {
-                title: t('nav.watchlist', 'My Watchlist & Backlog'),
+                title: t('nav.watchlist', 'Watchlist'),
                 path: paths.dashboard.watchlist,
                 icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
               },
               {
-                title: t('nav.cracks', 'Crack Status Tracker'),
-                path: paths.cracks,
-                icon: <Iconify width={18} icon="solar:shield-warning-bold-duotone" />,
+                title: t('nav.drm_tracker', 'DRM & Anti-Cheat'),
+                path: paths.drmTracker,
+                icon: <Iconify width={18} icon="solar:shield-check-bold-duotone" />,
               },
             ],
           },
         ],
       },
       {
-        title: t('nav.hardware_group', 'Hardware & Tests'),
+        title: t('nav.hardware_group', 'Hardware'),
         path: paths.canIRunIt,
         icon: <Iconify width={22} icon="solar:speedometer-middle-bold-duotone" />,
         children: [
           {
-            subheader: t('nav.hardware_sub', 'Rig Intelligence & Tests'),
+            subheader: t('nav.hardware_sub', 'Hardware & Benchmarks'),
             items: [
               {
-                title: t('nav.can_i_run_it', 'Can I Run It? (Spec Match)'),
+                title: t('nav.can_i_run_it', 'Can I Run It?'),
                 path: paths.canIRunIt,
                 icon: <Iconify width={18} icon="solar:speedometer-middle-bold-duotone" />,
               },
               {
-                title: t('nav.benchmarks', 'Crowdsourced Benchmarks'),
+                title: t('nav.benchmarks', 'Benchmarks'),
                 path: paths.benchmarks,
                 icon: <Iconify width={18} icon="solar:chart-2-bold-duotone" />,
               },
               {
-                title: t('nav.calculators', 'Calculators (Bottleneck & PSU)'),
+                title: t('nav.calculators', 'Calculators'),
                 path: paths.calculators,
                 icon: <Iconify width={18} icon="solar:calculator-bold-duotone" />,
               },
@@ -72,7 +72,7 @@ export function useNavData() {
         ],
       },
       {
-        title: t('nav.squads', 'Playmates & Squads'),
+        title: t('nav.squads', 'Squads'),
         path: paths.squads.root,
         icon: <Iconify width={22} icon="solar:user-hand-up-bold-duotone" />,
       },
@@ -90,57 +90,57 @@ export function useNavData() {
 
 export const navData = [
   {
-    title: 'Games & Watchlist',
+    title: 'Games',
     path: paths.games.root,
     icon: <Iconify width={22} icon="solar:gamepad-bold-duotone" />,
     children: [
       {
-        subheader: 'Games & Watchlist',
+        subheader: 'Games',
         items: [
           {
-            title: 'Game Catalog & Specs',
+            title: 'Game Catalog',
             path: paths.games.root,
             icon: <Iconify width={18} icon="solar:gamepad-bold-duotone" />,
           },
           {
-            title: 'Top Rated Games',
+            title: 'Top Rated',
             path: paths.games.topRated,
             icon: <Iconify width={18} icon="solar:cup-star-bold-duotone" />,
           },
           {
-            title: 'My Watchlist & Backlog',
+            title: 'Watchlist',
             path: paths.dashboard.watchlist,
             icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
           },
           {
-            title: 'Crack Status Tracker',
-            path: paths.cracks,
-            icon: <Iconify width={18} icon="solar:shield-warning-bold-duotone" />,
+            title: 'DRM & Anti-Cheat',
+            path: paths.drmTracker,
+            icon: <Iconify width={18} icon="solar:shield-check-bold-duotone" />,
           },
         ],
       },
     ],
   },
   {
-    title: 'Hardware & Tests',
+    title: 'Hardware',
     path: paths.canIRunIt,
     icon: <Iconify width={22} icon="solar:speedometer-middle-bold-duotone" />,
     children: [
       {
-        subheader: 'Rig Intelligence & Tests',
+        subheader: 'Hardware & Benchmarks',
         items: [
           {
-            title: 'Can I Run It? (Spec Match)',
+            title: 'Can I Run It?',
             path: paths.canIRunIt,
             icon: <Iconify width={18} icon="solar:speedometer-middle-bold-duotone" />,
           },
           {
-            title: 'Crowdsourced Benchmarks',
+            title: 'Benchmarks',
             path: paths.benchmarks,
             icon: <Iconify width={18} icon="solar:chart-2-bold-duotone" />,
           },
           {
-            title: 'Calculators (Bottleneck & PSU)',
+            title: 'Calculators',
             path: paths.calculators,
             icon: <Iconify width={18} icon="solar:calculator-bold-duotone" />,
           },
@@ -149,7 +149,7 @@ export const navData = [
     ],
   },
   {
-    title: 'Playmates & Squads',
+    title: 'Squads',
     path: paths.squads.root,
     icon: <Iconify width={22} icon="solar:user-hand-up-bold-duotone" />,
   },

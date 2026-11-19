@@ -67,7 +67,7 @@ export default function CanIRunItStandalonePage() {
       <Box sx={{ bgcolor: 'background.neutral', py: { xs: 4, md: 6 } }}>
         <Container maxWidth="lg">
           <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 1 }}>
-            Can I Run It? Hardware Compatibility Engine
+            Can I Run It? System Requirements Checker
           </Typography>
           <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 750 }}>
             Instantaneous browser WebGL hardware detection paired with developer system requirements to test if your PC can achieve 60+ FPS at 1080p, 1440p, or 4K.

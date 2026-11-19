@@ -12,7 +12,7 @@ export function SignInButton({ sx, ...other }) {
       variant="outlined"
       color="inherit"
       sx={{
-        fontWeight: 700,
+        fontWeight: 600,
         whiteSpace: 'nowrap',
         textTransform: 'none',
         borderRadius: 1.25,
@@ -20,7 +20,7 @@ export function SignInButton({ sx, ...other }) {
         borderColor: 'divider',
         '&:hover': {
           borderColor: 'primary.main',
-          bgcolor: 'rgba(0, 240, 255, 0.08)',
+          bgcolor: 'action.hover',
         },
         ...sx,
       }}

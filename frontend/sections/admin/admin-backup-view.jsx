@@ -184,36 +184,35 @@ export function AdminBackupView() {
           p: { xs: 3, md: 4 },
           mb: 4,
           borderRadius: 3,
-          background: 'linear-gradient(135deg, #090D16 0%, #1E293B 50%, #0F766E 100%)',
-          border: '1.5px solid rgba(20, 184, 166, 0.4)',
-          boxShadow: '0 0 30px rgba(20, 184, 166, 0.15)',
-          color: '#fff',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
         }}
       >
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1, flexWrap: 'wrap' }}>
               <Chip
-                label="DATABASE RECOVERY & POINT-IN-TIME SNAPSHOTS"
+                label="DATABASE RECOVERY & SNAPSHOTS"
+                color="primary"
+                variant="soft"
                 size="small"
                 sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  bgcolor: 'rgba(20, 184, 166, 0.2)',
-                  color: '#2DD4BF',
-                  border: '1px solid #14B8A6',
+                  fontWeight: 600,
+                  fontSize: 11,
                 }}
               />
-              <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Engine: Relational Database Storage • Compression: GZIP (.json.gz) • Integrity: SHA-256 Checksum
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Relational Database Storage • GZIP (.json.gz) • SHA-256 Checksum
               </Typography>
             </Stack>
 
-            <Typography variant="h3" sx={{ fontWeight: 900 }}>
+            <Typography variant="h3" sx={{ fontWeight: 700 }}>
               Database Snapshots & Backups
             </Typography>
-            <Typography variant="body2" sx={{ color: 'grey.400', maxWidth: 720, mt: 0.5 }}>
-              Create real compressed database table snapshots on disk (`storage/backups/`), verify SHA-256 checksums, download JSON archives, and execute point-in-time recovery verification.
+            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 720, mt: 0.5 }}>
+              Create compressed database table snapshots on disk (`storage/backups/`), verify SHA-256 checksums, download archives, and inspect recovery state.
             </Typography>
           </Box>
 
@@ -223,16 +222,17 @@ export function AdminBackupView() {
               color="inherit"
               disabled={creating}
               onClick={() => setCreateDialogOpen(true)}
-              sx={{ fontWeight: 800, borderColor: 'rgba(255,255,255,0.25)' }}
+              sx={{ fontWeight: 600 }}
             >
               Custom Label Snapshot
             </Button>
             <Button
               variant="contained"
+              color="primary"
               disabled={creating}
               startIcon={creating ? <CircularProgress size={16} color="inherit" /> : <Iconify icon="solar:diskette-bold" />}
               onClick={handleCreateSnapshot}
-              sx={{ fontWeight: 800, bgcolor: '#14B8A6', color: '#000', '&:hover': { bgcolor: '#0D9488' } }}
+              sx={{ fontWeight: 600 }}
             >
               {creating ? 'Creating Snapshot...' : 'Create Snapshot Now'}
             </Button>

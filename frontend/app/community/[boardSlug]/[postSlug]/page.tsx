@@ -347,23 +347,21 @@ export default function PostDetailPage() {
             }}
           >
             <Tooltip
-              title={post.userVote === 1 ? 'On Fire! 🔥 (Ignited) — Click to extinguish' : 'Ignite (Fire) 🔥 — Verified intel & high performance'}
+              title={post.userVote === 1 ? 'Remove upvote' : 'Upvote'}
               arrow
               placement="top"
             >
               <IconButton
                 size="small"
                 onClick={() => handleVotePost(1)}
-                aria-label="Ignite Fire Upvote"
+                aria-label="Upvote post"
                 sx={{
-                  color: post.userVote === 1 ? '#FF5722' : 'text.secondary',
-                  bgcolor: post.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
-                  filter: post.userVote === 1 ? 'drop-shadow(0 0 7px rgba(255, 87, 34, 0.75))' : 'none',
-                  transition: 'all 0.2s',
+                  color: post.userVote === 1 ? 'warning.main' : 'text.secondary',
+                  bgcolor: post.userVote === 1 ? 'rgba(255, 86, 48, 0.12)' : 'transparent',
+                  transition: 'background-color 0.2s, color 0.2s',
                   '&:hover': {
-                    color: '#FF5722',
-                    bgcolor: 'rgba(255, 87, 34, 0.22)',
-                    filter: 'drop-shadow(0 0 9px rgba(255, 87, 34, 0.9))',
+                    color: 'warning.main',
+                    bgcolor: 'rgba(255, 86, 48, 0.18)',
                   },
                 }}
               >
@@ -371,24 +369,19 @@ export default function PostDetailPage() {
               </IconButton>
             </Tooltip>
 
-            <Tooltip title={`${post.score} Intel Heat`} arrow placement="right">
+            <Tooltip title={`Score: ${post.score}`} arrow placement="right">
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 900,
+                  fontWeight: 700,
+                  fontVariantNumeric: 'tabular-nums',
                   my: 0.75,
                   color:
                     post.userVote === 1
-                      ? '#FF5722'
+                      ? 'warning.main'
                       : post.userVote === -1
-                      ? '#00F0FF'
+                      ? 'info.main'
                       : 'text.primary',
-                  textShadow:
-                    post.userVote === 1
-                      ? '0 0 8px rgba(255, 87, 34, 0.5)'
-                      : post.userVote === -1
-                      ? '0 0 8px rgba(0, 240, 255, 0.5)'
-                      : 'none',
                 }}
               >
                 {post.score}
@@ -396,23 +389,21 @@ export default function PostDetailPage() {
             </Tooltip>
 
             <Tooltip
-              title={post.userVote === -1 ? 'Frozen! ❄️ (Ice) — Click to thaw' : 'Freeze (Ice) ❄️ — Stutters, inaccurate or unhelpful'}
+              title={post.userVote === -1 ? 'Remove downvote' : 'Downvote'}
               arrow
               placement="bottom"
             >
               <IconButton
                 size="small"
                 onClick={() => handleVotePost(-1)}
-                aria-label="Freeze Ice Downvote"
+                aria-label="Downvote post"
                 sx={{
-                  color: post.userVote === -1 ? '#00F0FF' : 'text.secondary',
-                  bgcolor: post.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
-                  filter: post.userVote === -1 ? 'drop-shadow(0 0 7px rgba(0, 240, 255, 0.75))' : 'none',
-                  transition: 'all 0.2s',
+                  color: post.userVote === -1 ? 'info.main' : 'text.secondary',
+                  bgcolor: post.userVote === -1 ? 'rgba(0, 184, 217, 0.12)' : 'transparent',
+                  transition: 'background-color 0.2s, color 0.2s',
                   '&:hover': {
-                    color: '#00F0FF',
-                    bgcolor: 'rgba(0, 240, 255, 0.22)',
-                    filter: 'drop-shadow(0 0 9px rgba(0, 240, 255, 0.9))',
+                    color: 'info.main',
+                    bgcolor: 'rgba(0, 184, 217, 0.18)',
                   },
                 }}
               >
@@ -459,15 +450,13 @@ export default function PostDetailPage() {
                   href={`/games/${post.game.slug}`}
                   clickable
                   icon={<SportsEsportsIcon sx={{ fontSize: '13px !important' }} />}
-                  label={`🎮 ${post.game.title}`}
+                  label={post.game.title}
                   size="small"
+                  color="primary"
+                  variant="soft"
                   sx={{
-                    height: 20,
-                    fontSize: 10.5,
-                    fontWeight: 900,
-                    bgcolor: 'rgba(0, 240, 255, 0.14)',
-                    color: '#00F0FF',
-                    border: '1px solid rgba(0, 240, 255, 0.45)',
+                    fontSize: 11,
+                    fontWeight: 600,
                     textDecoration: 'none',
                   }}
                 />
@@ -576,11 +565,11 @@ export default function PostDetailPage() {
               borderColor: 'divider',
             }}
           >
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.5 }}>
-              Sign In to Participate in Gaming Telemetry
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5 }}>
+              Sign In to Join the Discussion
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-              Only authenticated rig builders can submit discussion responses, test results, and cast votes.
+              Sign in to reply, share benchmarks, and vote on posts.
             </Typography>
             <Button
               variant="contained"
@@ -597,8 +586,8 @@ export default function PostDetailPage() {
         <Divider sx={{ mb: 3 }} />
 
         {/* Comment Hierarchy Thread */}
-        <Typography variant="h6" sx={{ fontWeight: 900, mb: 2 }}>
-          Intel Responses ({comments.length})
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
+          Replies ({comments.length})
         </Typography>
 
         <Stack spacing={2}>
@@ -673,19 +662,18 @@ export default function PostDetailPage() {
                   <Stack direction="row" spacing={1} alignItems="center">
                     <Stack direction="row" alignItems="center" sx={{ bgcolor: 'background.neutral', borderRadius: 1.5, p: 0.25 }}>
                       <Tooltip
-                        title={comment.userVote === 1 ? 'On Fire! 🔥 — Click to extinguish' : 'Ignite (Fire) 🔥 — Helpful solution'}
+                        title={comment.userVote === 1 ? 'Remove upvote' : 'Upvote'}
                         arrow
                         placement="top"
                       >
                         <IconButton
                           size="small"
                           onClick={() => handleVoteComment(comment.id, 1)}
-                          aria-label="Ignite Fire Upvote"
+                          aria-label="Upvote comment"
                           sx={{
-                            color: comment.userVote === 1 ? '#FF5722' : 'text.secondary',
-                            bgcolor: comment.userVote === 1 ? 'rgba(255, 87, 34, 0.16)' : 'transparent',
-                            filter: comment.userVote === 1 ? 'drop-shadow(0 0 6px rgba(255, 87, 34, 0.7))' : 'none',
-                            '&:hover': { color: '#FF5722', bgcolor: 'rgba(255, 87, 34, 0.2)' },
+                            color: comment.userVote === 1 ? 'warning.main' : 'text.secondary',
+                            bgcolor: comment.userVote === 1 ? 'rgba(255, 86, 48, 0.12)' : 'transparent',
+                            '&:hover': { color: 'warning.main', bgcolor: 'rgba(255, 86, 48, 0.18)' },
                           }}
                         >
                           <WhatshotIcon sx={{ fontSize: 16 }} />
@@ -695,13 +683,14 @@ export default function PostDetailPage() {
                       <Typography
                         variant="caption"
                         sx={{
-                          fontWeight: 900,
+                          fontWeight: 700,
+                          fontVariantNumeric: 'tabular-nums',
                           px: 0.75,
                           color:
                             comment.userVote === 1
-                              ? '#FF5722'
+                              ? 'warning.main'
                               : comment.userVote === -1
-                              ? '#00F0FF'
+                              ? 'info.main'
                               : 'text.primary',
                         }}
                       >
@@ -709,19 +698,18 @@ export default function PostDetailPage() {
                       </Typography>
 
                       <Tooltip
-                        title={comment.userVote === -1 ? 'Frozen! ❄️ — Click to thaw' : 'Freeze (Ice) ❄️ — Unhelpful or off-topic'}
+                        title={comment.userVote === -1 ? 'Remove downvote' : 'Downvote'}
                         arrow
                         placement="bottom"
                       >
                         <IconButton
                           size="small"
                           onClick={() => handleVoteComment(comment.id, -1)}
-                          aria-label="Freeze Ice Downvote"
+                          aria-label="Downvote comment"
                           sx={{
-                            color: comment.userVote === -1 ? '#00F0FF' : 'text.secondary',
-                            bgcolor: comment.userVote === -1 ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
-                            filter: comment.userVote === -1 ? 'drop-shadow(0 0 6px rgba(0, 240, 255, 0.7))' : 'none',
-                            '&:hover': { color: '#00F0FF', bgcolor: 'rgba(0, 240, 255, 0.2)' },
+                            color: comment.userVote === -1 ? 'info.main' : 'text.secondary',
+                            bgcolor: comment.userVote === -1 ? 'rgba(0, 184, 217, 0.12)' : 'transparent',
+                            '&:hover': { color: 'info.main', bgcolor: 'rgba(0, 184, 217, 0.18)' },
                           }}
                         >
                           <AcUnitIcon sx={{ fontSize: 16 }} />

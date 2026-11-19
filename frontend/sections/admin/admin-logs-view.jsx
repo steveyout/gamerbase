@@ -182,36 +182,35 @@ export function AdminLogsView() {
           p: { xs: 3, md: 4 },
           mb: 4,
           borderRadius: 3,
-          background: 'linear-gradient(135deg, #090D16 0%, #1F2937 50%, #374151 100%)',
-          border: '1.5px solid rgba(156, 163, 175, 0.4)',
-          boxShadow: '0 0 30px rgba(0, 0, 0, 0.3)',
-          color: '#fff',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary',
         }}
       >
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1, flexWrap: 'wrap' }}>
               <Chip
-                label="PERSISTENT EVENT_LOGS & COMPLIANCE"
+                label="AUDIT LOGS"
+                color="primary"
+                variant="soft"
                 size="small"
                 sx={{
-                  fontWeight: 900,
-                  fontSize: 10,
-                  bgcolor: 'rgba(255, 255, 255, 0.1)',
-                  color: '#F3F4F6',
-                  border: '1px solid #9CA3AF',
+                  fontWeight: 600,
+                  fontSize: 11,
                 }}
               />
-              <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                Immutable Audit Trail • IP Telemetry • Auth, Ban/Unban, Queue, Backup & CRUD Events
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Audit Trail • IP Logs • Auth, Moderation, Queue, Backup &amp; CRUD Events
               </Typography>
             </Stack>
 
-            <Typography variant="h3" sx={{ fontWeight: 900 }}>
-              Security & System Event Logs
+            <Typography variant="h3" sx={{ fontWeight: 700 }}>
+              Security &amp; System Event Logs
             </Typography>
-            <Typography variant="body2" sx={{ color: 'grey.400', maxWidth: 720, mt: 0.5 }}>
-              Every authentication event, user ban/unban, CRUD mutation, mass email queue job, and database backup is recorded in the `event_logs` table.
+            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 720, mt: 0.5 }}>
+              Authentication events, user bans, CRUD updates, email jobs, and database backups recorded in `event_logs`.
             </Typography>
           </Box>
 
@@ -221,16 +220,16 @@ export function AdminLogsView() {
               color="inherit"
               startIcon={<Iconify icon="solar:add-circle-bold" />}
               onClick={() => setCreateOpen(true)}
-              sx={{ fontWeight: 800, borderColor: 'rgba(255,255,255,0.3)' }}
+              sx={{ fontWeight: 600 }}
             >
               Log Event
             </Button>
             <Button
               variant="contained"
-              color="inherit"
+              color="primary"
               startIcon={<Iconify icon="solar:download-bold" />}
               onClick={handleExportLogs}
-              sx={{ fontWeight: 800, bgcolor: '#fff', color: '#000', '&:hover': { bgcolor: '#E5E7EB' } }}
+              sx={{ fontWeight: 600 }}
             >
               Export NDJSON
             </Button>

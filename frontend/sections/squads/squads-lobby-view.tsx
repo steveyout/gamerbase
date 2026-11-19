@@ -365,7 +365,6 @@ export function SquadsLobbyView({
                     sx={{
                       fontWeight: 800,
                       px: 3,
-                      boxShadow: (t) => `0 8px 24px ${alpha(t.palette.primary.main, 0.35)}`,
                     }}
                   >
                     Host Squad Room
@@ -399,7 +398,7 @@ export function SquadsLobbyView({
                 }}
               >
                 <Typography variant="subtitle2" sx={{ color: 'text.secondary', fontWeight: 700, mb: 2 }}>
-                  PLATFORM SQUAD RADAR
+                  SQUAD FINDER
                 </Typography>
 
                 <Stack spacing={2}>

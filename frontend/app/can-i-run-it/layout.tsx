@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Can I Run It? Instant PC Hardware Compatibility Engine | GamerBase',
     description:
-      'Check system requirements against your rig in seconds. WebGL automated GPU probe, minimum vs recommended clearances, and estimated framerates.',
+      'Check game system requirements against your PC in seconds with automatic GPU detection and estimated frame rates.',
     url: 'https://gamerbase.co/can-i-run-it',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },

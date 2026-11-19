@@ -11,7 +11,7 @@ export default class WelcomeMail extends BaseMail {
 
     this.message
       .to(this.user.email)
-      .subject(`🎮 Welcome to GamerBase, ${this.user.fullName} — Rig Intelligence Activated`)
+      .subject(`Welcome to GamerBase, ${this.user.fullName}`)
       .html(this.renderHtml(appUrl))
   }
 
@@ -27,29 +27,29 @@ export default class WelcomeMail extends BaseMail {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Welcome to GamerBase</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #090D16; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FFFFFF;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #090D16; padding: 40px 10px;">
+<body style="margin: 0; padding: 0; background-color: #141A21; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FFFFFF;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #141A21; padding: 40px 10px;">
     <tr>
       <td align="center">
         <!-- Main Container -->
-        <table role="presentation" width="100%" style="max-width: 600px; background-color: #0F172A; border: 1px solid rgba(0, 240, 255, 0.35); border-radius: 12px; overflow: hidden; box-shadow: 0 0 35px rgba(0, 240, 255, 0.12);">
+        <table role="presentation" width="100%" style="max-width: 600px; background-color: #1C252E; border: 1px solid #28323D; border-radius: 12px; overflow: hidden;">
 
           <!-- Header Bar -->
           <tr>
-            <td style="padding: 30px 40px; background: linear-gradient(135deg, #090D16 0%, #131B2E 100%); border-bottom: 1px solid rgba(0, 240, 255, 0.2);">
+            <td style="padding: 28px 36px; background-color: #182029; border-bottom: 1px solid #28323D;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td>
-                    <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: #00F0FF; text-transform: uppercase;">
-                      GAMER<span style="color: #FFFFFF;">BASE</span>
+                    <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #FFFFFF;">
+                      Gamer<span style="color: #00A76F;">Base</span>
                     </span>
-                    <div style="font-size: 11px; font-weight: 700; color: #94A3B8; letter-spacing: 1.5px; margin-top: 4px;">
-                      RIG INTELLIGENCE & TELEMETRY
+                    <div style="font-size: 11px; font-weight: 600; color: #919EAB; margin-top: 4px;">
+                      PC Game Database &amp; Benchmarks
                     </div>
                   </td>
                   <td align="right">
-                    <span style="display: inline-block; padding: 4px 10px; background-color: rgba(0, 240, 255, 0.15); border: 1px solid #00F0FF; border-radius: 4px; font-size: 10px; font-weight: 900; color: #00F0FF; letter-spacing: 1px;">
-                      ONLINE
+                    <span style="display: inline-block; padding: 4px 10px; background-color: rgba(0, 167, 111, 0.14); border: 1px solid rgba(0, 167, 111, 0.4); border-radius: 6px; font-size: 11px; font-weight: 700; color: #5BE49B;">
+                      Active
                     </span>
                   </td>
                 </tr>
@@ -59,33 +59,33 @@ export default class WelcomeMail extends BaseMail {
 
           <!-- Hero Content -->
           <tr>
-            <td style="padding: 40px 40px 30px 40px;">
-              <h1 style="margin: 0 0 16px 0; font-size: 26px; font-weight: 900; color: #FFFFFF; line-height: 1.25;">
-                Welcome to the Squad, <span style="color: #00F0FF;">${this.user.fullName}</span>!
+            <td style="padding: 36px 36px 28px 36px;">
+              <h1 style="margin: 0 0 14px 0; font-size: 24px; font-weight: 700; color: #FFFFFF; line-height: 1.3;">
+                Welcome to GamerBase, <span style="color: #5BE49B;">${this.user.fullName}</span>
               </h1>
-              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #94A3B8;">
-                Your GamerBase rig intelligence profile is live. You now have access to verified real-world 1% low frame pacing data, crowdsourced shader stutter fixes, and automated DRM anti-tamper tracking.
+              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #919EAB;">
+                Your GamerBase account is ready. You can now save your PC specifications, submit FPS benchmarks, join community optimization threads, and follow DRM status updates.
               </p>
 
-              <!-- Rig HUD Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; margin-bottom: 28px;">
+              <!-- Account Summary Box -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #141A21; border: 1px solid #28323D; border-radius: 8px; margin-bottom: 28px;">
                 <tr>
                   <td style="padding: 20px;">
-                    <div style="font-size: 11px; font-weight: 800; color: #00F0FF; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">
-                      ⚡ Member Credentials Activated
+                    <div style="font-size: 12px; font-weight: 700; color: #5BE49B; margin-bottom: 12px;">
+                      Account Summary
                     </div>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Registered User:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 700; color: #FFFFFF;">u/${this.user.fullName}</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Username:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #FFFFFF;">u/${this.user.fullName}</td>
                       </tr>
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Account Email:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 700; color: #FFFFFF;">${this.user.email}</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Email:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #FFFFFF;">${this.user.email}</td>
                       </tr>
                       <tr>
-                        <td style="padding: 6px 0; font-size: 13px; color: #64748B;">Contributor Tier:</td>
-                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 800; color: #00F0FF;">Gamer Initiate (0 Rep)</td>
+                        <td style="padding: 6px 0; font-size: 13px; color: #919EAB;">Contributor Rank:</td>
+                        <td align="right" style="padding: 6px 0; font-size: 13px; font-weight: 700; color: #5BE49B;">New Member (0 Rep)</td>
                       </tr>
                     </table>
                   </td>
@@ -93,29 +93,29 @@ export default class WelcomeMail extends BaseMail {
               </table>
 
               <!-- Call to Action Buttons -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
                 <tr>
                   <td align="center">
-                    <a href="${dashboardUrl}" style="display: inline-block; background: #00F0FF; color: #000000; font-size: 14px; font-weight: 900; text-decoration: none; padding: 14px 32px; border-radius: 6px; letter-spacing: 0.5px; box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);">
-                      Launch Command Center &rarr;
+                    <a href="${dashboardUrl}" style="display: inline-block; background: #00A76F; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 28px; border-radius: 8px;">
+                      Open Dashboard &rarr;
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #64748B; text-align: center;">
-                Need help with your GPU benchmarks or frame pacing? Explore our <a href="${benchmarksUrl}" style="color: #00F0FF; text-decoration: none; font-weight: 700;">Community Telemetry Feed</a>.
+              <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #919EAB; text-align: center;">
+                Compare GPU and CPU performance in our <a href="${benchmarksUrl}" style="color: #5BE49B; text-decoration: none; font-weight: 600;">Community Benchmarks</a>.
               </p>
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td style="padding: 24px 40px; background-color: #090D16; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
-              <p style="margin: 0 0 8px 0; font-size: 12px; color: #64748B;">
-                &copy; 2026 GamerBase Platform (gamerbase.co). Support: support@gamerbase.co
+            <td style="padding: 22px 36px; background-color: #141A21; border-top: 1px solid #28323D; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; color: #919EAB;">
+                &copy; 2026 GamerBase (gamerbase.co). Support: support@gamerbase.co
               </p>
-              <p style="margin: 0; font-size: 11px; color: #475569;">
+              <p style="margin: 0; font-size: 11px; color: #637381;">
                 You received this email because you created an account on GamerBase.
               </p>
             </td>

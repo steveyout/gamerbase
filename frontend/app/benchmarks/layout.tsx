@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 
 export const metadata: Metadata = {
-  title: 'Crowdsourced Telemetry Benchmarks & Real-World FPS Database',
+  title: 'PC Game Benchmarks & Real-World FPS Database',
   description:
     'Compare real-world PC gaming framerates, 1% low frame pacing, and hardware stability scores submitted by verified PC builders.',
   alternates: {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Crowdsourced PC Gaming Benchmarks & 1% Lows | GamerBase',
     description:
-      'Verified GPU and CPU performance telemetry from real gamers. Filter by resolution, ray tracing, and DLSS/FSR presets.',
+      'Community-verified GPU and CPU benchmarks. Filter by resolution, ray tracing, and DLSS/FSR settings.',
     url: 'https://gamerbase.co/benchmarks',
     images: ['/assets/gamerbase-app-icon.jpg'],
   },
