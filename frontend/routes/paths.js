@@ -80,6 +80,7 @@ export const paths = {
     // Communication
     notifications: `${ROOTS.ADMIN}/notifications`,
     emails: `${ROOTS.ADMIN}/emails`,
+    options: `${ROOTS.ADMIN}/options`,
     // System & Operations
     seo: `${ROOTS.ADMIN}/seo`,
     backup: `${ROOTS.ADMIN}/backup`,
@@ -113,6 +114,7 @@ export const paths = {
       cracks: `${ROOTS.ADMIN}/cracks`,
       squads: `${ROOTS.ADMIN}/squads`,
       users: `${ROOTS.ADMIN}/users`,
+      threads: `${ROOTS.ADMIN}/threads`,
       ads: `${ROOTS.ADMIN}/ads`,
       aiScraper: `${ROOTS.ADMIN}/ai-scraper`,
       notifications: `${ROOTS.ADMIN}/notifications`,

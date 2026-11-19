@@ -1,6 +1,7 @@
 // ----------------------------------------------------------------------
 
 export const hasParams = (url) => {
+  if (!url || typeof url !== 'string') return false;
   const queryString = url.split('?')[1];
   return queryString ? new URLSearchParams(queryString).toString().length > 0 : false;
 };
@@ -8,6 +9,7 @@ export const hasParams = (url) => {
 // ----------------------------------------------------------------------
 
 export function removeLastSlash(pathname) {
+  if (!pathname || typeof pathname !== 'string') return '';
   /**
    * Remove last slash
    * [1]
@@ -39,5 +41,6 @@ export function removeParams(url) {
 // ----------------------------------------------------------------------
 
 export function isExternalLink(url) {
+  if (!url || typeof url !== 'string') return false;
   return url.startsWith('http');
 }
