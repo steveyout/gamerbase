@@ -1,7 +1,7 @@
 'use client'
 
 import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button'
-import { getGamePlatformInfo, formatDrmBadge } from 'src/utils/game-platform'
+import { getGamePlatformInfo, formatCrackBadge } from 'src/utils/game-platform'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link from 'next/link'
@@ -74,6 +74,7 @@ interface UnifiedGamesCatalogProps {
   initialMeta?: any
   initialStatus?: CatalogStatusFilter
   initialView?: 'grid' | 'table'
+  trackerMode?: boolean
   initialPlatformStats?: {
     totalGames?: number
     crackedCount?: number
@@ -89,6 +90,7 @@ export function UnifiedGamesCatalog({
   initialMeta = null,
   initialStatus = 'all',
   initialView = 'grid',
+  trackerMode = false,
   initialPlatformStats,
 }: UnifiedGamesCatalogProps) {
   const searchParams = useSearchParams()
@@ -341,6 +343,8 @@ export function UnifiedGamesCatalog({
         gameTitle: crackForm.gameTitle.trim(),
         proposedStatus: crackForm.proposedStatus,
         drmProtection: crackForm.drmProtection.trim() || undefined,
+        sceneGroup: crackForm.sceneGroup.trim() || undefined,
+        crackDate: crackForm.crackDate || undefined,
         proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       })
@@ -355,7 +359,7 @@ export function UnifiedGamesCatalog({
         proofUrl: '',
         notes: '',
       })
-      setLiveNotice('DRM & Anti-Cheat submission received! Community peer-review pending.')
+      setLiveNotice('Crack status report received! Community peer-review pending.')
       setTimeout(() => setLiveNotice(''), 6000)
     } catch (err: any) {
       setSubmitError(
@@ -399,16 +403,20 @@ export function UnifiedGamesCatalog({
             <Stack direction="row" spacing={1} justifyContent="center" alignItems="center">
               <SportsEsportsIcon color="primary" />
               <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.2, color: 'primary.main' }}>
-                PC Game Catalog
+                {trackerMode ? 'Live Scene & DRM Telemetry' : 'PC Game Catalog & Crack Tracker'}
               </Typography>
             </Stack>
 
             <Typography variant="h3" component="h1" sx={{ fontWeight: 700 }}>
-              PC Games &amp; Performance Database
+              {trackerMode
+                ? 'PC Game Crack Status & DRM Tracker'
+                : 'PC Games, Crack Status & Performance Database'}
             </Typography>
 
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 780, mx: 'auto' }}>
-              Check system requirements, DRM &amp; anti-cheat layers, shader compilation notes, and Steam Deck or 8GB VRAM compatibility.
+              {trackerMode
+                ? 'Track verified scene release groups, bypass dates, days-to-crack protection windows, Denuvo active status, and SteamOS / handheld compatibility.'
+                : 'Check crack status, scene release groups, DRM & anti-cheat layers, system requirements, and Steam Deck compatibility.'}
             </Typography>
 
             {/* Quick action buttons */}
@@ -435,7 +443,7 @@ export function UnifiedGamesCatalog({
                 }}
                 sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
               >
-                Submit DRM Update (+50 Rep)
+                Submit Crack / DRM Update (+50 Rep)
               </Button>
             </Stack>
           </Stack>
@@ -497,7 +505,7 @@ export function UnifiedGamesCatalog({
                   {metrics.cracked}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
-                  Standard Store DRM
+                  Cracked (Bypassed)
                 </Typography>
               </Paper>
             </Grid>
@@ -517,7 +525,7 @@ export function UnifiedGamesCatalog({
                   {metrics.uncracked}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
-                  Anti-Tamper / Denuvo
+                  Uncracked (Active DRM)
                 </Typography>
               </Paper>
             </Grid>
@@ -552,6 +560,33 @@ export function UnifiedGamesCatalog({
             useFlexGap
             sx={{ mt: 2.5 }}
           >
+            <Chip
+              icon={<LockOpenIcon />}
+              label={`Cracked (${metrics.cracked})`}
+              variant={statusFilter === 'cracked' ? 'filled' : 'outlined'}
+              size="small"
+              onClick={() => setStatusFilter(statusFilter === 'cracked' ? 'all' : 'cracked')}
+              color={statusFilter === 'cracked' ? 'success' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
+            />
+            <Chip
+              icon={<LockIcon />}
+              label={`Uncracked (${metrics.uncracked})`}
+              variant={statusFilter === 'uncracked' ? 'filled' : 'outlined'}
+              size="small"
+              onClick={() => setStatusFilter(statusFilter === 'uncracked' ? 'all' : 'uncracked')}
+              color={statusFilter === 'uncracked' ? 'error' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
+            />
+            <Chip
+              icon={<CheckCircleIcon />}
+              label={`DRM-Free (${metrics.drmFree})`}
+              variant={statusFilter === 'drm_free' ? 'filled' : 'outlined'}
+              size="small"
+              onClick={() => setStatusFilter(statusFilter === 'drm_free' ? 'all' : 'drm_free')}
+              color={statusFilter === 'drm_free' ? 'info' : 'default'}
+              sx={{ fontWeight: 700, cursor: 'pointer' }}
+            />
             <Chip
               icon={<SpeedIcon />}
               label={
@@ -628,7 +663,7 @@ export function UnifiedGamesCatalog({
               <TextField
                 fullWidth
                 size="small"
-                placeholder="Search games, DRM layer, or anti-cheat..."
+                placeholder="Search games, DRM layer, or scene group (RUNE, EMPRESS)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -640,14 +675,14 @@ export function UnifiedGamesCatalog({
                 select
                 fullWidth
                 size="small"
-                label="Status & Anti-Cheat"
+                label="Crack Status & Compatibility"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as CatalogStatusFilter)}
               >
                 <MenuItem value="all">All Releases</MenuItem>
-                <MenuItem value="cracked">Standard Store DRM</MenuItem>
-                <MenuItem value="uncracked">Anti-Tamper / Denuvo</MenuItem>
-                <MenuItem value="drm_free">DRM-Free</MenuItem>
+                <MenuItem value="cracked">Cracked (Scene Bypassed)</MenuItem>
+                <MenuItem value="uncracked">Uncracked (Active Denuvo / DRM)</MenuItem>
+                <MenuItem value="drm_free">DRM-Free (GOG / Native)</MenuItem>
                 <MenuItem value="deck_verified">Steam Deck Verified</MenuItem>
                 <MenuItem value="steamos_ready">SteamOS / Linux Ready</MenuItem>
                 <MenuItem value="anticheat_blocked">Blocked by Kernel Anti-Cheat</MenuItem>
@@ -685,6 +720,7 @@ export function UnifiedGamesCatalog({
                 onChange={(e) => setSortBy(e.target.value)}
               >
                 <MenuItem value="rating">Top Rated</MenuItem>
+                <MenuItem value="crackDate">Recent Cracks</MenuItem>
                 <MenuItem value="releaseDate">Release Date</MenuItem>
                 <MenuItem value="title">Title (A-Z)</MenuItem>
               </TextField>
@@ -743,28 +779,26 @@ export function UnifiedGamesCatalog({
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'background.neutral' }}>
                     <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>DRM Tier</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Crack Status</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Anti-Cheat</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>Crack Date &amp; Window</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Offline Mode</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Shader Compilation</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>Action</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800 }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {Array.from({ length: 8 }).map((_, idx) => (
                     <TableRow key={`skel-row-${idx}`}>
                       <TableCell><Skeleton variant="text" width={180} height={28} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={80} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={100} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={70} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="rounded" width={85} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={110} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={75} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={105} height={24} /></TableCell>
                       <TableCell><Skeleton variant="rounded" width={95} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={80} height={24} /></TableCell>
                       <TableCell><Skeleton variant="rounded" width={70} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={90} height={24} /></TableCell>
-                      <TableCell align="right"><Skeleton variant="rounded" width={120} height={30} sx={{ ml: 'auto' }} /></TableCell>
+                      <TableCell align="right"><Skeleton variant="rounded" width={150} height={30} sx={{ ml: 'auto' }} /></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -823,9 +857,9 @@ export function UnifiedGamesCatalog({
                 const crack = game.crack
                 const intel = game.intel || {}
                 const platformInfo = getGamePlatformInfo(game)
-                const drmBadge = formatDrmBadge(crack)
-                const isStandard = drmBadge.status === 'standard'
-                const isProtected = drmBadge.status === 'denuvo' || drmBadge.status === 'restricted'
+                const crackBadge = formatCrackBadge(crack, game.releaseDate)
+                const isCrackedOrFree = crackBadge.status === 'cracked' || crackBadge.status === 'drm_free'
+                const isProtected = crackBadge.status === 'uncracked' || crackBadge.status === 'unreleased'
                 const rigEst = estimateGameForRig(game, hardware)
 
                 return (
@@ -870,13 +904,13 @@ export function UnifiedGamesCatalog({
                           variant="ribbon"
                         />
 
-                        {/* DRM / Platform Status Chip overlay on Top Right */}
+                        {/* Crack / Platform Status Chip overlay on Top Right */}
                         <Chip
                           size="small"
                           icon={
                             !platformInfo.isPc ? (
                               <SportsEsportsIcon />
-                            ) : isStandard ? (
+                            ) : crackBadge.status === 'cracked' ? (
                               <LockOpenIcon />
                             ) : isProtected ? (
                               <LockIcon />
@@ -884,8 +918,8 @@ export function UnifiedGamesCatalog({
                               <CheckCircleIcon />
                             )
                           }
-                          label={platformInfo.isPc ? drmBadge.shortLabel : platformInfo.platformLabel}
-                          color={platformInfo.isPc ? drmBadge.color : 'default'}
+                          label={platformInfo.isPc ? crackBadge.shortLabel : platformInfo.platformLabel}
+                          color={platformInfo.isPc ? crackBadge.color : 'default'}
                           sx={{
                             position: 'absolute',
                             top: 10,
@@ -965,26 +999,29 @@ export function UnifiedGamesCatalog({
                                 sx={{ fontWeight: 800, fontSize: 11, alignSelf: 'flex-start', mb: 0.25 }}
                               />
                             )}
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                               <span>Protection:</span>
-                              <strong style={{ color: isProtected ? '#F59E0B' : '#10B981' }}>
-                                {crack?.drmProtection || 'Pending Audit'}
+                              <strong style={{ color: isProtected ? '#FF5630' : '#10B981', textAlign: 'right' }}>
+                                {crackBadge.drmProtection}
                               </strong>
+                            </Typography>
+
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                              <span>Scene Group:</span>
+                              <strong style={{ color: isCrackedOrFree ? '#5BE49B' : undefined }}>
+                                {crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : 'None')}
+                              </strong>
+                            </Typography>
+
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                              <span>Window:</span>
+                              <strong>{crackBadge.protectionWindowLabel}</strong>
                             </Typography>
 
                             {intel.handheldIndex?.steamDeckStatus && (
                               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
                                 <span>Deck Status:</span>
                                 <strong>{intel.handheldIndex.steamDeckStatus}</strong>
-                              </Typography>
-                            )}
-
-                            {intel.shaderRadar?.status && (
-                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Shader Status:</span>
-                                <span style={{ color: intel.shaderRadar.status === 'PSO Stutter Heavy' ? '#EF4444' : '#10B981', fontWeight: 700 }}>
-                                  {intel.shaderRadar.status}
-                                </span>
                               </Typography>
                             )}
                           </Stack>
@@ -1017,13 +1054,28 @@ export function UnifiedGamesCatalog({
                           </Tooltip>
 
                           {platformInfo.isPc && (
+                            <Tooltip title="View Detailed Crack Status & Scene Report" arrow>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="info"
+                                component={Link}
+                                href={`/games/${game.slug}/crack-status`}
+                                sx={{ minWidth: 42, px: 1 }}
+                              >
+                                <SecurityIcon fontSize="small" />
+                              </Button>
+                            </Tooltip>
+                          )}
+
+                          {platformInfo.isPc && (
                             <Tooltip title="Check PC Compatibility (Can I Run It?)" arrow>
                               <Button
                                 size="small"
                                 variant="outlined"
                                 component={Link}
                                 href={`/games/${game.slug}/can-i-run-it`}
-                                sx={{ minWidth: 44, px: 1 }}
+                                sx={{ minWidth: 42, px: 1 }}
                               >
                                 <SpeedIcon fontSize="small" />
                               </Button>
@@ -1066,13 +1118,12 @@ export function UnifiedGamesCatalog({
               <TableHead>
                 <TableRow sx={{ bgcolor: 'background.neutral' }}>
                   <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>DRM Tier</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Crack Status</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Anti-Cheat</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
+                  <TableCell sx={{ fontWeight: 800 }}>Crack Date &amp; Window</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Offline Mode</TableCell>
                   <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Shader Radar</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 800, pr: 2 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -1081,11 +1132,19 @@ export function UnifiedGamesCatalog({
                   const crack = game.crack
                   const intel = game.intel || {}
                   const platformInfo = getGamePlatformInfo(game)
-                  const drmBadge = formatDrmBadge(crack)
-                  const isProtected = drmBadge.status === 'denuvo' || drmBadge.status === 'restricted'
-                  const isOfflineReady = drmBadge.status === 'drm_free' || drmBadge.status === 'standard'
+                  const crackBadge = formatCrackBadge(crack, game.releaseDate)
+                  const isProtected = crackBadge.status === 'uncracked' || crackBadge.status === 'unreleased'
+                  const isCrackedOrFree = crackBadge.status === 'cracked' || crackBadge.status === 'drm_free'
                   const rigEst = estimateGameForRig(game, hardware)
-                  const linuxVerdict = intel.antiCheat?.linuxVerdict || (drmBadge.status === 'drm_free' ? 'SteamOS Supported' : null)
+                  const linuxVerdict = intel.antiCheat?.linuxVerdict || (crackBadge.status === 'drm_free' ? 'SteamOS Supported' : null)
+                  const formattedCrackDate =
+                    isCrackedOrFree && crack?.crackDate
+                      ? new Date(crack.crackDate).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })
+                      : null
 
                   return (
                     <TableRow key={game.slug} hover>
@@ -1126,8 +1185,19 @@ export function UnifiedGamesCatalog({
                       <TableCell>
                         <Chip
                           size="small"
-                          label={platformInfo.isPc ? drmBadge.shortLabel : platformInfo.platformLabel}
-                          color={platformInfo.isPc ? drmBadge.color : 'default'}
+                          icon={
+                            !platformInfo.isPc ? (
+                              <SportsEsportsIcon />
+                            ) : crackBadge.status === 'cracked' ? (
+                              <LockOpenIcon />
+                            ) : isProtected ? (
+                              <LockIcon />
+                            ) : (
+                              <CheckCircleIcon />
+                            )
+                          }
+                          label={platformInfo.isPc ? crackBadge.shortLabel : platformInfo.platformLabel}
+                          color={platformInfo.isPc ? crackBadge.color : 'default'}
                           sx={{ fontWeight: 800, fontSize: 11 }}
                         />
                       </TableCell>
@@ -1137,17 +1207,47 @@ export function UnifiedGamesCatalog({
                           variant="body2"
                           sx={{
                             fontWeight: platformInfo.isPc && isProtected ? 800 : 500,
-                            color: platformInfo.isPc && isProtected ? 'warning.main' : 'text.primary',
+                            color: platformInfo.isPc && isProtected ? 'error.main' : 'text.primary',
                           }}
                         >
-                          {platformInfo.isPc ? crack?.drmProtection || 'Pending Audit' : 'Console Only'}
+                          {platformInfo.isPc ? crackBadge.drmProtection : 'Console Only'}
                         </Typography>
                       </TableCell>
 
                       <TableCell>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                          {platformInfo.isPc ? intel.antiCheat?.type || '—' : '—'}
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: isCrackedOrFree ? 'success.main' : 'text.secondary',
+                            fontWeight: isCrackedOrFree ? 800 : 600,
+                          }}
+                        >
+                          {platformInfo.isPc
+                            ? crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : '—')
+                            : '—'}
                         </Typography>
+                      </TableCell>
+
+                      <TableCell>
+                        {platformInfo.isPc ? (
+                          <Stack spacing={0.25}>
+                            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
+                              {formattedCrackDate ||
+                                (crackBadge.status === 'drm_free'
+                                  ? 'Day 0 Release'
+                                  : isProtected
+                                    ? 'Unbroken'
+                                    : 'Pending')}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                              {crackBadge.protectionWindowLabel}
+                            </Typography>
+                          </Stack>
+                        ) : (
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            N/A
+                          </Typography>
+                        )}
                       </TableCell>
 
                       <TableCell>
@@ -1175,20 +1275,6 @@ export function UnifiedGamesCatalog({
                       </TableCell>
 
                       <TableCell>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {platformInfo.isPc
-                            ? drmBadge.status === 'drm_free'
-                              ? 'DRM-Free'
-                              : isOfflineReady
-                                ? 'Offline Ready'
-                                : drmBadge.status === 'unknown'
-                                  ? 'Pending'
-                                  : 'Online Auth'
-                            : '—'}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
                         {platformInfo.isPc && intel.handheldIndex?.steamDeckStatus ? (
                           <Tooltip
                             title={`${intel.handheldIndex.deckPreset || ''} • ROG Ally: ${intel.handheldIndex.rogAllyPreset || 'N/A'}`}
@@ -1209,23 +1295,6 @@ export function UnifiedGamesCatalog({
                         )}
                       </TableCell>
 
-                      <TableCell>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            fontWeight: 700,
-                            color:
-                              intel.shaderRadar?.status === 'PSO Stutter Heavy'
-                                ? '#EF4444'
-                                : intel.shaderRadar?.status
-                                  ? '#10B981'
-                                  : 'text.secondary',
-                          }}
-                        >
-                          {platformInfo.isPc ? intel.shaderRadar?.status || '—' : 'N/A'}
-                        </Typography>
-                      </TableCell>
-
                       {/* Fixed Button Overflow with Tooltips & No-Wrap Styling */}
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 1.25, pr: 2 }}>
                         <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
@@ -1235,12 +1304,20 @@ export function UnifiedGamesCatalog({
                             variant="icon"
                             size="small"
                           />
-                          <Tooltip title={platformInfo.isPc ? 'View Game Details & Developer Requirements' : 'View Game Details & Platform Availability'} arrow>
+                          <Tooltip
+                            title={
+                              platformInfo.isPc
+                                ? 'View Full Crack Status, Scene Group & DRM Report'
+                                : 'View Game Details & Platform Availability'
+                            }
+                            arrow
+                          >
                             <Button
                               size="small"
                               variant={platformInfo.isPc ? 'outlined' : 'contained'}
+                              color={platformInfo.isPc ? 'info' : 'primary'}
                               component={Link}
-                              href={`/games/${game.slug}`}
+                              href={platformInfo.isPc ? `/games/${game.slug}/crack-status` : `/games/${game.slug}`}
                               sx={{
                                 fontWeight: 700,
                                 whiteSpace: 'nowrap',
@@ -1251,7 +1328,7 @@ export function UnifiedGamesCatalog({
                                 textTransform: 'none',
                               }}
                             >
-                              Details
+                              {platformInfo.isPc ? 'Crack Report' : 'Details'}
                             </Button>
                           </Tooltip>
 
@@ -1288,13 +1365,13 @@ export function UnifiedGamesCatalog({
                   Array.from({ length: 3 }).map((_, idx) => (
                     <TableRow key={`skel-row-more-${idx}`}>
                       <TableCell><Skeleton variant="text" width={160} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={75} height={22} /></TableCell>
+                      <TableCell><Skeleton variant="rounded" width={80} height={22} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={100} height={22} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={65} height={22} /></TableCell>
                       <TableCell><Skeleton variant="text" width={90} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={60} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={70} height={22} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={85} height={22} /></TableCell>
                       <TableCell><Skeleton variant="rounded" width={65} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={80} height={22} /></TableCell>
-                      <TableCell align="right"><Skeleton variant="rounded" width={110} height={28} sx={{ ml: 'auto' }} /></TableCell>
+                      <TableCell align="right"><Skeleton variant="rounded" width={150} height={28} sx={{ ml: 'auto' }} /></TableCell>
                     </TableRow>
                   ))}
               </TableBody>
@@ -1328,14 +1405,14 @@ export function UnifiedGamesCatalog({
         </Box>
       </Container>
 
-      {/* 5. Submit DRM Modal */}
+      {/* 5. Submit Crack Status Modal */}
       <Dialog
         open={submitModalOpen}
         onClose={() => setSubmitModalOpen(false)}
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 900 }}>Submit DRM &amp; Anti-Cheat Update</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Submit Crack Status &amp; DRM Update</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             {submitError && (
@@ -1367,12 +1444,12 @@ export function UnifiedGamesCatalog({
                 <TextField
                   select
                   fullWidth
-                  label="DRM Tier"
+                  label="Crack Status"
                   value={crackForm.proposedStatus}
                   onChange={(e) => setCrackForm({ ...crackForm, proposedStatus: e.target.value })}
                 >
-                  <MenuItem value="cracked">Standard Store DRM</MenuItem>
-                  <MenuItem value="uncracked">Active Anti-Tamper (Denuvo)</MenuItem>
+                  <MenuItem value="cracked">Cracked (Verified Scene Release)</MenuItem>
+                  <MenuItem value="uncracked">Uncracked (Active Denuvo / DRM)</MenuItem>
                   <MenuItem value="drm_free">DRM-Free (GOG / Native Build)</MenuItem>
                 </TextField>
               </Grid>
@@ -1383,7 +1460,28 @@ export function UnifiedGamesCatalog({
                   label="DRM Protection / Anti-Cheat"
                   value={crackForm.drmProtection}
                   onChange={(e) => setCrackForm({ ...crackForm, drmProtection: e.target.value })}
-                  placeholder="e.g. Steam DRM, Denuvo, EAC"
+                  placeholder="e.g. Steam DRM, Denuvo v18, EAC"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
+                  label="Scene Release Group (If Cracked)"
+                  value={crackForm.sceneGroup}
+                  onChange={(e) => setCrackForm({ ...crackForm, sceneGroup: e.target.value })}
+                  placeholder="e.g. RUNE, EMPRESS, FLT, CODEX, TENOKE"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  type="date"
+                  fullWidth
+                  label="Crack / Bypass Date"
+                  value={crackForm.crackDate}
+                  onChange={(e) => setCrackForm({ ...crackForm, crackDate: e.target.value })}
+                  InputLabelProps={{ shrink: true }}
                 />
               </Grid>
             </Grid>

@@ -67,6 +67,7 @@ export interface ApiDefinition {
     popularIgdb: typeof routes['games.popular_igdb']
     syncIgdb: typeof routes['games.sync_igdb']
     repairCovers: typeof routes['games.repair_covers']
+    repairCracks: typeof routes['games.repair_cracks']
   }
   watchlist: {
     me: typeof routes['watchlist.me']

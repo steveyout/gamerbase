@@ -119,6 +119,7 @@ export type ScannedRoutes = {
     'admin.delete_game': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.sync_igdb': { paramsTuple?: []; params?: {} }
     'games.repair_covers': { paramsTuple?: []; params?: {} }
+    'games.repair_cracks': { paramsTuple?: []; params?: {} }
     'admin.list_benchmarks': { paramsTuple?: []; params?: {} }
     'admin.verify_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.update_benchmark': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -379,6 +380,7 @@ export type ScannedRoutes = {
     'admin.create_game': { paramsTuple?: []; params?: {} }
     'admin.sync_igdb': { paramsTuple?: []; params?: {} }
     'games.repair_covers': { paramsTuple?: []; params?: {} }
+    'games.repair_cracks': { paramsTuple?: []; params?: {} }
     'admin.upsert_crack': { paramsTuple?: []; params?: {} }
     'admin.bulk_crack_submissions_action': { paramsTuple?: []; params?: {} }
     'admin.create_notification': { paramsTuple?: []; params?: {} }

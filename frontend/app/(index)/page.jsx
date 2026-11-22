@@ -45,7 +45,7 @@ import {
   getGamePlatformInfo,
   formatMetascore,
   formatUserRating10,
-  formatDrmBadge,
+  formatCrackBadge,
 } from 'src/utils/game-platform';
 import { useAuthContext } from 'src/auth/hooks';
 import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
@@ -100,16 +100,17 @@ function mapGameToFeaturedCard(g) {
   const minReq = reqs.find((r) => r.tier === 'minimum') || reqs[0] || {};
   const recReq = reqs.find((r) => r.tier === 'recommended') || minReq || {};
   const gpuTierNum = Number(recReq.gpuTier || 55);
+  const cpuTierNum = Number(recReq.cpuTier || 50);
 
   let tier = 'Moderate';
-  if (gpuTierNum >= 75) tier = 'Extreme';
+  if (gpuTierNum <= 45 && cpuTierNum <= 50) tier = 'Well-Optimized';
+  else if (gpuTierNum >= 75) tier = 'Extreme';
+  else if (cpuTierNum >= 65 && cpuTierNum >= gpuTierNum + 10) tier = 'CPU Heavy';
   else if (gpuTierNum >= 62) tier = 'Demanding';
-  else if (Number(recReq.cpuTier || 50) > gpuTierNum + 8) tier = 'CPU Heavy';
-  else if (gpuTierNum <= 45) tier = 'Well-Optimized';
 
   const metacritic = formatMetascore(g.metacriticScore ?? g.metascore);
   const ratingInfo = formatUserRating10(g.userRating);
-  const drmBadge = formatDrmBadge(g.crack);
+  const crackBadge = formatCrackBadge(g.crack, g.releaseDate);
 
   return {
     title: g.title,
@@ -123,10 +124,10 @@ function mapGameToFeaturedCard(g) {
     minGpu: minReq.gpuLabel || null,
     recGpu: recReq.gpuLabel || null,
     tier,
-    drm: platformInfo.isPc ? g.crack?.drmProtection || null : null,
-    crackStatus: platformInfo.isPc ? drmBadge.shortLabel : platformInfo.primaryPlatform,
-    crackBadgeColor: platformInfo.isPc ? drmBadge.color : 'default',
-    crackRawStatus: drmBadge.status,
+    drm: platformInfo.isPc ? crackBadge.drmProtection : null,
+    crackStatus: platformInfo.isPc ? crackBadge.shortLabel : platformInfo.primaryPlatform,
+    crackBadgeColor: platformInfo.isPc ? crackBadge.color : 'default',
+    crackRawStatus: crackBadge.status,
     isPc: platformInfo.isPc,
     requirements: reqs,
     igdbMeta: g.igdbMeta || null,
@@ -168,27 +169,28 @@ function mapGameToRadarItem(g) {
 }
 
 function mapCrackToTrackerRow(c) {
-  const drmBadge = formatDrmBadge(c);
-  const isOfflineReady = drmBadge.status === 'drm_free' || drmBadge.status === 'standard';
-  const offlineLabel =
-    drmBadge.status === 'drm_free'
-      ? 'DRM-Free Offline'
-      : isOfflineReady
-        ? 'Offline Mode'
-        : drmBadge.status === 'unknown'
-          ? 'Pending'
-          : 'Online Activation';
+  const crackBadge = formatCrackBadge(c, c.game?.releaseDate);
+  const isReleasedBypass = crackBadge.status === 'cracked' || crackBadge.status === 'drm_free';
+  const crackDateFormatted =
+    isReleasedBypass && c.crackDate
+      ? new Date(c.crackDate).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      : null;
 
   return {
     id: c.id,
     title: c.gameTitle || c.game?.title || 'PC Title',
     slug: c.game?.slug || c.slug || '',
-    drm: c.drmProtection || 'Pending Audit',
-    status: drmBadge.shortLabel,
-    statusRaw: drmBadge.status,
-    offlineLabel,
-    performanceImpact: c.performanceImpact || c.notes || '—',
-    statusColor: drmBadge.color,
+    drm: crackBadge.drmProtection,
+    status: crackBadge.shortLabel,
+    statusRaw: crackBadge.status,
+    sceneGroup: crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : '—'),
+    crackDate: crackDateFormatted,
+    windowLabel: crackBadge.protectionWindowLabel,
+    statusColor: crackBadge.color,
   };
 }
 
@@ -549,7 +551,7 @@ export default function HomePage() {
                           fontWeight: 600,
                           fontSize: 11,
                           color:
-                            game.crackBadgeColor === 'warning'
+                            game.crackBadgeColor === 'warning' || game.crackBadgeColor === 'error'
                               ? '#FCA5A5 !important'
                               : game.crackBadgeColor === 'info'
                                 ? '#BAE6FD !important'
@@ -1355,27 +1357,27 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* 4. LATEST PC GAME DRM & ANTI-CHEAT TRACKER */}
+      {/* 4. LATEST PC GAME CRACK STATUS & DRM WATCH */}
       <Container maxWidth="lg" sx={{ py: 8 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <SecurityIcon color="warning" />
               <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                PC DRM &amp; Anti-Cheat Tracker
+                PC Game Crack Status &amp; DRM Watch
               </Typography>
             </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Latest 8 tracked PC releases across Denuvo, platform DRM wrappers, and DRM-Free stores.
+              Latest 8 tracked PC releases with verified scene groups, bypass dates, protection windows, and Denuvo telemetry.
             </Typography>
           </Box>
 
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
             {[
               { id: 'all', label: 'All', color: 'primary' },
+              { id: 'cracked', label: 'Cracked', color: 'success' },
+              { id: 'uncracked', label: 'Uncracked', color: 'error' },
               { id: 'drm_free', label: 'DRM-Free', color: 'info' },
-              { id: 'cracked', label: 'Standard Store DRM', color: 'success' },
-              { id: 'uncracked', label: 'Anti-Tamper / Denuvo', color: 'warning' },
             ].map((tab) => (
               <Button
                 key={tab.id}
@@ -1392,38 +1394,47 @@ export default function HomePage() {
               variant="text"
               endIcon={<ArrowForwardIcon />}
               component={Link}
-              href="/drm-tracker"
+              href="/cracks"
               sx={{ fontWeight: 600, textTransform: 'none', ml: 1, whiteSpace: 'nowrap' }}
             >
-              Full Database
+              Full Crack Tracker
             </Button>
           </Stack>
         </Stack>
 
         <Card variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', bgcolor: 'background.paper', borderColor: 'divider' }}>
           <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'background.paper' }}>
-            <Table sx={{ minWidth: 650 }}>
+            <Table sx={{ minWidth: 680 }}>
               <TableHead sx={{ bgcolor: 'background.neutral' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700 }}>Game Title</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Protection / DRM</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>DRM Tier</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Offline Support</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Notes</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>DRM Protection</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Scene Group</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Crack Date / Window</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 700 }}>Action</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {filteredCracks.map((row, index) => (
-                  <TableRow key={row.id ? `drm-${row.id}` : `${row.title}-${index}`} hover>
+                  <TableRow key={row.id ? `crack-${row.id}` : `${row.title}-${index}`} hover>
                     <TableCell sx={{ fontWeight: 600 }}>
                       {row.slug ? (
-                        <Link href={`/games/${row.slug}/drm-info`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        <Link href={`/games/${row.slug}/crack-status`} style={{ color: 'inherit', textDecoration: 'none' }}>
                           {row.title}
                         </Link>
                       ) : (
                         row.title
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        icon={row.statusRaw === 'drm_free' ? <CheckCircleIcon /> : row.statusRaw === 'cracked' ? <LockOpenIcon /> : <LockIcon />}
+                        label={row.status}
+                        color={row.statusColor}
+                        size="small"
+                        sx={{ fontWeight: 700, fontSize: 11.5 }}
+                      />
                     </TableCell>
                     <TableCell>
                       <Chip
@@ -1433,17 +1444,19 @@ export default function HomePage() {
                         sx={{ fontWeight: 600, fontSize: 11.5, borderColor: 'divider', bgcolor: 'background.neutral' }}
                       />
                     </TableCell>
-                    <TableCell>
-                      <Chip
-                        icon={row.statusRaw === 'drm_free' ? <CheckCircleIcon /> : row.statusRaw === 'standard' ? <LockOpenIcon /> : <LockIcon />}
-                        label={row.status}
-                        color={row.statusColor}
-                        size="small"
-                        sx={{ fontWeight: 600, fontSize: 11.5 }}
-                      />
+                    <TableCell sx={{ fontWeight: 700, color: row.statusRaw === 'cracked' ? 'success.main' : 'text.secondary' }}>
+                      {row.sceneGroup}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{row.offlineLabel}</TableCell>
-                    <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{row.performanceImpact}</TableCell>
+                    <TableCell>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
+                          {row.crackDate || (row.statusRaw === 'drm_free' ? 'Day 0 Release' : 'No Bypass')}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                          {row.windowLabel}
+                        </Typography>
+                      </Stack>
+                    </TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
                         <GameWatchlistButton
@@ -1452,11 +1465,23 @@ export default function HomePage() {
                           variant="icon"
                           size="small"
                         />
+                        {row.slug && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="info"
+                            component={Link}
+                            href={`/games/${row.slug}/crack-status`}
+                            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}
+                          >
+                            Crack Report
+                          </Button>
+                        )}
                         <Button
                           size="small"
-                          variant="outlined"
+                          variant="contained"
                           component={Link}
-                          href={`/games/${row.slug || 'cyberpunk-2077-phantom-liberty'}/can-i-run-it`}
+                          href={`/games/${row.slug || 'elden-ring'}/can-i-run-it`}
                           sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}
                         >
                           Can I Run It?
@@ -1490,10 +1515,10 @@ export default function HomePage() {
               variant="text"
               endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
               component={Link}
-              href="/drm-tracker"
+              href="/cracks"
               sx={{ fontWeight: 700, textTransform: 'none' }}
             >
-              View Full DRM Database
+              View Full Crack Tracker
             </Button>
           </Box>
         </Card>

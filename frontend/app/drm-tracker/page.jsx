@@ -43,8 +43,9 @@ export default async function DrmTrackerPage() {
       <UnifiedGamesCatalog
         initialGames={games}
         initialMeta={meta}
-        initialStats={stats}
+        initialPlatformStats={stats}
         initialView="table"
+        trackerMode
       />
     </MainLayout>
   );

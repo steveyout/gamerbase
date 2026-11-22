@@ -20,7 +20,7 @@ export const paths = {
   canIRunIt: '/can-i-run-it',
   benchmarks: '/benchmarks',
   drmTracker: '/drm-tracker',
-  cracks: '/drm-tracker',
+  cracks: '/cracks',
   privacy: '/privacy-policy',
   terms: '/terms',
   squads: {

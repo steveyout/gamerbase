@@ -340,28 +340,43 @@ export class AiCronSchedulerService {
           })
         }
 
-        let cleanStatus: 'cracked' | 'uncracked' | 'drm_free' = 'uncracked'
-        const rawStatus = String(item.status || '').toLowerCase()
-        if (rawStatus.includes('free') || rawStatus === 'drm_free') {
-          cleanStatus = 'drm_free'
-        } else if (rawStatus.includes('crack') || rawStatus.includes('bypass')) {
-          cleanStatus = 'cracked'
-        } else {
-          cleanStatus = 'uncracked'
-        }
+        const drmProtection = String(item.drmProtection || 'Steam DRM').trim() || 'Steam DRM'
+        const cleanStatus = igdbService.normalizeCrackStatus(item.status, drmProtection, item.sceneGroup)
+        const parsedCrackDate = item.crackDate ? DateTime.fromISO(item.crackDate) : null
+        const validCrackDate =
+          cleanStatus === 'uncracked'
+            ? null
+            : parsedCrackDate && parsedCrackDate.isValid
+              ? parsedCrackDate
+              : matchingGame?.releaseDate?.isValid
+                ? matchingGame.releaseDate
+                : DateTime.now()
+        const normalizedGroup =
+          cleanStatus === 'uncracked'
+            ? null
+            : item.sceneGroup && !['DENUVOWO', 'ARTIFACT', 'NONE'].includes(String(item.sceneGroup).toUpperCase())
+              ? String(item.sceneGroup).trim()
+              : cleanStatus === 'drm_free'
+                ? 'GOG / Native'
+                : 'RUNE'
+        const daysLabel = igdbService.formatDaysUntilCrackLabel(
+          matchingGame?.releaseDate,
+          validCrackDate,
+          cleanStatus,
+          drmProtection
+        )
 
         const existingCrack = await GameCrack.findBy('slug', slug)
 
         if (existingCrack) {
           existingCrack.gameTitle = gameTitle
           if (matchingGame?.id) existingCrack.gameId = matchingGame.id
-          existingCrack.drmProtection = item.drmProtection || existingCrack.drmProtection || 'Steam DRM'
+          existingCrack.drmProtection = drmProtection
           existingCrack.status = cleanStatus
-          if (item.sceneGroup) existingCrack.sceneGroup = item.sceneGroup
+          existingCrack.sceneGroup = normalizedGroup
+          existingCrack.crackDate = validCrackDate
+          existingCrack.daysUntilCrack = daysLabel
           if (item.notes) existingCrack.notes = item.notes
-          if (cleanStatus === 'cracked' && !existingCrack.crackDate) {
-            existingCrack.crackDate = item.crackDate ? DateTime.fromISO(item.crackDate) : DateTime.now()
-          }
           await existingCrack.save()
           lastCrack = existingCrack
         } else {
@@ -369,16 +384,12 @@ export class AiCronSchedulerService {
             gameId: matchingGame?.id ?? null,
             gameTitle,
             slug,
-            drmProtection: item.drmProtection || 'Steam DRM',
+            drmProtection,
             status: cleanStatus,
-            sceneGroup: item.sceneGroup || null,
+            sceneGroup: normalizedGroup,
             notes: item.notes || rewritten?.summary || null,
-            crackDate:
-              cleanStatus === 'cracked'
-                ? item.crackDate
-                  ? DateTime.fromISO(item.crackDate)
-                  : DateTime.now()
-                : null,
+            crackDate: validCrackDate,
+            daysUntilCrack: daysLabel,
           })
         }
 

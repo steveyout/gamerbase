@@ -117,10 +117,17 @@ export default class GamesController {
           q.whereILike('title', `%${query}%`)
             .orWhereILike('developer', `%${query}%`)
             .orWhereILike('publisher', `%${query}%`)
+            .orWhereHas('crack', (cq) => {
+              cq.whereILike('drm_protection', `%${query}%`).orWhereILike('scene_group', `%${query}%`)
+            })
         })
       }
 
-      if (sortBy === 'releaseDate') {
+      if (sortBy === 'crackDate') {
+        gamesQuery.orderByRaw(
+          '(SELECT crack_date FROM game_cracks WHERE game_cracks.game_id = games.id LIMIT 1) DESC NULLS LAST, release_date DESC NULLS LAST'
+        )
+      } else if (sortBy === 'releaseDate') {
         gamesQuery.orderBy('release_date', 'desc')
       } else if (sortBy === 'title') {
         gamesQuery.orderBy('title', 'asc')
@@ -398,6 +405,14 @@ export default class GamesController {
       message: `Successfully repaired ${result.fixed} game covers using official IGDB artwork!`,
       fixed: result.fixed,
       totalChecked: result.totalChecked,
+    })
+  }
+
+  public async repairCracks({ response }: HttpContext) {
+    const result = await igdbService.repairAllCrackStatuses()
+    return response.ok({
+      message: `Repaired ${result.cracksUpdated} crack tracker entries across ${result.gamesProcessed} games.`,
+      ...result,
     })
   }
 

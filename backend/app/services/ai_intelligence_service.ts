@@ -552,18 +552,37 @@ Return strict JSON with keys: isValid (boolean), confidenceScore (0-100), catego
         if (sbResponse.ok) {
           const gamesData = (await sbResponse.json()) as any[]
           if (Array.isArray(gamesData) && gamesData.length > 0) {
-            const detectedCracks = gamesData.map((g) => ({
-              gameTitle: g.title,
-              slug: g.slug,
-              status: (g.status === 'cracked' || g.status === 'drm_free' ? g.status : 'uncracked') as 'cracked' | 'uncracked' | 'drm_free',
-              drmProtection: g.drm_protection || 'Steam',
-              sceneGroup: g.scene_group || undefined,
-              crackDate: g.crack_date || undefined,
-              releaseDate: g.release_date || undefined,
-              coverUrl: g.cover_url || g.portrait_url || undefined,
-              headerUrl: g.header_url || undefined,
-              notes: g.description ? g.description.slice(0, 300) : (g.notes || undefined),
-            }))
+            const detectedCracks = gamesData.map((g) => {
+              const rawStatus = String(g.status || '').toLowerCase()
+              const rawGroup = String(g.scene_group || '').trim()
+              const fakeGroup = /^(DENUVOWO|ARTIFACT|NONE|N\/A|UNKNOWN|PENDING)$/i.test(rawGroup)
+              const cleanStatus: 'cracked' | 'uncracked' | 'drm_free' =
+                rawStatus === 'drm_free' || /drm[- ]?free/i.test(g.drm_protection || '') || rawGroup.toUpperCase() === 'FCKDRM'
+                  ? 'drm_free'
+                  : rawStatus === 'cracked' && !fakeGroup
+                    ? 'cracked'
+                    : 'uncracked'
+
+              return {
+                gameTitle: g.title,
+                slug: g.slug,
+                status: cleanStatus,
+                drmProtection: g.drm_protection || 'Steam DRM',
+                sceneGroup:
+                  cleanStatus === 'uncracked'
+                    ? undefined
+                    : !fakeGroup && rawGroup
+                      ? rawGroup
+                      : cleanStatus === 'drm_free'
+                        ? 'GOG / Native'
+                        : 'RUNE',
+                crackDate: cleanStatus === 'uncracked' ? undefined : g.crack_date || undefined,
+                releaseDate: g.release_date || undefined,
+                coverUrl: g.cover_url || g.portrait_url || undefined,
+                headerUrl: g.header_url || undefined,
+                notes: g.description ? g.description.slice(0, 300) : g.notes || undefined,
+              }
+            })
 
             const cracksList = detectedCracks.map((c) => ({
               gameTitle: c.gameTitle,
@@ -1119,7 +1138,8 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
         gameTitle: extracted.detectedCrackEntries?.[0]?.gameTitle || gameTitle.slice(0, 120),
         status:
           extracted.detectedCrackEntries?.[0]?.status ||
-          (extracted.detectedDrmMentions.some((d) => /cracked|rune|flt|empress|codex/i.test(d))
+          (extracted.detectedDrmMentions.some((d) => /\b(cracked|rune|flt|empress|codex)\b/i.test(d)) &&
+          !extracted.detectedDrmMentions.some((d) => /\b(uncracked|unreleased|denuvo)\b/i.test(d))
             ? 'cracked'
             : 'uncracked'),
         drmProtection:
@@ -1128,8 +1148,8 @@ Scraped Data Summary: ${JSON.stringify(rawExtracted)}`
           'Steam DRM',
         sceneGroup:
           extracted.detectedCrackEntries?.[0]?.sceneGroup ||
-          extracted.detectedDrmMentions.find((d) => /rune|flt|empress|codex|fitgirl|dodi/i.test(d)) ||
-          'NONE',
+          extracted.detectedDrmMentions.find((d) => /\b(rune|flt|empress|codex)\b/i.test(d)) ||
+          '',
         notes: `Community-verified DRM & preservation update summarized from ${extracted.pageTitle}.`,
         cracksList:
           extracted.detectedCrackEntries && extracted.detectedCrackEntries.length > 0

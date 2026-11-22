@@ -175,10 +175,12 @@ export function MobileBottomBar({ sx }) {
         gameTitle: crackForm.gameTitle.trim(),
         proposedStatus: crackForm.proposedStatus,
         drmProtection: crackForm.drmProtection.trim() || undefined,
+        sceneGroup: crackForm.sceneGroup.trim() || undefined,
+        crackDate: crackForm.crackDate || undefined,
         proofUrl: crackForm.proofUrl.trim() || undefined,
         notes: crackForm.notes.trim() || undefined,
       });
-      setPostSuccess('DRM report submitted for verification!');
+      setPostSuccess('Crack status report submitted for peer verification!');
       setTimeout(() => {
         setCrackModalOpen(false);
         setPostSuccess('');
@@ -191,7 +193,7 @@ export function MobileBottomBar({ sx }) {
           proofUrl: '',
           notes: '',
         });
-        router.push('/drm-tracker');
+        router.push('/cracks');
       }, 1500);
     } catch (err) {
       setCrackError(
@@ -297,10 +299,10 @@ export function MobileBottomBar({ sx }) {
           </Typography>
         </Box>
 
-        {/* Left Item 2: DRM & Anti-Cheat */}
+        {/* Left Item 2: Crack Tracker */}
         <Box
           component={Link}
-          href="/drm-tracker"
+          href="/cracks"
           sx={{
             flex: 1,
             display: 'flex',
@@ -308,13 +310,13 @@ export function MobileBottomBar({ sx }) {
             alignItems: 'center',
             justifyContent: 'center',
             textDecoration: 'none',
-            color: isNavActive('/drm-tracker') ? 'primary.main' : 'text.secondary',
+            color: isNavActive('/cracks') || isNavActive('/drm-tracker') ? 'primary.main' : 'text.secondary',
             transition: 'color 0.2s',
           }}
         >
           <SecurityIcon sx={{ fontSize: 21 }} />
-          <Typography variant="caption" sx={{ fontSize: 10, fontWeight: isNavActive('/drm-tracker') ? 800 : 600, mt: 0.25 }}>
-            DRM
+          <Typography variant="caption" sx={{ fontSize: 10, fontWeight: isNavActive('/cracks') || isNavActive('/drm-tracker') ? 800 : 600, mt: 0.25 }}>
+            Cracks
           </Typography>
         </Box>
 
@@ -668,9 +670,9 @@ export function MobileBottomBar({ sx }) {
         </DialogActions>
       </Dialog>
 
-      {/* DRM Submission Modal with Instant Game Auto-lookup */}
+      {/* Crack Status Submission Modal with Instant Game Auto-lookup */}
       <Dialog open={crackModalOpen} onClose={() => setCrackModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Submit DRM &amp; Anti-Cheat Update</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 900 }}>Submit Crack Status Update</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
             {crackError && (
@@ -706,13 +708,13 @@ export function MobileBottomBar({ sx }) {
               <Grid xs={12} sm={6}>
                 <TextField
                   select
-                  label="DRM Tier"
+                  label="Crack Status"
                   value={crackForm.proposedStatus}
                   onChange={(e) => setCrackForm({ ...crackForm, proposedStatus: e.target.value })}
                   fullWidth
                 >
-                  <MenuItem value="cracked">Standard Store DRM</MenuItem>
-                  <MenuItem value="uncracked">Active Anti-Tamper (Denuvo)</MenuItem>
+                  <MenuItem value="cracked">Cracked (Bypassed)</MenuItem>
+                  <MenuItem value="uncracked">Uncracked (Active DRM)</MenuItem>
                   <MenuItem value="drm_free">DRM-Free (GOG / Native)</MenuItem>
                 </TextField>
               </Grid>
@@ -722,7 +724,28 @@ export function MobileBottomBar({ sx }) {
                   label="Protection / Anti-Cheat"
                   value={crackForm.drmProtection}
                   onChange={(e) => setCrackForm({ ...crackForm, drmProtection: e.target.value })}
-                  placeholder="e.g. Steam DRM, Denuvo, EAC"
+                  placeholder="e.g. Steam DRM, Denuvo v18, EAC"
+                  fullWidth
+                />
+              </Grid>
+
+              <Grid xs={12} sm={6}>
+                <TextField
+                  label="Scene Group (If Cracked)"
+                  value={crackForm.sceneGroup}
+                  onChange={(e) => setCrackForm({ ...crackForm, sceneGroup: e.target.value })}
+                  placeholder="e.g. RUNE, EMPRESS, FLT, CODEX"
+                  fullWidth
+                />
+              </Grid>
+
+              <Grid xs={12} sm={6}>
+                <TextField
+                  type="date"
+                  label="Crack / Bypass Date"
+                  value={crackForm.crackDate}
+                  onChange={(e) => setCrackForm({ ...crackForm, crackDate: e.target.value })}
+                  InputLabelProps={{ shrink: true }}
                   fullWidth
                 />
               </Grid>

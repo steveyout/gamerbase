@@ -396,53 +396,8 @@ class IgdbService {
     const platformInfo = getGamePlatformInfo(game)
     const existingReqs = await GameRequirement.query().where('game_id', game.id)
     if (platformInfo.isPc && existingReqs.length === 0) {
-      await GameRequirement.createMany([
-        {
-          gameId: game.id,
-          tier: 'minimum',
-          cpuLabel: 'Core i5-8400 or Ryzen 5 2600',
-          gpuLabel: 'GeForce GTX 1060 (6GB) or Radeon RX 580',
-          cpuTier: 45,
-          gpuTier: 38,
-          minRamGb: 12,
-          minVramGb: 6,
-          storageGb: 75,
-          os: 'Windows 10 64-bit',
-          directX: 'DirectX 12',
-          targetResolution: '1080p',
-          targetFps: 30,
-        },
-        {
-          gameId: game.id,
-          tier: 'recommended',
-          cpuLabel: 'Core i7-12700 or Ryzen 7 5800X',
-          gpuLabel: 'GeForce RTX 3060 (12GB) or Radeon RX 6700 XT',
-          cpuTier: 65,
-          gpuTier: 55,
-          minRamGb: 16,
-          minVramGb: 8,
-          storageGb: 75,
-          os: 'Windows 10/11 64-bit',
-          directX: 'DirectX 12',
-          targetResolution: '1080p',
-          targetFps: 60,
-        },
-        {
-          gameId: game.id,
-          tier: 'ultra',
-          cpuLabel: 'Core i7-14700K or Ryzen 7 7800X3D',
-          gpuLabel: 'GeForce RTX 4070 Ti / RTX 4080',
-          cpuTier: 85,
-          gpuTier: 82,
-          minRamGb: 32,
-          minVramGb: 12,
-          storageGb: 75,
-          os: 'Windows 11 64-bit',
-          directX: 'DirectX 12 Ultimate',
-          targetResolution: '1440p',
-          targetFps: 60,
-        },
-      ])
+      const resolvedReqs = this.resolveSystemRequirementsForGame(game)
+      await GameRequirement.createMany(resolvedReqs.map((r) => ({ gameId: game.id, ...r })))
     }
 
     await game.load('requirements')
@@ -1046,7 +1001,122 @@ class IgdbService {
    * 3. Google Gemini AI neural classification
    * 4. Smart fallback based on offline Steam vs Denuvo/Online
    */
-  public async resolveCrackIntel(rawTitle: string): Promise<{
+  private static readonly FAKE_CRACK_GROUPS = new Set(['DENUVOWO', 'ARTIFACT', 'NONE', 'N/A', 'UNKNOWN', 'PENDING'])
+
+  public normalizeCrackStatus(
+    rawStatus?: string | null,
+    drmProtection?: string | null,
+    sceneGroup?: string | null
+  ): 'cracked' | 'uncracked' | 'drm_free' {
+    const raw = String(rawStatus || '').trim().toLowerCase()
+    const drm = String(drmProtection || '').trim().toLowerCase()
+    const group = String(sceneGroup || '').trim().toUpperCase()
+
+    // Check uncracked/unreleased/protected BEFORE cracked so "uncracked".includes("crack") never misclassifies
+    if (/uncracked|unreleased|protected|hypervisor/i.test(raw)) {
+      return 'uncracked'
+    }
+
+    if (
+      raw === 'drm_free' ||
+      /drm[-_ ]?free|\bgog\b/i.test(raw) ||
+      /drm[- ]?free|\bgog\b/i.test(drm) ||
+      group === 'FCKDRM'
+    ) {
+      return 'drm_free'
+    }
+
+    const hasActiveDenuvo = /denuvo/i.test(drm) && !/removed|patched out/i.test(drm)
+    if (hasActiveDenuvo && (!group || IgdbService.FAKE_CRACK_GROUPS.has(group))) {
+      return 'uncracked'
+    }
+
+    if (IgdbService.FAKE_CRACK_GROUPS.has(group) && /hypervisor|anti[- ]?tamper/i.test(drm)) {
+      return 'uncracked'
+    }
+
+    if (/crack|bypass/i.test(raw)) {
+      return 'cracked'
+    }
+
+    return 'uncracked'
+  }
+
+  public computeDaysUntilCrack(
+    releaseDate?: DateTime | null,
+    crackDate?: DateTime | null,
+    status?: 'cracked' | 'uncracked' | 'drm_free'
+  ): number | null {
+    if (status === 'uncracked') return null
+    if (releaseDate?.isValid && crackDate?.isValid) {
+      return Math.max(0, Math.round(crackDate.startOf('day').diff(releaseDate.startOf('day'), 'days').days))
+    }
+    if (status === 'drm_free') return 0
+    return null
+  }
+
+  public formatDaysUntilCrackLabel(
+    releaseDate?: DateTime | null,
+    crackDate?: DateTime | null,
+    status?: 'cracked' | 'uncracked' | 'drm_free',
+    drmProtection?: string | null
+  ): string | null {
+    if (status === 'uncracked') {
+      return /unreleased|pre[- ]?launch/i.test(drmProtection || '') ? 'Unreleased' : 'Uncracked (Active)'
+    }
+    const days = this.computeDaysUntilCrack(releaseDate, crackDate, status)
+    if (days === null) return status === 'drm_free' ? 'Day 0' : null
+    if (days === 0) return 'Day 0'
+    if (days === 1) return '1 Day'
+    return `${days} Days`
+  }
+
+  private isCrackTitleMatch(requestedTitle: string, candidateTitle?: string | null): boolean {
+    if (!candidateTitle) return false
+    const stopwords = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'to', 'for', 'on', 'at', 'by', 'with'])
+    const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const tokenize = (s: string) =>
+      (s || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter((t) => t && !stopwords.has(t))
+
+    const reqNorm = norm(requestedTitle)
+    const candNorm = norm(candidateTitle)
+    if (!reqNorm || !candNorm) return false
+    if (reqNorm === candNorm) return true
+    if (Math.min(reqNorm.length, candNorm.length) >= 5 && (reqNorm.includes(candNorm) || candNorm.includes(reqNorm))) {
+      return true
+    }
+
+    const reqTokens = tokenize(requestedTitle)
+    const candTokens = new Set(tokenize(candidateTitle))
+    if (reqTokens.length === 0) return false
+    const matched = reqTokens.filter((t) => candTokens.has(t)).length
+    if (reqTokens.length === 1) return matched === 1 && candTokens.size <= 2
+    return matched / reqTokens.length >= 0.6 && matched / Math.max(candTokens.size, 1) >= 0.5
+  }
+
+  /**
+   * Resolves verified scene release and DRM status for a game using:
+   * 1. Built-in verified scene knowledge base & unreleased guard
+   * 2. IsItCracked Supabase API with strict title & hypervisor/fake-group filtering
+   * 3. Google Gemini AI neural classification
+   * 4. Smart fallback based on single-player vs online-only metadata
+   */
+  public async resolveCrackIntel(
+    rawTitle: string,
+    gameContext?: {
+      slug?: string
+      releaseDate?: DateTime | null
+      drmProtection?: string | null
+      igdbMeta?: Record<string, any> | null
+      developer?: string | null
+      publisher?: string | null
+    }
+  ): Promise<{
     status: 'cracked' | 'uncracked' | 'drm_free'
     drmProtection: string
     sceneGroup: string | null
@@ -1055,249 +1125,582 @@ class IgdbService {
   }> {
     const cleanTitle = (rawTitle || '').trim()
     const lower = cleanTitle.toLowerCase()
+    const slugLower = String(gameContext?.slug || '').toLowerCase()
+    const combinedLower = `${lower} ${slugLower}`
 
-    // 1. Built-in Verified Scene Knowledge Base for Flagship Franchises
-    if (lower.includes('grand theft auto v') || lower === 'gta 5' || lower.includes('gta v') || lower.includes('grand theft auto 5')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Rockstar Games Launcher',
-        sceneGroup: 'RELOADED / RUNE',
-        crackDate: DateTime.fromISO('2015-05-01'),
-        notes: 'Rockstar Social Club bypassed by RELOADED; Enhanced version cracked by RUNE.',
-      }
+    type KbEntry = {
+      match: RegExp
+      status: 'cracked' | 'uncracked' | 'drm_free'
+      drmProtection: string
+      sceneGroup: string | null
+      crackDate?: string
+      notes: string
     }
-    if (lower.includes('grand theft auto iv') || lower === 'gta 4' || lower.includes('grand theft auto 4')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'SecuROM',
-        sceneGroup: 'Razor1911',
-        crackDate: DateTime.fromISO('2008-12-05'),
-        notes: 'SecuROM v7 + GTA IV protection cracked by Razor1911.',
-      }
-    }
-    if (lower.includes('san andreas')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'SecuROM',
-        sceneGroup: 'HOODLUM',
-        crackDate: DateTime.fromISO('2005-06-07'),
-        notes: 'SecuROM 5 / SafeDisc cracked by HOODLUM.',
-      }
-    }
-    if (lower.includes('vice city')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'SafeDisc',
-        sceneGroup: 'DEVIANCE',
-        crackDate: DateTime.fromISO('2003-05-12'),
-        notes: 'SafeDisc 2 cracked by DEVIANCE.',
-      }
-    }
-    if (lower.includes('grand theft auto') || lower.startsWith('gta ')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'SecuROM / Rockstar Games',
-        sceneGroup: 'RELOADED',
-        crackDate: DateTime.fromISO('2008-12-05'),
-        notes: 'Rockstar legacy title verified cracked by scene groups.',
-      }
-    }
-    if (lower.includes('witcher 3')) {
-      return {
-        status: 'drm_free',
-        drmProtection: 'DRM-Free (GOG)',
-        sceneGroup: 'GOG / CODEX',
-        crackDate: DateTime.fromISO('2015-05-19'),
-        notes: 'Native DRM-Free release on GOG; Steam version uncompressed by CODEX.',
-      }
-    }
-    if (lower.includes('arkham knight')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Denuvo (Removed)',
-        sceneGroup: 'CPY',
-        crackDate: DateTime.fromISO('2016-10-29'),
-        notes: 'Denuvo anti-tamper bypassed by CPY; later officially patched out by Warner Bros.',
-      }
-    }
-    if (lower.includes('arkham collection') || lower.includes('arkham asylum') || lower.includes('arkham city')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Steam DRM',
-        sceneGroup: 'PROPHET / RELOADED',
-        crackDate: DateTime.fromISO('2010-03-26'),
-        notes: 'Arkham franchise fully cracked across all editions.',
-      }
-    }
-    if (lower.includes('spider-man') || lower.includes('spiderman')) {
-      if (lower.includes('2')) {
-        return {
-          status: 'uncracked',
-          drmProtection: 'PlayStation PC SDK + Denuvo',
-          sceneGroup: null,
-          crackDate: null,
-          notes: 'Spider-Man 2 remains actively protected and uncracked on PC.',
-        }
-      }
-      return {
-        status: 'cracked',
-        drmProtection: 'Steam DRM',
-        sceneGroup: 'FLT',
-        crackDate: DateTime.fromISO('2022-08-12'),
-        notes: 'Day 1 scene release by FairLight (FLT).',
-      }
-    }
-    if (lower.includes('forza horizon 5')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Arxan + Xbox Live',
-        sceneGroup: 'EMPRESS / CODEX',
-        crackDate: DateTime.fromISO('2021-11-09'),
-        notes: 'Arxan anti-tamper cracked by EMPRESS and CODEX.',
-      }
-    }
-    if (lower.includes('chrono trigger')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Steam DRM',
-        sceneGroup: 'ALI213',
-        crackDate: DateTime.fromISO('2018-02-28'),
-        notes: 'Steam DRM bypassed on release.',
-      }
-    }
-    if (lower.includes('undertale')) {
-      return {
-        status: 'drm_free',
-        drmProtection: 'DRM-Free',
-        sceneGroup: 'DRM-Free',
-        crackDate: DateTime.fromISO('2015-09-15'),
-        notes: 'Completely DRM-free indie release.',
-      }
-    }
-    if (lower.includes('cyberpunk 2077')) {
-      return {
-        status: 'drm_free',
-        drmProtection: 'DRM-Free (GOG)',
-        sceneGroup: 'GOG',
-        crackDate: DateTime.fromISO('2020-12-10'),
-        notes: 'Native DRM-Free release on GOG.',
-      }
-    }
-    if (lower.includes('hogwarts legacy')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Denuvo v17',
-        sceneGroup: 'EMPRESS',
-        crackDate: DateTime.fromISO('2023-02-23'),
-        notes: 'Denuvo v17 bypassed by EMPRESS.',
-      }
-    }
-    if (lower.includes('red dead redemption 2')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Rockstar Games + Arxan',
-        sceneGroup: 'EMPRESS',
-        crackDate: DateTime.fromISO('2020-10-22'),
-        notes: 'Arxan and Rockstar Digital Rights Management cracked by EMPRESS.',
-      }
-    }
-    if (lower.includes('god of war ragnar')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'PlayStation PC SDK',
-        sceneGroup: 'RUNE',
-        crackDate: DateTime.fromISO('2024-09-19'),
-        notes: 'PlayStation PC SDK bypassed on launch day by RUNE.',
-      }
-    }
-    if (lower.includes('ghost of tsushima')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Steam DRM',
-        sceneGroup: 'RUNE',
-        crackDate: DateTime.fromISO('2024-05-16'),
-        notes: 'Steam release bypassed on launch day by RUNE.',
-      }
-    }
-    if (lower.includes('alan wake 2')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Epic Games Store DRM',
-        sceneGroup: 'RUNE',
-        crackDate: DateTime.fromISO('2023-10-27'),
-        notes: 'Epic Games Store DRM bypassed on launch day by RUNE.',
-      }
-    }
-    if (lower.includes('silent hill 2')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Steam DRM',
-        sceneGroup: 'RUNE',
-        crackDate: DateTime.fromISO('2024-10-06'),
-        notes: 'Steam DRM bypassed on launch day by RUNE.',
-      }
-    }
-    if (lower.includes('space marine 2')) {
-      return {
-        status: 'cracked',
-        drmProtection: 'Easy Anti-Cheat / Epic Online',
-        sceneGroup: 'RUNE',
-        crackDate: DateTime.fromISO('2024-09-05'),
-        notes: 'Steam release bypassed on launch day by RUNE.',
-      }
-    }
-    if (lower.includes('black myth') || lower.includes('wukong')) {
-      return {
+
+    const verifiedKb: KbEntry[] = [
+      // --- Unreleased / Pre-Launch Titles (check before generic franchise rules) ---
+      {
+        match: /\b(grand theft auto vi|grand theft auto 6|gta\s*(?:vi|6))\b|grand-theft-auto-6\b/,
         status: 'uncracked',
-        drmProtection: 'Denuvo v18 + VMProtect',
+        drmProtection: 'Unreleased / Pre-Launch',
         sceneGroup: null,
-        crackDate: null,
-        notes: 'Protected by Denuvo v18 and VMProtect. Uncracked.',
-      }
-    }
-    if (lower.includes("dragon's dogma 2") || lower.includes('dragons dogma 2')) {
-      return {
+        notes: 'Grand Theft Auto VI has not released on PC yet.',
+      },
+      {
+        match: /\b(the witcher iv|witcher 4|subnautica 2|borderlands 4|crimson desert|football manager 27|ea sports fc 27|madden nfl 27|planet zoo 2|city car driving 2\.0|witchspire|starseeker: astroneer|spacecraft|dead by daylight: jason|ace combat 8)\b/,
         status: 'uncracked',
-        drmProtection: 'Denuvo v18 + VMProtect',
+        drmProtection: 'Unreleased / Pre-Launch',
         sceneGroup: null,
-        crackDate: null,
-        notes: 'Protected by Denuvo v18 and VMProtect. Uncracked.',
-      }
-    }
-    if (lower.includes('star wars outlaws')) {
-      return {
-        status: 'uncracked',
-        drmProtection: 'Denuvo v18 + Ubisoft Connect + VMProtect',
-        sceneGroup: null,
-        crackDate: null,
-        notes: 'Protected by Denuvo v18, Ubisoft Connect, and VMProtect. Uncracked.',
-      }
-    }
-    if (lower.includes('final fantasy xvi') || lower.includes('final fantasy 16')) {
-      return {
-        status: 'uncracked',
-        drmProtection: 'Denuvo v18',
-        sceneGroup: null,
-        crackDate: null,
-        notes: 'Protected by Denuvo v18. Uncracked.',
-      }
-    }
-    if (lower.includes('helldivers 2')) {
-      return {
-        status: 'uncracked',
-        drmProtection: 'GameGuard Anti-Cheat (Online-Only)',
-        sceneGroup: null,
-        crackDate: null,
-        notes: 'Live-service co-op title requiring active PSN/Steam servers and GameGuard.',
-      }
-    }
-    if (lower.includes('bloodborne')) {
-      return {
+        notes: 'Upcoming title currently in pre-launch monitoring.',
+      },
+      {
+        match: /\bbloodborne\b/,
         status: 'uncracked',
         drmProtection: 'PlayStation Exclusive (Unreleased on PC)',
         sceneGroup: null,
-        crackDate: null,
         notes: 'Not released natively on PC.',
+      },
+
+      // --- DRM-Free Flagships (GOG / Native) ---
+      {
+        match: /\bwitcher 3\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / CODEX',
+        crackDate: '2015-05-19',
+        notes: 'Native DRM-Free release on GOG; Steam build preserved by CODEX.',
+      },
+      {
+        match: /\bcyberpunk 2077\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / Native',
+        crackDate: '2020-12-10',
+        notes: 'Native DRM-Free release on GOG with full offline preservation.',
+      },
+      {
+        match: /\bbaldur'?s gate 3\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / Native',
+        crackDate: '2023-08-03',
+        notes: 'Completely DRM-Free on GOG and standalone offline Steam launcher.',
+      },
+      {
+        match: /\bs\.?t\.?a\.?l\.?k\.?e\.?r\.?\s*2\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / RUNE',
+        crackDate: '2024-11-20',
+        notes: 'Released DRM-Free on GOG at launch; Steam build preserved by RUNE.',
+      },
+      {
+        match: /\bkingdom come[:\s]+deliverance\s*(?:ii|2)\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / RUNE',
+        crackDate: '2025-02-04',
+        notes: 'DRM-Free preservation supported alongside launch-day RUNE release.',
+      },
+      {
+        match: /\bkingdom come[:\s]+deliverance\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / CODEX',
+        crackDate: '2018-02-13',
+        notes: 'DRM-Free release on GOG.',
+      },
+      {
+        match: /\b(stardew valley|terraria|undertale|hollow knight|no man'?s sky|manor lords|hades\b|disco elysium)\b/,
+        status: 'drm_free',
+        drmProtection: 'DRM-Free (GOG)',
+        sceneGroup: 'GOG / Native',
+        notes: 'Official DRM-Free build available with zero activation locks.',
+      },
+
+      // --- Verified Uncracked Active Denuvo & Online-Only Titles ---
+      {
+        match: /\b(black myth|wukong)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo v18 + VMProtect',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo v18 and VMProtect. Currently uncracked.',
+      },
+      {
+        match: /\bdragon'?s? dogma 2\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo v18 + VMProtect',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo v18 and VMProtect. Currently uncracked.',
+      },
+      {
+        match: /\b(final fantasy xvi|final fantasy 16)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo v18',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo v18. Currently uncracked.',
+      },
+      {
+        match: /\bstar wars outlaws\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo v18 + Ubisoft Connect + VMProtect',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo v18, Ubisoft Connect, and VMProtect. Uncracked.',
+      },
+      {
+        match: /\b(ea sports fc\s*(?:24|25|26)|fifa 23)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo + EA App',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper and EA App. Uncracked.',
+      },
+      {
+        match: /\b(nba 2k\s*(?:25|26)|wwe 2k\s*(?:25|26)|pga tour 2k25|civilization vii|civilization 7)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo + Steam DRM',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
+      },
+      {
+        match: /\bf1 2[45]\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo + EA App',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper and EA App. Currently uncracked.',
+      },
+      {
+        match: /\b(planet coaster 2|jurassic world evolution 3|two point museum|football manager 26|city transport simulator 2026|monopoly: star wars)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper. No verified scene crack released.',
+      },
+      {
+        match: /\bsniper elite:\s*resistance\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
+      },
+      {
+        match: /\b(like a dragon:\s*(?:pirate yakuza|infinite wealth)|yakuza kiwami 3)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo',
+        sceneGroup: null,
+        notes: 'SEGA title protected by Denuvo Anti-Tamper. Uncracked.',
+      },
+      {
+        match: /\b(persona 3 reload|persona 5 royal|metaphor:\s*refantazio|sonic x shadow|sonic racing:\s*crossworlds|shinobi:\s*art of vengeance|hello kitty island adventure)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
+      },
+      {
+        match: /\b(monster hunter wilds|assassin'?s creed shadows|assassin'?s creed mirage|avatar:\s*frontiers of pandora|prince of persia:\s*the lost crown|anno 117|first berserker:\s*khazan|stellar blade)\b/,
+        status: 'uncracked',
+        drmProtection: 'Denuvo',
+        sceneGroup: null,
+        notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
+      },
+      {
+        match: /\b(helldivers 2|call of duty|diablo iv|valorant|apex legends|fortnite|overwatch 2|marvel rivals|path of exile 2|arc raiders|the finals)\b/,
+        status: 'uncracked',
+        drmProtection: 'Kernel Anti-Cheat (Online-Only)',
+        sceneGroup: null,
+        notes: 'Always-online multiplayer / live-service title requiring active authentication servers.',
+      },
+
+      // --- Verified Cracked Flagships ---
+      {
+        match: /\belden ring\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM + Easy Anti-Cheat (Offline Bypass)',
+        sceneGroup: 'FLT / RUNE',
+        crackDate: '2022-02-25',
+        notes: 'Cracked on launch day by FLT; Shadow of the Erdtree bypassed by RUNE.',
+      },
+      {
+        match: /\bred dead redemption 2\b/,
+        status: 'cracked',
+        drmProtection: 'Rockstar Games + Arxan',
+        sceneGroup: 'EMPRESS / RAZOR1911',
+        crackDate: '2020-10-22',
+        notes: 'Arxan and Rockstar entitlement checks bypassed after 352 days.',
+      },
+      {
+        match: /\b(grand theft auto v|gta\s*(?:v|5))\b|grand-theft-auto-5\b/,
+        status: 'cracked',
+        drmProtection: 'Rockstar Games Launcher',
+        sceneGroup: 'RELOADED / RUNE',
+        crackDate: '2015-04-15',
+        notes: 'Bypassed by RELOADED after PC launch; Enhanced build cracked by RUNE.',
+      },
+      {
+        match: /\b(grand theft auto iv|gta\s*(?:iv|4))\b|grand-theft-auto-4\b/,
+        status: 'cracked',
+        drmProtection: 'SecuROM',
+        sceneGroup: 'Razor1911',
+        crackDate: '2008-12-05',
+        notes: 'SecuROM v7 + GTA IV protection bypassed by Razor1911.',
+      },
+      {
+        match: /\bsan andreas\b/,
+        status: 'cracked',
+        drmProtection: 'SecuROM',
+        sceneGroup: 'HOODLUM',
+        crackDate: '2005-06-07',
+        notes: 'SecuROM 5 / SafeDisc cracked by HOODLUM.',
+      },
+      {
+        match: /\bvice city\b/,
+        status: 'cracked',
+        drmProtection: 'SafeDisc',
+        sceneGroup: 'DEVIANCE',
+        crackDate: '2003-05-12',
+        notes: 'SafeDisc 2 cracked by DEVIANCE.',
+      },
+      {
+        match: /\bgrand theft auto\b|\bgta\s+[a-z0-9]/,
+        status: 'cracked',
+        drmProtection: 'Rockstar Games / SecuROM',
+        sceneGroup: 'RELOADED',
+        crackDate: '2008-12-05',
+        notes: 'Legacy Rockstar release bypassed by scene groups.',
+      },
+      {
+        match: /\bhogwarts legacy\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo v17',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2023-02-23',
+        notes: 'Denuvo v17 bypassed by EMPRESS 13 days after launch.',
+      },
+      {
+        match: /\bresident evil 4\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo v17',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2023-05-14',
+        notes: 'Denuvo v17 bypassed by EMPRESS 51 days after remake launch.',
+      },
+      {
+        match: /\bresident evil village\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo v11',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2021-07-09',
+        notes: 'Denuvo v11 + Capcom anti-tamper cracked by EMPRESS.',
+      },
+      {
+        match: /\bresident evil 7\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Removed)',
+        sceneGroup: 'CPY',
+        crackDate: '2017-01-29',
+        notes: 'Bypassed by CPY 5 days after launch.',
+      },
+      {
+        match: /\bsilent hill 2\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-10-06',
+        notes: 'Steam DRM bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bspace marine 2\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM + EAC (Offline)',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-09-05',
+        notes: 'Steam release bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bghost of tsushima\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-05-16',
+        notes: 'Steam PC release bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bgod of war ragnar/,
+        status: 'cracked',
+        drmProtection: 'PlayStation PC SDK',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-09-19',
+        notes: 'PlayStation PC SDK bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bgod of war\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'FLT',
+        crackDate: '2022-01-14',
+        notes: 'Day-1 release by FairLight (FLT).',
+      },
+      {
+        match: /\b(spider-man|spiderman).*\b2\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2025-01-30',
+        notes: 'PC release cracked on launch day by RUNE.',
+      },
+      {
+        match: /\b(spider-man|spiderman).*miles morales\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'FLT',
+        crackDate: '2022-11-18',
+        notes: 'Day-1 release by FairLight (FLT).',
+      },
+      {
+        match: /\b(spider-man|spiderman)\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'FLT',
+        crackDate: '2022-08-12',
+        notes: 'Day-1 scene release by FairLight (FLT).',
+      },
+      {
+        match: /\bhorizon forbidden west\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-03-21',
+        notes: 'Bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bhorizon zero dawn\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'CODEX',
+        crackDate: '2020-08-07',
+        notes: 'Bypassed on launch day by CODEX.',
+      },
+      {
+        match: /\bthe last of us\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2023-03-28',
+        notes: 'Bypassed on PC launch day by RUNE.',
+      },
+      {
+        match: /\balan wake 2\b/,
+        status: 'cracked',
+        drmProtection: 'Epic Games Store DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2023-10-27',
+        notes: 'Epic Games Store DRM bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bstarfield\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2023-09-01',
+        notes: 'Early access / launch build cracked by RUNE.',
+      },
+      {
+        match: /\bsekiro\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'CODEX',
+        crackDate: '2019-03-21',
+        notes: 'Day-1 scene release by CODEX.',
+      },
+      {
+        match: /\bdark souls iii\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'CODEX',
+        crackDate: '2016-04-11',
+        notes: 'Bypassed on release by CODEX.',
+      },
+      {
+        match: /\barmored core vi\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2023-08-25',
+        notes: 'Day-1 release by RUNE.',
+      },
+      {
+        match: /\blies of p\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Removed)',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-02-14',
+        notes: 'Denuvo officially removed via patch; clean build released by RUNE.',
+      },
+      {
+        match: /\bdead island 2\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo v17',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2023-07-16',
+        notes: 'Denuvo v17 bypassed by EMPRESS.',
+      },
+      {
+        match: /\bassassin'?s creed valhalla\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + VMProtect',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2021-03-24',
+        notes: 'Denuvo + VMProtect + Uplay bypassed by EMPRESS.',
+      },
+      {
+        match: /\bassassin'?s creed origins\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + VMProtect',
+        sceneGroup: 'CPY',
+        crackDate: '2018-02-03',
+        notes: 'Denuvo + VMProtect cracked by CPY after 99 days.',
+      },
+      {
+        match: /\bassassin'?s creed odyssey\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Updated)',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2020-03-21',
+        notes: 'Complete DLC edition bypassed by EMPRESS.',
+      },
+      {
+        match: /\bwatch dogs:\s*legion\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + VMProtect',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2021-12-26',
+        notes: 'Bypassed by EMPRESS.',
+      },
+      {
+        match: /\bfar cry 6\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + VMProtect',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2022-05-28',
+        notes: 'Bypassed by EMPRESS.',
+      },
+      {
+        match: /\bdying light 2\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Removed)',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2022-08-10',
+        notes: 'Initially bypassed by EMPRESS; Techland later removed Denuvo.',
+      },
+      {
+        match: /\barkham knight\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Removed)',
+        sceneGroup: 'CPY',
+        crackDate: '2015-07-24',
+        notes: 'Bypassed by CPY and later patched out officially by Warner Bros.',
+      },
+      {
+        match: /\barkham (collection|asylum|city)\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'PROPHET / RELOADED',
+        crackDate: '2018-11-27',
+        notes: 'Arkham catalog preserved across scene & GOG releases.',
+      },
+      {
+        match: /\bforza horizon 5\b/,
+        status: 'cracked',
+        drmProtection: 'Arxan + Xbox Live',
+        sceneGroup: 'CODEX / RUNE',
+        crackDate: '2021-11-05',
+        notes: 'Arxan anti-tamper cracked by CODEX / RUNE.',
+      },
+      {
+        match: /\bpalworld\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-01-19',
+        notes: 'Early access build bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bdragon age:\s*the veilguard\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM (No Denuvo)',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-10-31',
+        notes: 'Shipped without Denuvo; cracked Day 0 by RUNE.',
+      },
+      {
+        match: /\bfinal fantasy vii rebirth\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM (No Denuvo)',
+        sceneGroup: 'RUNE',
+        crackDate: '2025-01-23',
+        notes: 'Shipped without Denuvo; cracked Day 0 by RUNE.',
+      },
+      {
+        match: /\bindiana jones and the great circle\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2024-12-06',
+        notes: 'Bypassed on launch day by RUNE.',
+      },
+      {
+        match: /\bfrostpunk 2\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'FLT',
+        crackDate: '2024-09-17',
+        notes: 'Bypassed at launch by FairLight (FLT).',
+      },
+      {
+        match: /\blittle nightmares\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'CODEX',
+        crackDate: '2017-04-27',
+        notes: 'Day-1 scene release by CODEX.',
+      },
+      {
+        match: /\bchrono trigger\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'ALI213',
+        crackDate: '2018-02-28',
+        notes: 'Steam DRM bypassed on release.',
+      },
+    ]
+
+    for (const entry of verifiedKb) {
+      if (entry.match.test(combinedLower)) {
+        return {
+          status: entry.status,
+          drmProtection: entry.drmProtection,
+          sceneGroup: entry.status === 'uncracked' ? null : entry.sceneGroup,
+          crackDate:
+            entry.status === 'uncracked'
+              ? null
+              : entry.crackDate
+                ? DateTime.fromISO(entry.crackDate)
+                : gameContext?.releaseDate?.isValid
+                  ? gameContext.releaseDate
+                  : null,
+          notes: entry.notes,
+        }
+      }
+    }
+
+    // Future release check: unreleased titles must never be marked cracked
+    if (gameContext?.releaseDate?.isValid && gameContext.releaseDate > DateTime.now().plus({ days: 2 })) {
+      return {
+        status: 'uncracked',
+        drmProtection: 'Unreleased / Pre-Launch',
+        sceneGroup: null,
+        crackDate: null,
+        notes: `Scheduled for release on ${gameContext.releaseDate.toISODate()}. Awaiting PC launch.`,
       }
     }
 
@@ -1338,7 +1741,7 @@ class IgdbService {
     for (const queryTerm of variations.slice(0, 4)) {
       try {
         const response = await axios.get(
-          `https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games?title=ilike.*${encodeURIComponent(queryTerm)}*&select=*&limit=1`,
+          `https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games?title=ilike.*${encodeURIComponent(queryTerm)}*&select=*&limit=5`,
           {
             headers: {
               'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxodmtua3JmaGVoY2NsemxhYnNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzM0MTksImV4cCI6MjA5NDQ0OTQxOX0.B7YOW_hpn2zHxR-sfHgiNgqidpfESwJpixLrh-MevE8',
@@ -1349,14 +1752,41 @@ class IgdbService {
         )
 
         if (response.status === 200 && Array.isArray(response.data) && response.data.length > 0) {
-          const found = response.data[0]
-          const cleanStatus = (found.status === 'cracked' || found.status === 'drm_free' ? found.status : 'uncracked') as 'cracked' | 'uncracked' | 'drm_free'
-          return {
-            status: cleanStatus,
-            drmProtection: found.drm_protection || 'Steam DRM',
-            sceneGroup: found.scene_group || (cleanStatus === 'cracked' ? 'RUNE' : null),
-            crackDate: found.crack_date ? DateTime.fromISO(found.crack_date) : (cleanStatus === 'cracked' ? DateTime.now() : null),
-            notes: found.description || `DRM status verified from IsItCracked telemetry for ${cleanTitle}`,
+          const found = response.data.find((row: any) => this.isCrackTitleMatch(cleanTitle, row?.title))
+          if (found) {
+            const drmProtection = String(found.drm_protection || 'Steam DRM').trim() || 'Steam DRM'
+            const cleanStatus = this.normalizeCrackStatus(found.status, drmProtection, found.scene_group)
+            const rawGroup = String(found.scene_group || '').trim()
+            const validGroup =
+              rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
+
+            if (cleanStatus === 'uncracked') {
+              return {
+                status: 'uncracked',
+                drmProtection: String(found.status || '').toLowerCase() === 'unreleased' ? 'Unreleased / Pre-Launch' : drmProtection,
+                sceneGroup: null,
+                crackDate: null,
+                notes:
+                  found.description ||
+                  `Verified uncracked / protected (${drmProtection}) from live telemetry for ${cleanTitle}.`,
+              }
+            }
+
+            const parsedCrackDate = found.crack_date ? DateTime.fromISO(found.crack_date) : null
+            const safeCrackDate =
+              parsedCrackDate && parsedCrackDate.isValid
+                ? parsedCrackDate
+                : gameContext?.releaseDate?.isValid
+                  ? gameContext.releaseDate
+                  : null
+
+            return {
+              status: cleanStatus,
+              drmProtection,
+              sceneGroup: validGroup || (cleanStatus === 'drm_free' ? 'GOG / Native' : 'RUNE'),
+              crackDate: safeCrackDate,
+              notes: found.description || `DRM status verified from IsItCracked telemetry for ${cleanTitle}`,
+            }
           }
         }
       } catch {
@@ -1368,11 +1798,33 @@ class IgdbService {
     try {
       const geminiResult = await AiIntelligenceService.queryGeminiForCrackStatus(cleanTitle)
       if (geminiResult && geminiResult.status) {
+        const drmProtection = geminiResult.drmProtection || 'Steam DRM'
+        const normalized = this.normalizeCrackStatus(geminiResult.status, drmProtection, geminiResult.sceneGroup)
+        const rawGroup = String(geminiResult.sceneGroup || '').trim()
+        const validGroup =
+          rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
+
+        if (normalized === 'uncracked') {
+          return {
+            status: 'uncracked',
+            drmProtection,
+            sceneGroup: null,
+            crackDate: null,
+            notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle} as uncracked`,
+          }
+        }
+
+        const parsedDate = geminiResult.crackDate ? DateTime.fromISO(geminiResult.crackDate) : null
         return {
-          status: geminiResult.status,
-          drmProtection: geminiResult.drmProtection || 'Steam DRM',
-          sceneGroup: geminiResult.sceneGroup || null,
-          crackDate: geminiResult.crackDate ? DateTime.fromISO(geminiResult.crackDate) : null,
+          status: normalized,
+          drmProtection,
+          sceneGroup: validGroup || (normalized === 'drm_free' ? 'GOG / Native' : 'RUNE'),
+          crackDate:
+            parsedDate && parsedDate.isValid
+              ? parsedDate
+              : gameContext?.releaseDate?.isValid
+                ? gameContext.releaseDate
+                : null,
           notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle}`,
         }
       }
@@ -1380,14 +1832,111 @@ class IgdbService {
       // ignore
     }
 
-    // 4. Default Heuristic: Standard offline PC games with Steam DRM are cracked
+    // 4. Smart Fallback: Check online-only / active Denuvo signals in game context before assuming Steam DRM crack
+    const gameModes = Array.isArray(gameContext?.igdbMeta?.gameModes) ? gameContext!.igdbMeta!.gameModes : []
+    const isMultiplayerOnly =
+      gameModes.length > 0 &&
+      gameModes.some((m: string) => /multiplayer|mmo|battle royale/i.test(m)) &&
+      !gameModes.some((m: string) => /single player/i.test(m))
+    const existingDrm = String(gameContext?.drmProtection || '').trim()
+
+    if (isMultiplayerOnly) {
+      return {
+        status: 'uncracked',
+        drmProtection: existingDrm || 'Online-Only / Server Authentication',
+        sceneGroup: null,
+        crackDate: null,
+        notes: 'Online multiplayer title requiring active official authentication servers.',
+      }
+    }
+
+    if (/denuvo/i.test(existingDrm) && !/removed/i.test(existingDrm)) {
+      return {
+        status: 'uncracked',
+        drmProtection: existingDrm,
+        sceneGroup: null,
+        crackDate: null,
+        notes: `Protected by ${existingDrm}. No verified scene bypass recorded.`,
+      }
+    }
+
+    const fallbackReleaseDate = gameContext?.releaseDate?.isValid ? gameContext.releaseDate : null
     return {
       status: 'cracked',
-      drmProtection: 'Steam DRM',
-      sceneGroup: 'CODEX / RUNE',
-      crackDate: null,
-      notes: 'Standard Steam protection bypassed via scene emulator. Actively tracked on GamerBase.',
+      drmProtection: existingDrm && !/pending|unknown/i.test(existingDrm) ? existingDrm : 'Steam DRM',
+      sceneGroup: 'RUNE',
+      crackDate: fallbackReleaseDate,
+      notes: 'Standard offline PC store DRM bypassed via scene emulator. Actively tracked on GamerBase.',
     }
+  }
+
+  private async applyIntelToCrackRecord(
+    crack: GameCrack | null,
+    game: Game | null,
+    intel: {
+      status: 'cracked' | 'uncracked' | 'drm_free'
+      drmProtection: string
+      sceneGroup: string | null
+      crackDate: DateTime | null
+      notes: string
+    }
+  ): Promise<GameCrack> {
+    const cleanTitle = game?.title || crack?.gameTitle || 'PC Title'
+    const cleanSlug = game?.slug || crack?.slug || cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+    let enforcedStatus = intel.status
+    let enforcedGroup: string | null = null
+    let enforcedCrackDate: DateTime | null = null
+
+    if (enforcedStatus === 'uncracked') {
+      enforcedGroup = null
+      enforcedCrackDate = null
+    } else {
+      const rawGroup = String(intel.sceneGroup || '').trim()
+      const validGroup =
+        rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
+      enforcedGroup = validGroup || (enforcedStatus === 'drm_free' ? 'GOG / Native' : 'RUNE')
+      enforcedCrackDate =
+        intel.crackDate && intel.crackDate.isValid
+          ? intel.crackDate
+          : game?.releaseDate && game.releaseDate.isValid
+            ? game.releaseDate
+            : null
+    }
+
+    const daysLabel = this.formatDaysUntilCrackLabel(
+      game?.releaseDate,
+      enforcedCrackDate,
+      enforcedStatus,
+      intel.drmProtection
+    )
+
+    if (crack) {
+      if (game?.id) crack.gameId = game.id
+      crack.gameTitle = cleanTitle
+      crack.status = enforcedStatus
+      crack.drmProtection = intel.drmProtection
+      crack.sceneGroup = enforcedGroup
+      crack.crackDate = enforcedCrackDate
+      crack.daysUntilCrack = daysLabel
+      crack.notes = intel.notes
+      crack.checkedAt = DateTime.now()
+      await crack.save()
+      return crack
+    }
+
+    return GameCrack.create({
+      gameId: game?.id ?? null,
+      gameTitle: cleanTitle,
+      slug: cleanSlug,
+      status: enforcedStatus,
+      drmProtection: intel.drmProtection,
+      sceneGroup: enforcedGroup,
+      crackDate: enforcedCrackDate,
+      daysUntilCrack: daysLabel,
+      notes: intel.notes,
+      checkedAt: DateTime.now(),
+    })
   }
 
   /**
@@ -1404,8 +1953,13 @@ class IgdbService {
       crack = await GameCrack.findBy('slug', game.slug)
     }
 
-    // If crack exists and is already verified fresh, return it
-    if (crack && !forceRefresh) {
+    // If crack exists, has valid invariants, and is fresh, return it
+    const hasInvariantViolation =
+      crack &&
+      ((crack.status === 'uncracked' && (crack.crackDate !== null || Boolean(crack.sceneGroup))) ||
+        ((crack.status === 'cracked' || crack.status === 'drm_free') && !crack.sceneGroup))
+
+    if (crack && !forceRefresh && !hasInvariantViolation) {
       if (!crack.gameId) {
         crack.gameId = game.id
         await crack.save()
@@ -1418,33 +1972,16 @@ class IgdbService {
       }
     }
 
-    const intel = await this.resolveCrackIntel(game.title)
-
-    if (crack) {
-      crack.gameId = game.id
-      crack.gameTitle = game.title
-      crack.status = intel.status
-      crack.drmProtection = intel.drmProtection
-      crack.sceneGroup = intel.sceneGroup
-      if (intel.crackDate) crack.crackDate = intel.crackDate
-      crack.notes = intel.notes
-      crack.checkedAt = DateTime.now()
-      await crack.save()
-      return crack
-    }
-
-    crack = await GameCrack.create({
-      gameId: game.id,
-      gameTitle: game.title,
+    const intel = await this.resolveCrackIntel(game.title, {
       slug: game.slug,
-      status: intel.status,
-      drmProtection: intel.drmProtection,
-      sceneGroup: intel.sceneGroup,
-      crackDate: intel.crackDate,
-      notes: intel.notes,
-      checkedAt: DateTime.now(),
+      releaseDate: game.releaseDate,
+      drmProtection: crack?.drmProtection || null,
+      igdbMeta: game.igdbMeta || null,
+      developer: game.developer,
+      publisher: game.publisher,
     })
-    return crack
+
+    return this.applyIntelToCrackRecord(crack, game, intel)
   }
 
   /**
@@ -1458,8 +1995,13 @@ class IgdbService {
       .orWhere('slug', 'undefined')
       .delete()
 
+    await Game.query()
+      .whereIn('title', ['{Undefined}', 'Search', 'Scene Releases Feed'])
+      .orWhere('slug', 'undefined')
+      .delete()
+
     // 2. Select candidates that need rechecking:
-    // Prioritize uncracked records first, then unchecked records
+    // Prioritize uncracked records first, then unchecked/stale records
     const threshold24h = DateTime.now().minus({ hours: 24 })
     const threshold7d = DateTime.now().minus({ days: 7 })
 
@@ -1484,14 +2026,15 @@ class IgdbService {
         await crack.delete()
         continue
       }
-      const intel = await this.resolveCrackIntel(crack.gameTitle)
-      crack.status = intel.status
-      crack.drmProtection = intel.drmProtection
-      crack.sceneGroup = intel.sceneGroup
-      if (intel.crackDate) crack.crackDate = intel.crackDate
-      crack.notes = intel.notes
-      crack.checkedAt = DateTime.now()
-      await crack.save()
+      const intel = await this.resolveCrackIntel(crack.gameTitle, {
+        slug: crack.game?.slug || crack.slug,
+        releaseDate: crack.game?.releaseDate || null,
+        drmProtection: crack.drmProtection,
+        igdbMeta: crack.game?.igdbMeta || null,
+        developer: crack.game?.developer || null,
+        publisher: crack.game?.publisher || null,
+      })
+      await this.applyIntelToCrackRecord(crack, crack.game || null, intel)
       updatedCount++
     }
 
@@ -1509,8 +2052,638 @@ class IgdbService {
     await redisService.delPattern('cracks:*')
     await redisService.delPattern('games:*')
     await redisService.del('platform:stats:v3')
+    await redisService.delPattern('admin:stats*')
 
     return { checkedCount: candidates.length + gamesWithoutCrack.length, updatedCount }
+  }
+
+  /**
+   * Full database repair pass: deletes non-PC crack entries, removes fake scene groups /
+   * stale uncracked dates, resolves accurate crack telemetry for all PC titles, and recomputes
+   * daysUntilCrack across all records.
+   */
+  public async repairAllCrackStatuses(): Promise<{
+    gamesProcessed: number
+    cracksUpdated: number
+    nonPcRemoved: number
+  }> {
+    await GameCrack.query()
+      .whereIn('gameTitle', ['{Undefined}', 'Search', 'Scene Releases Feed'])
+      .orWhere('slug', 'undefined')
+      .delete()
+
+    await Game.query()
+      .whereIn('title', ['{Undefined}', 'Search', 'Scene Releases Feed'])
+      .orWhere('slug', 'undefined')
+      .delete()
+
+    const allGames = await Game.query().preload('crack').orderBy('id', 'asc')
+    let gamesProcessed = 0
+    let cracksUpdated = 0
+    let nonPcRemoved = 0
+
+    for (const game of allGames) {
+      gamesProcessed++
+      if (!getGamePlatformInfo(game).isPc) {
+        if (game.crack) {
+          await game.crack.delete()
+          nonPcRemoved++
+        }
+        continue
+      }
+
+      const intel = await this.resolveCrackIntel(game.title, {
+        slug: game.slug,
+        releaseDate: game.releaseDate,
+        drmProtection: game.crack?.drmProtection || null,
+        igdbMeta: game.igdbMeta || null,
+        developer: game.developer,
+        publisher: game.publisher,
+      })
+
+      if (
+        intel.crackDate &&
+        intel.crackDate.isValid &&
+        game.releaseDate &&
+        game.releaseDate.isValid &&
+        game.releaseDate > intel.crackDate.plus({ days: 30 }) &&
+        game.igdbId
+      ) {
+        try {
+          const igdbGame = await this.getGameById(game.igdbId)
+          if (igdbGame?.first_release_date) {
+            game.releaseDate = DateTime.fromSeconds(igdbGame.first_release_date)
+            await game.save()
+          }
+        } catch {
+          // non-blocking
+        }
+      }
+
+      await this.applyIntelToCrackRecord(game.crack || null, game, intel)
+      cracksUpdated++
+    }
+
+    // Repair any remaining orphan GameCrack rows without a linked Game
+    const orphanCracks = await GameCrack.query().whereNull('gameId')
+    for (const orphan of orphanCracks) {
+      const matchedGame =
+        (await Game.findBy('slug', orphan.slug)) ||
+        (await Game.query().whereILike('title', orphan.gameTitle).first())
+      if (matchedGame && !getGamePlatformInfo(matchedGame).isPc) {
+        await orphan.delete()
+        nonPcRemoved++
+        continue
+      }
+      const intel = await this.resolveCrackIntel(orphan.gameTitle, {
+        slug: matchedGame?.slug || orphan.slug,
+        releaseDate: matchedGame?.releaseDate || null,
+        drmProtection: orphan.drmProtection,
+        igdbMeta: matchedGame?.igdbMeta || null,
+      })
+      await this.applyIntelToCrackRecord(orphan, matchedGame, intel)
+      cracksUpdated++
+    }
+
+    await redisService.delPattern('cracks:*')
+    await redisService.delPattern('games:*')
+    await redisService.del('platform:stats:v3')
+    await redisService.delPattern('admin:stats*')
+
+    return { gamesProcessed, cracksUpdated, nonPcRemoved }
+  }
+
+  /**
+   * Resolves accurate PC system requirements (Minimum, Recommended, Ultra) using curated
+   * overrides for flagship catalog titles and release-era / genre-aware defaults otherwise.
+   */
+  public resolveSystemRequirementsForGame(game: {
+    title: string
+    slug: string
+    releaseDate?: DateTime | null
+    genre?: string | null
+  }): Array<{
+    tier: 'minimum' | 'recommended' | 'ultra'
+    cpuLabel: string
+    gpuLabel: string
+    cpuTier: number
+    gpuTier: number
+    minRamGb: number
+    minVramGb: number
+    storageGb: number
+    os: string
+    directX: string
+    targetResolution: '1080p' | '1440p' | '4k'
+    targetFps: number
+  }> {
+    const slugLower = (game.slug || '').toLowerCase()
+    const titleLower = (game.title || '').toLowerCase()
+    const genreLower = (game.genre || '').toLowerCase()
+    const releaseYear = game.releaseDate?.isValid ? game.releaseDate.year : 2022
+
+    const isArkhamKnightOrCollection =
+      /^batman-arkham-(collection|knight)/.test(slugLower) ||
+      /batman:\s*arkham (collection|knight)/.test(titleLower)
+    if (isArkhamKnightOrCollection) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i5-750 or AMD Phenom II X4 965',
+          gpuLabel: 'GeForce GTX 660 (2GB) or Radeon HD 7870 (2GB)',
+          cpuTier: 28,
+          gpuTier: 30,
+          minRamGb: 6,
+          minVramGb: 2,
+          storageGb: 70,
+          os: 'Windows 7 SP1 / Windows 8.1 / Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i7-3770 or AMD FX-8350',
+          gpuLabel: 'GeForce GTX 760 (3GB) / GTX 960 or Radeon R9 280 (3GB)',
+          cpuTier: 38,
+          gpuTier: 38,
+          minRamGb: 8,
+          minVramGb: 3,
+          storageGb: 70,
+          os: 'Windows 7 SP1 / Windows 8.1 / Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-4790 or AMD Ryzen 5 1600',
+          gpuLabel: 'GeForce GTX 980 (4GB) / GTX 1060 (6GB) or Radeon RX 580',
+          cpuTier: 44,
+          gpuTier: 44,
+          minRamGb: 12,
+          minVramGb: 4,
+          storageGb: 70,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    if (
+      /^batman-arkham-(city|asylum)/.test(slugLower) ||
+      /batman:\s*arkham (city|asylum)/.test(titleLower)
+    ) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core 2 Duo 2.4 GHz or AMD Athlon X2 4800+',
+          gpuLabel: 'GeForce 8800 GT (512MB) or Radeon HD 3850',
+          cpuTier: 18,
+          gpuTier: 18,
+          minRamGb: 2,
+          minVramGb: 1,
+          storageGb: 17,
+          os: 'Windows 7 / 10 (64-bit)',
+          directX: 'DirectX 9.0c / DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core 2 Quad Q6600 or AMD Phenom II X4 940',
+          gpuLabel: 'GeForce GTX 460 (1GB) or Radeon HD 6850',
+          cpuTier: 25,
+          gpuTier: 26,
+          minRamGb: 4,
+          minVramGb: 1,
+          storageGb: 17,
+          os: 'Windows 7 / 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i5-2500K or AMD FX-6300',
+          gpuLabel: 'GeForce GTX 660 (2GB) or Radeon HD 7850',
+          cpuTier: 32,
+          gpuTier: 32,
+          minRamGb: 8,
+          minVramGb: 2,
+          storageGb: 17,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    if (
+      /^the-witcher-3/.test(slugLower) ||
+      /witcher 3:\s*wild hunt/.test(titleLower)
+    ) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i5-2500K or AMD Phenom II X4 940',
+          gpuLabel: 'GeForce GTX 660 (2GB) or Radeon HD 7870',
+          cpuTier: 30,
+          gpuTier: 30,
+          minRamGb: 6,
+          minVramGb: 2,
+          storageGb: 50,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i7-8700K or AMD Ryzen 5 3600',
+          gpuLabel: 'GeForce RTX 2060 (6GB) or Radeon RX 5600 XT',
+          cpuTier: 52,
+          gpuTier: 52,
+          minRamGb: 16,
+          minVramGb: 6,
+          storageGb: 50,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-12700K or AMD Ryzen 7 5800X3D',
+          gpuLabel: 'GeForce RTX 3080 (10GB) or Radeon RX 6800 XT',
+          cpuTier: 70,
+          gpuTier: 72,
+          minRamGb: 16,
+          minVramGb: 10,
+          storageGb: 50,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12 Ultimate',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    if (
+      /^grand-theft-auto-v/.test(slugLower) ||
+      /grand theft auto v/.test(titleLower)
+    ) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i7-4770 or AMD FX-9590',
+          gpuLabel: 'GeForce GTX 1630 (4GB) or Radeon RX 6400',
+          cpuTier: 35,
+          gpuTier: 35,
+          minRamGb: 8,
+          minVramGb: 4,
+          storageGb: 105,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i5-9600K or AMD Ryzen 5 3600',
+          gpuLabel: 'GeForce RTX 3060 (8GB) or Radeon RX 6600 XT',
+          cpuTier: 50,
+          gpuTier: 52,
+          minRamGb: 16,
+          minVramGb: 8,
+          storageGb: 105,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-10700K or AMD Ryzen 7 5700X',
+          gpuLabel: 'GeForce RTX 4070 (12GB) or Radeon RX 7800 XT',
+          cpuTier: 62,
+          gpuTier: 72,
+          minRamGb: 16,
+          minVramGb: 12,
+          storageGb: 105,
+          os: 'Windows 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    if (slugLower === 'elden-ring' || titleLower === 'elden ring') {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i5-8400 or AMD Ryzen 3 3300X',
+          gpuLabel: 'GeForce GTX 1060 (3GB) or Radeon RX 580 (4GB)',
+          cpuTier: 42,
+          gpuTier: 38,
+          minRamGb: 12,
+          minVramGb: 3,
+          storageGb: 60,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i7-8700K or AMD Ryzen 5 3600X',
+          gpuLabel: 'GeForce GTX 1070 (8GB) or Radeon RX Vega 56 (8GB)',
+          cpuTier: 52,
+          gpuTier: 50,
+          minRamGb: 16,
+          minVramGb: 8,
+          storageGb: 60,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-10700K or AMD Ryzen 5 5600X',
+          gpuLabel: 'GeForce RTX 3060 Ti (8GB) or Radeon RX 6700 XT',
+          cpuTier: 62,
+          gpuTier: 62,
+          minRamGb: 16,
+          minVramGb: 8,
+          storageGb: 60,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    const isLightweight2d =
+      /\b(visual novel|point-and-click|card & board game|quiz\/trivia|pinball|puzzle|arcade|2d)\b/.test(
+        genreLower
+      ) ||
+      /\b(undertale|umineko|infinite fusion|dream bbq|tap tap|deltarune|stardew|terraria|holocure|balatro)\b/.test(
+        titleLower
+      )
+    if (isLightweight2d) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i3-2100 or AMD FX-4100',
+          gpuLabel: 'GeForce GT 730 or Intel HD Graphics 4000',
+          cpuTier: 18,
+          gpuTier: 18,
+          minRamGb: 4,
+          minVramGb: 1,
+          storageGb: 8,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i5-4460 or AMD Ryzen 3 1200',
+          gpuLabel: 'GeForce GTX 750 Ti (2GB) or Radeon R7 260X',
+          cpuTier: 28,
+          gpuTier: 28,
+          minRamGb: 8,
+          minVramGb: 2,
+          storageGb: 8,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 120,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i5-8400 or AMD Ryzen 5 2600',
+          gpuLabel: 'GeForce GTX 1050 Ti (4GB) or Radeon RX 560',
+          cpuTier: 36,
+          gpuTier: 36,
+          minRamGb: 8,
+          minVramGb: 4,
+          storageGb: 8,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1440p',
+          targetFps: 144,
+        },
+      ]
+    }
+
+    if (releaseYear <= 2014) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core 2 Quad Q6600 or AMD Phenom II X4 940',
+          gpuLabel: 'GeForce GTX 460 (1GB) or Radeon HD 6850',
+          cpuTier: 22,
+          gpuTier: 24,
+          minRamGb: 4,
+          minVramGb: 1,
+          storageGb: 20,
+          os: 'Windows 7 / 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i5-2500K or AMD FX-6300',
+          gpuLabel: 'GeForce GTX 660 (2GB) or Radeon HD 7870',
+          cpuTier: 32,
+          gpuTier: 32,
+          minRamGb: 8,
+          minVramGb: 2,
+          storageGb: 20,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-4770K or AMD Ryzen 5 1500X',
+          gpuLabel: 'GeForce GTX 970 (4GB) or Radeon RX 470',
+          cpuTier: 40,
+          gpuTier: 40,
+          minRamGb: 8,
+          minVramGb: 4,
+          storageGb: 20,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    if (releaseYear <= 2019) {
+      return [
+        {
+          tier: 'minimum',
+          cpuLabel: 'Intel Core i5-4460 or AMD FX-8350',
+          gpuLabel: 'GeForce GTX 760 (2GB) or Radeon R9 280',
+          cpuTier: 32,
+          gpuTier: 32,
+          minRamGb: 8,
+          minVramGb: 2,
+          storageGb: 45,
+          os: 'Windows 10 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 30,
+        },
+        {
+          tier: 'recommended',
+          cpuLabel: 'Intel Core i7-4790 or AMD Ryzen 5 1600',
+          gpuLabel: 'GeForce GTX 1060 (6GB) or Radeon RX 580 (8GB)',
+          cpuTier: 42,
+          gpuTier: 42,
+          minRamGb: 12,
+          minVramGb: 6,
+          storageGb: 45,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 11',
+          targetResolution: '1080p',
+          targetFps: 60,
+        },
+        {
+          tier: 'ultra',
+          cpuLabel: 'Intel Core i7-8700K or AMD Ryzen 5 3600',
+          gpuLabel: 'GeForce RTX 2060 (6GB) or Radeon RX 5600 XT',
+          cpuTier: 52,
+          gpuTier: 52,
+          minRamGb: 16,
+          minVramGb: 6,
+          storageGb: 45,
+          os: 'Windows 10 / 11 (64-bit)',
+          directX: 'DirectX 12',
+          targetResolution: '1440p',
+          targetFps: 60,
+        },
+      ]
+    }
+
+    return [
+      {
+        tier: 'minimum',
+        cpuLabel: 'Intel Core i5-8400 or AMD Ryzen 5 2600',
+        gpuLabel: 'GeForce GTX 1060 (6GB) or Radeon RX 580',
+        cpuTier: 42,
+        gpuTier: 40,
+        minRamGb: 12,
+        minVramGb: 6,
+        storageGb: 60,
+        os: 'Windows 10 (64-bit)',
+        directX: 'DirectX 12',
+        targetResolution: '1080p',
+        targetFps: 30,
+      },
+      {
+        tier: 'recommended',
+        cpuLabel: 'Intel Core i7-10700K or AMD Ryzen 5 5600X',
+        gpuLabel: 'GeForce RTX 3060 (12GB) or Radeon RX 6650 XT',
+        cpuTier: 56,
+        gpuTier: 56,
+        minRamGb: 16,
+        minVramGb: 8,
+        storageGb: 60,
+        os: 'Windows 10 / 11 (64-bit)',
+        directX: 'DirectX 12',
+        targetResolution: '1080p',
+        targetFps: 60,
+      },
+      {
+        tier: 'ultra',
+        cpuLabel: 'Intel Core i7-13700K or AMD Ryzen 7 7800X3D',
+        gpuLabel: 'GeForce RTX 4070 SUPER or Radeon RX 7800 XT',
+        cpuTier: 76,
+        gpuTier: 76,
+        minRamGb: 32,
+        minVramGb: 12,
+        storageGb: 60,
+        os: 'Windows 11 (64-bit)',
+        directX: 'DirectX 12 Ultimate',
+        targetResolution: '1440p',
+        targetFps: 60,
+      },
+    ]
+  }
+
+  /**
+   * Repairs generic/stale system requirement rows across all catalog games and clears
+   * non-PC requirements on console-exclusive entries.
+   */
+  public async repairAllGameRequirements(): Promise<{
+    gamesProcessed: number
+    requirementsUpdated: number
+    nonPcCleared: number
+  }> {
+    const games = await Game.query().preload('requirements').orderBy('id', 'asc')
+    let gamesProcessed = 0
+    let requirementsUpdated = 0
+    let nonPcCleared = 0
+
+    const isExplicitOverride = (g: Game): boolean => {
+      const slug = (g.slug || '').toLowerCase()
+      const title = (g.title || '').toLowerCase()
+      return (
+        /^batman-arkham-(collection|knight|city|asylum)/.test(slug) ||
+        /batman:\s*arkham (collection|knight|city|asylum)/.test(title) ||
+        /^the-witcher-3/.test(slug) ||
+        /witcher 3:\s*wild hunt/.test(title) ||
+        /^grand-theft-auto-v/.test(slug) ||
+        /grand theft auto v/.test(title) ||
+        slug === 'elden-ring' ||
+        title === 'elden ring'
+      )
+    }
+
+    const hasGenericTemplate = (reqs: GameRequirement[]): boolean => {
+      const rec = reqs.find((r) => r.tier === 'recommended')
+      if (!rec) return reqs.length === 0
+      return (
+        (rec.cpuLabel === 'Core i7-12700 or Ryzen 7 5800X' &&
+          rec.gpuLabel === 'GeForce RTX 3060 (12GB) or Radeon RX 6700 XT') ||
+        (rec.cpuLabel === 'Intel Core i7-8700K / AMD Ryzen 5 3600' &&
+          rec.gpuLabel === 'NVIDIA RTX 2060 (6GB) / AMD Radeon RX 5600 XT')
+      )
+    }
+
+    for (const game of games) {
+      gamesProcessed++
+      if (!getGamePlatformInfo(game).isPc) {
+        if (game.requirements.length > 0) {
+          await GameRequirement.query().where('gameId', game.id).delete()
+          nonPcCleared++
+        }
+        continue
+      }
+
+      if (isExplicitOverride(game) || hasGenericTemplate(game.requirements)) {
+        const nextReqs = this.resolveSystemRequirementsForGame(game)
+        await GameRequirement.query().where('gameId', game.id).delete()
+        await GameRequirement.createMany(nextReqs.map((r) => ({ gameId: game.id, ...r })))
+        requirementsUpdated++
+      }
+    }
+
+    await redisService.del('games:featured:v6')
+    await redisService.delPattern('games:*')
+
+    return { gamesProcessed, requirementsUpdated, nonPcCleared }
   }
 
   /**
@@ -1674,6 +2847,12 @@ class IgdbService {
         q.whereILike('title', `%${trimmed}%`)
           .orWhereILike('developer', `%${trimmed}%`)
           .orWhereILike('slug', `%${trimmed.toLowerCase().replace(/\s+/g, '-')}%`)
+          .orWhereHas('crack', (cq) => {
+            cq.whereILike('drm_protection', `%${trimmed}%`).orWhereILike(
+              'scene_group',
+              `%${trimmed}%`
+            )
+          })
       })
       .preload('crack')
       .preload('requirements')
@@ -1696,8 +2875,12 @@ class IgdbService {
 
     const seenSlugs = new Set(results.map((r) => r.slug.toLowerCase()))
     const seenTitles = new Set(results.map((r) => r.title.toLowerCase()))
+    const isCrackMetaQuery =
+      /^(empress|rune|flt|fairlight|codex|tenoke|cpy|razor1911|skidrow|reloaded|steampunks|goldberg|gog|denuvo|drm[- ]?free|steam stub|vmprotect|arxan|battleye|easy anti-cheat)$/i.test(
+        trimmed
+      )
 
-    if (trimmed.length >= 2) {
+    if (trimmed.length >= 2 && !isCrackMetaQuery) {
       try {
         const igdbResults = await this.searchGames(trimmed, limit)
         for (const ig of igdbResults) {

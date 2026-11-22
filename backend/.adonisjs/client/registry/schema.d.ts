@@ -1502,6 +1502,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCovers']>>>
     }
   }
+  'games.repair_cracks': {
+    methods: ["POST"]
+    pattern: '/api/v1/admin/games/repair-cracks'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCracks']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCracks']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['repairCracks']>>>
+    }
+  }
   'admin.list_benchmarks': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admin/benchmarks'

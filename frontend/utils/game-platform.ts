@@ -16,7 +16,17 @@ export interface DrmBadgeInfo {
   color: 'success' | 'warning' | 'info' | 'default'
 }
 
-export type CrackBadgeInfo = DrmBadgeInfo
+export interface CrackBadgeInfo {
+  status: 'cracked' | 'uncracked' | 'drm_free' | 'unreleased' | 'unknown'
+  label: string
+  shortLabel: string
+  color: 'success' | 'error' | 'info' | 'warning' | 'default'
+  sceneGroup: string | null
+  drmProtection: string
+  daysToCrack: number | null
+  daysProtected: number | null
+  protectionWindowLabel: string
+}
 
 const PC_PLATFORM_RE = /^(pc|pc \(microsoft windows\)|microsoft windows|windows|linux|mac|macos)$/i
 const PC_SUBSTR_RE = /\b(microsoft windows|windows|linux|macos)\b|^pc\b|\(microsoft windows\)/i
@@ -32,7 +42,7 @@ const NINTENDO_EXCLUSIVE_SLUG_RE =
 const PLAYSTATION_EXCLUSIVE_SLUG_RE =
   /^(bloodborne|demons-souls|astro-bot|gran-turismo|infamous-|shadow-of-the-colossus|gravity-rush|killzone|wipeout)/i
 const CONSOLE_DRM_OR_NOTE_RE =
-  /\b(nintendo switch|proprietary emulator|console rom|unreleased on pc|playstation exclusive|ps4 exclusive|ps5 exclusive|xbox exclusive)\b/i
+  /\b(nintendo switch|proprietary emulator|console rom|unreleased on pc|not natively released on pc|playstation(?:\s*[1-5])?\s*exclusive|ps[1-5]\s*exclusive|xbox exclusive)\b/i
 const NINTENDO_COMPANY_RE =
   /\b(nintendo|hal laboratory|intelligent systems|retro studios|monolith soft|game freak|sora ltd)\b/i
 
@@ -237,6 +247,135 @@ export function formatDrmBadge(record: any): DrmBadgeInfo {
   }
 }
 
-export function formatCrackBadge(crack: any): DrmBadgeInfo {
-  return formatDrmBadge(crack)
+const FAKE_SCENE_GROUP_RE = /^(denuvowo|artifact|none|n\/a|unknown|pending)$/i
+
+function parseValidDate(value: unknown): Date | null {
+  if (!value) return null
+  const dt = value instanceof Date ? value : new Date(String(value))
+  return Number.isNaN(dt.getTime()) ? null : dt
+}
+
+function parseDaysLabel(rawDays: unknown): number | null {
+  if (rawDays === null || rawDays === undefined || rawDays === '') return null
+  if (typeof rawDays === 'number' && Number.isFinite(rawDays)) return Math.max(0, Math.round(rawDays))
+  const str = String(rawDays).trim()
+  if (/^day\s*0$/i.test(str)) return 0
+  const m = str.match(/(\d+)/)
+  if (m) return Math.max(0, Number(m[1]))
+  return null
+}
+
+/**
+ * Computes rich, accurate crack status & protection-window badge metadata for PC releases.
+ */
+export function formatCrackBadge(record: any, releaseDate?: string | Date | null): CrackBadgeInfo {
+  if (!record || (!record.status && !record.drmProtection)) {
+    return {
+      status: 'unknown',
+      label: 'Audit Pending',
+      shortLabel: 'Pending',
+      color: 'default',
+      sceneGroup: null,
+      drmProtection: 'Pending Audit',
+      daysToCrack: null,
+      daysProtected: null,
+      protectionWindowLabel: 'Pending',
+    }
+  }
+
+  const rawStatus = String(record.status || '').trim().toLowerCase()
+  const drmProtection = String(record.drmProtection || 'Steam DRM').trim() || 'Steam DRM'
+  const rawGroup = String(record.sceneGroup || '').trim()
+  const cleanGroup = rawGroup && !FAKE_SCENE_GROUP_RE.test(rawGroup) ? rawGroup : null
+
+  const relDate = parseValidDate(releaseDate ?? record.releaseDate ?? record.game?.releaseDate)
+  const crackDate = parseValidDate(record.crackDate)
+  const isFutureRelease = Boolean(relDate && relDate.getTime() > Date.now() + 86400000)
+
+  if (
+    rawStatus === 'unreleased' ||
+    (rawStatus === 'uncracked' && (/unreleased|pre[- ]?launch/i.test(drmProtection) || isFutureRelease))
+  ) {
+    return {
+      status: 'unreleased',
+      label: 'Unreleased / Pre-Launch',
+      shortLabel: 'Unreleased',
+      color: 'warning',
+      sceneGroup: null,
+      drmProtection: /unreleased|pre[- ]?launch/i.test(drmProtection) ? drmProtection : 'Unreleased / Pre-Launch',
+      daysToCrack: null,
+      daysProtected: null,
+      protectionWindowLabel: 'Pre-Launch',
+    }
+  }
+
+  const hasActiveDenuvo = /denuvo/i.test(drmProtection) && !/removed|patched out/i.test(drmProtection)
+  const resolvedStatus: 'cracked' | 'uncracked' | 'drm_free' =
+    rawStatus === 'drm_free' || /drm[- ]?free|\bgog\b/i.test(drmProtection)
+      ? 'drm_free'
+      : rawStatus === 'uncracked' || (hasActiveDenuvo && !cleanGroup)
+        ? 'uncracked'
+        : rawStatus === 'cracked'
+          ? 'cracked'
+          : 'uncracked'
+
+  if (resolvedStatus === 'drm_free') {
+    const parsedDays = parseDaysLabel(record.daysUntilCrack)
+    const diffDays =
+      parsedDays !== null
+        ? parsedDays
+        : relDate && crackDate
+          ? Math.max(0, Math.round((crackDate.getTime() - relDate.getTime()) / 86400000))
+          : 0
+    return {
+      status: 'drm_free',
+      label: 'DRM-Free (Preserved)',
+      shortLabel: 'DRM-Free',
+      color: 'info',
+      sceneGroup: cleanGroup || 'GOG / Native',
+      drmProtection,
+      daysToCrack: diffDays,
+      daysProtected: null,
+      protectionWindowLabel: diffDays === 0 ? 'Day-1 (0d)' : diffDays === 1 ? '1d' : `${diffDays}d`,
+    }
+  }
+
+  if (resolvedStatus === 'cracked') {
+    const parsedDays = parseDaysLabel(record.daysUntilCrack)
+    const diffDays =
+      parsedDays !== null
+        ? parsedDays
+        : relDate && crackDate
+          ? Math.max(0, Math.round((crackDate.getTime() - relDate.getTime()) / 86400000))
+          : null
+    return {
+      status: 'cracked',
+      label: cleanGroup ? `Cracked (${cleanGroup})` : 'Cracked & Bypassed',
+      shortLabel: 'Cracked',
+      color: 'success',
+      sceneGroup: cleanGroup,
+      drmProtection,
+      daysToCrack: diffDays,
+      daysProtected: null,
+      protectionWindowLabel:
+        diffDays !== null ? (diffDays === 0 ? 'Day-1 (0d)' : diffDays === 1 ? '1 Day' : `${diffDays} Days`) : 'Bypassed',
+    }
+  }
+
+  const daysProtected =
+    relDate && relDate.getTime() <= Date.now()
+      ? Math.max(1, Math.floor((Date.now() - relDate.getTime()) / 86400000))
+      : null
+
+  return {
+    status: 'uncracked',
+    label: /denuvo/i.test(drmProtection) ? 'Uncracked (Denuvo)' : 'Uncracked (Active DRM)',
+    shortLabel: 'Uncracked',
+    color: 'error',
+    sceneGroup: null,
+    drmProtection,
+    daysToCrack: null,
+    daysProtected,
+    protectionWindowLabel: daysProtected !== null ? `Protected ${daysProtected}d` : 'Unbroken',
+  }
 }

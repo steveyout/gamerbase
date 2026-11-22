@@ -26,7 +26,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ShieldIcon from '@mui/icons-material/Shield';
 
 import { getSafeGameCover, getSafeGameBanner } from 'src/utils/game-image';
-import { getGamePlatformInfo, formatMetascore, formatDrmBadge } from 'src/utils/game-platform';
+import { getGamePlatformInfo, formatMetascore, formatCrackBadge } from 'src/utils/game-platform';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
@@ -153,7 +153,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
   const ultraReq = requirementsList.find((r: any) => r.tier === 'ultra');
   const numericRating = Number(game.userRating || 0);
   const metascore = formatMetascore(game.metacriticScore);
-  const crackBadge = formatDrmBadge(game.crack);
+  const crackBadge = formatCrackBadge(game.crack, game.releaseDate);
 
   const topGpuClusters = [
     { name: 'RTX 4070 SUPER', slug: 'geforce-rtx-4070-super', tag: '1440p Sweetspot' },
@@ -236,10 +236,14 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                     sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', fontWeight: 800 }}
                   />
                   {isPc && (
-                    <Link href={`/games/${game.slug}/drm-info`} style={{ textDecoration: 'none' }}>
+                    <Link href={`/games/${game.slug}/crack-status`} style={{ textDecoration: 'none' }}>
                       <Chip
                         icon={<ShieldIcon sx={{ fontSize: '14px !important' }} />}
-                        label={`DRM: ${crackBadge.label}`}
+                        label={
+                          crackBadge.sceneGroup && (crackBadge.status === 'cracked' || crackBadge.status === 'drm_free')
+                            ? `${crackBadge.shortLabel.toUpperCase()} (${crackBadge.sceneGroup})`
+                            : `${crackBadge.shortLabel.toUpperCase()} • ${crackBadge.protectionWindowLabel}`
+                        }
                         color={crackBadge.color}
                         size="small"
                         clickable
@@ -588,14 +592,14 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                   />
                 </Stack>
                 <Typography variant="subtitle2" sx={{ fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  DRM &amp; Anti-Cheat
+                  Crack Status &amp; DRM
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                  {game.crack?.drmProtection
-                    ? `DRM: ${game.crack.drmProtection}${game.intel?.antiCheat?.type ? ` • ${game.intel.antiCheat.type}` : ''}`
-                    : 'DRM layer, anti-cheat & offline compatibility'}
+                  {crackBadge.sceneGroup && (crackBadge.status === 'cracked' || crackBadge.status === 'drm_free')
+                    ? `${crackBadge.shortLabel} by ${crackBadge.sceneGroup} • ${crackBadge.drmProtection}`
+                    : `${crackBadge.drmProtection} • ${crackBadge.protectionWindowLabel}`}
                 </Typography>
-                <Link href={`/games/${game.slug}/drm-info`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                <Link href={`/games/${game.slug}/crack-status`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                   <Button
                     size="small"
                     variant="outlined"
@@ -616,7 +620,7 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
                       },
                     }}
                   >
-                    View DRM Info
+                    View Crack Report
                   </Button>
                 </Link>
               </Card>

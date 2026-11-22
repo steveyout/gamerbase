@@ -30,7 +30,7 @@ const LINKS = [
     children: [
       { name: 'Games Database', href: paths.games.root },
       { name: 'Can I Run It?', href: paths.canIRunIt },
-      { name: 'DRM & Anti-Cheat', href: paths.drmTracker },
+      { name: 'Crack Tracker', href: paths.cracks },
       { name: 'Benchmarks', href: paths.benchmarks },
       { name: 'Community', href: paths.community.root },
       { name: 'Hardware Calculators', href: paths.calculators },

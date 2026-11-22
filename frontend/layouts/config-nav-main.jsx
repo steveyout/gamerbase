@@ -36,8 +36,8 @@ export function useNavData() {
                 icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
               },
               {
-                title: t('nav.drm_tracker', 'DRM & Anti-Cheat'),
-                path: paths.drmTracker,
+                title: t('nav.cracks', 'Crack Tracker'),
+                path: paths.cracks,
                 icon: <Iconify width={18} icon="solar:shield-check-bold-duotone" />,
               },
             ],
@@ -113,8 +113,8 @@ export const navData = [
             icon: <Iconify width={18} icon="solar:bookmark-opened-bold-duotone" />,
           },
           {
-            title: 'DRM & Anti-Cheat',
-            path: paths.drmTracker,
+            title: 'Crack Tracker',
+            path: paths.cracks,
             icon: <Iconify width={18} icon="solar:shield-check-bold-duotone" />,
           },
         ],

@@ -24,7 +24,7 @@ const PLAYSTATION_EXCLUSIVE_SLUG_RE =
   /^(bloodborne|demons-souls|astro-bot|gran-turismo|infamous-|shadow-of-the-colossus|gravity-rush|killzone|wipeout)/i
 
 const CONSOLE_DRM_OR_NOTE_RE =
-  /\b(nintendo switch|proprietary emulator|console rom|unreleased on pc|playstation exclusive|ps4 exclusive|ps5 exclusive|xbox exclusive)\b/i
+  /\b(nintendo switch|proprietary emulator|console rom|unreleased on pc|not natively released on pc|playstation(?:\s*[1-5])?\s*exclusive|ps[1-5]\s*exclusive|xbox exclusive)\b/i
 
 const NINTENDO_COMPANY_RE =
   /\b(nintendo|hal laboratory|intelligent systems|retro studios|monolith soft|game freak|sora ltd)\b/i

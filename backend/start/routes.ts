@@ -271,6 +271,7 @@ router
         router.delete('games/:id', [AdminController, 'deleteGame']).use(middleware.role(['admin']))
         router.post('games/sync-igdb', [AdminController, 'syncIgdb']).use(middleware.role(['admin', 'moderator']))
         router.post('games/repair-covers', [GamesController, 'repairCovers']).use(middleware.role(['admin', 'moderator']))
+        router.post('games/repair-cracks', [GamesController, 'repairCracks']).use(middleware.role(['admin', 'moderator']))
 
         // 5. Benchmarks Auditing & CRUD
         router.get('benchmarks', [AdminController, 'listBenchmarks'])

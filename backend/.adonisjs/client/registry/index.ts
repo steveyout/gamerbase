@@ -696,6 +696,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"games"],[0,"repair-covers"]],
     types: placeholder as Registry['games.repair_covers']['types'],
   },
+  'games.repair_cracks': {
+    methods: ["POST"],
+    pattern: '/api/v1/admin/games/repair-cracks',
+    tokens: [[0,"api"],[0,"v1"],[0,"admin"],[0,"games"],[0,"repair-cracks"]],
+    types: placeholder as Registry['games.repair_cracks']['types'],
+  },
   'admin.list_benchmarks': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/admin/benchmarks',

@@ -183,6 +183,8 @@ export default class ProfileController {
         crackedCount,
         uncrackedCount,
         drmFreeCount,
+        denuvoCount,
+        dayOneCracksCount,
         usersCount,
       ] = await Promise.all([
         Game.query().count('* as total'),
@@ -192,6 +194,15 @@ export default class ProfileController {
         GameCrack.query().where('status', 'cracked').count('* as total'),
         GameCrack.query().where('status', 'uncracked').count('* as total'),
         GameCrack.query().where('status', 'drm_free').count('* as total'),
+        GameCrack.query().where('status', 'uncracked').whereILike('drm_protection', '%denuvo%').count('* as total'),
+        GameCrack.query()
+          .whereIn('status', ['cracked', 'drm_free'])
+          .where((q) => {
+            q.whereIn('days_until_crack', ['Day 0', 'Day 1', '0', '1', '0 Days', '1 Day'])
+              .orWhereILike('days_until_crack', 'Day 0%')
+              .orWhereILike('days_until_crack', 'Day 1%')
+          })
+          .count('* as total'),
         User.query().count('* as total'),
       ])
 
@@ -203,6 +214,8 @@ export default class ProfileController {
         crackedCount: Number(crackedCount[0]?.$extras?.total || 0),
         uncrackedCount: Number(uncrackedCount[0]?.$extras?.total || 0),
         drmFreeCount: Number(drmFreeCount[0]?.$extras?.total || 0),
+        denuvoCount: Number(denuvoCount[0]?.$extras?.total || 0),
+        dayOneCracksCount: Number(dayOneCracksCount[0]?.$extras?.total || 0),
         totalRigBuilders: Number(usersCount[0]?.$extras?.total || 0),
       }
     })
