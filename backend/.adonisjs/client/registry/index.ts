@@ -90,6 +90,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"cracked"]],
     types: placeholder as Registry['games.cracked_games']['types'],
   },
+  'games.recommendations': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/games/recommendations',
+    tokens: [[0,"api"],[0,"v1"],[0,"games"],[0,"recommendations"]],
+    types: placeholder as Registry['games.recommendations']['types'],
+  },
   'games.top_rated': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/games/top-rated',

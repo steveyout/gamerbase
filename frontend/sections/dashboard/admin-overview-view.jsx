@@ -38,6 +38,7 @@ import { Iconify } from 'src/components/iconify';
 import { Chart, useChart } from 'src/components/chart';
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete';
 import { api } from 'src/utils/api';
+import { getSafeGameCover } from 'src/utils/game-image';
 import { getGamePlatformInfo, formatMetascore } from 'src/utils/game-platform';
 import { fRelativeOrDate } from 'src/utils/format-time';
 
@@ -2561,7 +2562,33 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 <TableBody>
                   {cracks.map((crack) => (
                     <TableRow key={crack.id || crack.slug} hover>
-                      <TableCell sx={{ fontWeight: 700 }}>{crack.gameTitle}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, minWidth: 220 }}>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <Box
+                            component="img"
+                            src={getSafeGameCover(crack.game?.coverUrl || crack.coverUrl, crack.slug || crack.gameTitle)}
+                            alt={crack.gameTitle}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = getSafeGameCover(null, crack.slug || crack.gameTitle);
+                            }}
+                            sx={{
+                              width: 36,
+                              minWidth: 36,
+                              height: 48,
+                              aspectRatio: '3 / 4',
+                              objectFit: 'cover',
+                              display: 'block',
+                              borderRadius: 1,
+                              bgcolor: 'background.neutral',
+                              border: '1px solid',
+                              borderColor: 'divider',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>{crack.gameTitle}</span>
+                        </Stack>
+                      </TableCell>
                       <TableCell>
                         <Chip label={crack.drmProtection} size="small" variant="outlined" sx={{ fontWeight: 700, fontSize: 11 }} />
                       </TableCell>

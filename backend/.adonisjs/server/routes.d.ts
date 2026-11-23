@@ -18,6 +18,7 @@ export type ScannedRoutes = {
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.recommendations': { paramsTuple?: []; params?: {} }
     'games.top_rated': { paramsTuple?: []; params?: {} }
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -194,6 +195,7 @@ export type ScannedRoutes = {
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.recommendations': { paramsTuple?: []; params?: {} }
     'games.top_rated': { paramsTuple?: []; params?: {} }
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -270,6 +272,7 @@ export type ScannedRoutes = {
     'games.index': { paramsTuple?: []; params?: {} }
     'games.featured': { paramsTuple?: []; params?: {} }
     'games.cracked_games': { paramsTuple?: []; params?: {} }
+    'games.recommendations': { paramsTuple?: []; params?: {} }
     'games.top_rated': { paramsTuple?: []; params?: {} }
     'games.similar': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'games.parents_guide': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }

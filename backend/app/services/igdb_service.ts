@@ -111,7 +111,7 @@ class IgdbService {
     size: 'cover_big' | '1080p' | '720p' | 'screenshot_big' = 'cover_big'
   ): string | null {
     if (!imageId) return null
-    return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`
+    return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId.trim().toLowerCase()}.jpg`
   }
 
   /**
@@ -571,7 +571,7 @@ class IgdbService {
           { id: 12, developer: true, publisher: false, company: { id: 12, name: 'Bloober Team' } },
           { id: 13, developer: false, publisher: true, company: { id: 13, name: 'Konami' } },
         ],
-        cover: { id: 9, image_id: 'co5vMG' },
+        cover: { id: 9, image_id: 'co5vmg' },
         screenshots: [{ id: 9, image_id: 'ar5w9' }],
         total_rating: 87.0,
         rating: 91.0,
@@ -639,7 +639,7 @@ class IgdbService {
           { id: 20, developer: true, publisher: false, company: { id: 20, name: 'Avalanche Software' } },
           { id: 21, developer: false, publisher: true, company: { id: 21, name: 'Warner Bros. Games' } },
         ],
-        cover: { id: 13, image_id: 'co5H39' },
+        cover: { id: 13, image_id: 'co5h39' },
         screenshots: [{ id: 13, image_id: 'ar5w9' }],
         total_rating: 84.0,
         rating: 86.0,

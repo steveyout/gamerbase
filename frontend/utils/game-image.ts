@@ -76,16 +76,25 @@ function buildNeutralArtworkSvg(seed?: string, isBanner = false): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+export function normalizeArtworkUrl(url: string): string {
+  return url
+    .trim()
+    .replace(
+      /(images\.igdb\.com\/igdb\/image\/upload\/[^/]+\/)([A-Za-z0-9._-]+)/i,
+      (_match, prefix: string, file: string) => `${prefix}${file.toLowerCase()}`
+    );
+}
+
 export function getSafeGameCover(url?: string | null, seed?: string): string {
   if (!isProblematicArtworkUrl(url)) {
-    return url!.trim();
+    return normalizeArtworkUrl(url!);
   }
   return buildNeutralArtworkSvg(seed, false);
 }
 
 export function getSafeGameBanner(url?: string | null, seed?: string): string {
   if (!isProblematicArtworkUrl(url)) {
-    return url!.trim();
+    return normalizeArtworkUrl(url!);
   }
   return buildNeutralArtworkSvg(seed, true);
 }

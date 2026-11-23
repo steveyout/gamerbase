@@ -189,6 +189,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/games_controller').default['crackedGames']>>>
     }
   }
+  'games.recommendations': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/games/recommendations'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPersonalizedRecommendations']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPersonalizedRecommendations']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/game_imdb_controller').default['getPersonalizedRecommendations']>>>
+    }
+  }
   'games.top_rated': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/games/top-rated'

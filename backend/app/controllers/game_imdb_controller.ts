@@ -7,6 +7,7 @@ import GameWatchlist, { type WatchlistStatus } from '#models/game_watchlist'
 import GameReview from '#models/game_review'
 import GameReviewVote from '#models/game_review_vote'
 import GameTrivia, { type TriviaCategory } from '#models/game_trivia'
+import { getGamePlatformInfo } from '#utils/game_platform'
 import {
   setWatchlistValidator,
   createReviewValidator,
@@ -603,6 +604,70 @@ export default class GameImdbController {
   // 3. "MORE LIKE THIS" & SMART GAME RECOMMENDATIONS
   // =========================================================================
 
+  private normalizeScore10(value: unknown): number {
+    const raw = Number(value || 0)
+    if (!Number.isFinite(raw) || raw <= 0) return 0
+    return raw > 10 ? Math.min(10, raw / 10) : Math.min(10, raw)
+  }
+
+  private extractMetaTags(game: Game, field: 'themes' | 'gameModes'): string[] {
+    const meta: any = game.igdbMeta || {}
+    const list = meta[field] ?? meta[field === 'gameModes' ? 'game_modes' : field]
+    if (!Array.isArray(list)) return []
+    return list
+      .map((item: any) => (typeof item === 'string' ? item : item?.name || '').trim().toLowerCase())
+      .filter(Boolean)
+  }
+
+  private estimateRigFps(
+    game: Game,
+    gpuTier: number,
+    cpuTier: number,
+    targetRes: string
+  ): { estimatedFps: number; recGpuTier: number; recCpuTier: number } {
+    const reqs = Array.isArray(game.requirements) ? game.requirements : []
+    const minReq = reqs.find((r) => r.tier === 'minimum') || reqs[0]
+    const recReq = reqs.find((r) => r.tier === 'recommended') || minReq
+    const recGpuTier = Number(recReq?.gpuTier ?? 55)
+    const recCpuTier = Number(recReq?.cpuTier ?? 55)
+    const recTargetFps = Number(recReq?.targetFps ?? 60)
+
+    const res = targetRes.toLowerCase()
+    const weights =
+      res === '4k'
+        ? { cpu: 0.15, gpu: 0.85 }
+        : res === '1440p'
+          ? { cpu: 0.3, gpu: 0.7 }
+          : { cpu: 0.45, gpu: 0.55 }
+    const scale = res === '4k' ? 0.48 : res === '1440p' ? 0.72 : 1.0
+    const compositePower = (cpuTier * weights.cpu + gpuTier * weights.gpu) / Math.max(1, recGpuTier)
+    const estimatedFps = Math.max(12, Math.round(recTargetFps * compositePower * scale))
+
+    return { estimatedFps, recGpuTier, recCpuTier }
+  }
+
+  private serializeRecommendation(
+    game: Game,
+    reason: string,
+    matchPercent: number,
+    extra: Record<string, any> = {}
+  ) {
+    const serialized = game.serialize()
+    const platformInfo = getGamePlatformInfo(serialized)
+    if (!platformInfo.isPc) {
+      serialized.crack = null
+      serialized.requirements = []
+    }
+    return {
+      ...serialized,
+      platformInfo,
+      similarityReason: reason,
+      matchReason: reason,
+      matchPercent: Math.max(84, Math.min(99, Math.round(matchPercent))),
+      ...extra,
+    }
+  }
+
   /**
    * IMDb "More Like This" Similar Game Recommendations
    * GET /api/v1/games/:slug/similar
@@ -613,48 +678,95 @@ export default class GameImdbController {
       return response.notFound({ error: 'Game not found' })
     }
 
-    const limit = Math.min(request.input('limit', 8), 16)
-    const genreKeywords = (game.genre || '')
+    const limit = Math.min(Math.max(Number(request.input('limit', 6)), 1), 16)
+    const sourceGenres = (game.genre || '')
       .split(/[,/]/)
-      .map((s) => s.trim())
+      .map((s) => s.trim().toLowerCase())
       .filter((s) => s.length > 2)
+    const sourceThemeSet = new Set([
+      ...this.extractMetaTags(game, 'themes'),
+      ...this.extractMetaTags(game, 'gameModes'),
+    ])
+    const sourceIsPc = getGamePlatformInfo(game).isPc
+    const sourceDev = (game.developer || '').trim().toLowerCase()
+    const sourcePub = (game.publisher || '').trim().toLowerCase()
 
-    const query = Game.query()
+    const candidates = await Game.query()
       .whereNot('id', game.id)
+      .whereNotIn('title', ['{Undefined}', 'Search', 'Scene Releases Feed'])
       .preload('crack')
       .preload('requirements')
-
-    if (genreKeywords.length > 0) {
-      query.where((q) => {
-        for (const kw of genreKeywords) {
-          q.orWhereILike('genre', `%${kw}%`)
-        }
-        if (game.developer) {
-          q.orWhereILike('developer', `%${game.developer}%`)
-        }
-      })
-    }
-
-    // Rank by matching score, user rating, and normalized metacritic (0-10 scale)
-    query
       .orderBy('user_rating', 'desc')
-      .orderByRaw('CASE WHEN COALESCE(metacritic_score, 0) > 10 THEN metacritic_score / 10.0 ELSE COALESCE(metacritic_score, 0) END DESC')
-      .limit(limit)
+      .limit(80)
 
-    let recommendations = await query
+    const scored = candidates.map((candidate) => {
+      const candGenres = (candidate.genre || '')
+        .split(/[,/]/)
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 2)
+      const sharedGenres = sourceGenres.filter((kw) =>
+        candGenres.some((cg) => cg === kw || cg.includes(kw) || kw.includes(cg))
+      )
 
-    // If fewer than 4 recommendations, fallback to top-rated games
-    if (recommendations.length < 4) {
-      const existingIds = [game.id, ...recommendations.map((r) => r.id)]
-      const fallback = await Game.query()
-        .whereNotIn('id', existingIds)
-        .preload('crack')
-        .preload('requirements')
-        .orderBy('user_rating', 'desc')
-        .limit(limit - recommendations.length)
+      const candThemeSet = new Set([
+        ...this.extractMetaTags(candidate, 'themes'),
+        ...this.extractMetaTags(candidate, 'gameModes'),
+      ])
+      let sharedThemeCount = 0
+      for (const tag of sourceThemeSet) {
+        if (candThemeSet.has(tag)) sharedThemeCount++
+      }
 
-      recommendations = [...recommendations, ...fallback]
-    }
+      const candDev = (candidate.developer || '').trim().toLowerCase()
+      const candPub = (candidate.publisher || '').trim().toLowerCase()
+      const sameDev = Boolean(sourceDev && candDev && sourceDev === candDev)
+      const samePub = Boolean(sourcePub && candPub && sourcePub === candPub)
+      const samePlatformCategory = getGamePlatformInfo(candidate).isPc === sourceIsPc
+
+      const uRate = this.normalizeScore10(candidate.userRating)
+      const mRate = this.normalizeScore10(candidate.metacriticScore)
+      const qualityBoost = uRate * 2 + mRate * 1.5
+
+      const similarityScore =
+        sharedGenres.length * 25 +
+        (sameDev ? 35 : 0) +
+        (samePub ? 15 : 0) +
+        (samePlatformCategory ? 15 : 0) +
+        sharedThemeCount * 10 +
+        qualityBoost
+
+      let reason = 'Top-Rated Community Pick'
+      if (sameDev && sharedGenres.length > 0) {
+        reason = `By ${candidate.developer} • ${candidate.genre?.split(',')[0]?.trim() || 'Shared DNA'}`
+      } else if (sameDev) {
+        reason = `By ${candidate.developer}`
+      } else if (sharedGenres.length > 0) {
+        const displayGenre =
+          (candidate.genre || '')
+            .split(/[,/]/)
+            .map((s) => s.trim())
+            .find((g) => sharedGenres.includes(g.toLowerCase())) || sharedGenres[0]
+        reason = `Shared ${displayGenre} DNA`
+      } else if (samePub) {
+        reason = `Published by ${candidate.publisher}`
+      }
+
+      return {
+        candidate,
+        similarityScore,
+        reason,
+      }
+    })
+
+    scored.sort((a, b) => b.similarityScore - a.similarityScore)
+    const top = scored.slice(0, limit)
+    const maxScore = Math.max(1, top[0]?.similarityScore || 100)
+    const items = top.map((entry, idx) => {
+      const matchPercent = Math.round(
+        84 + ((entry.similarityScore / maxScore) * 15 - idx * 0.4)
+      )
+      return this.serializeRecommendation(entry.candidate, entry.reason, matchPercent)
+    })
 
     return response.ok({
       sourceGame: {
@@ -663,13 +775,167 @@ export default class GameImdbController {
         slug: game.slug,
         genre: game.genre,
       },
-      recommendations: recommendations.map((g) => ({
-        ...g.serialize(),
-        similarityReason:
-          g.developer && game.developer && g.developer.toLowerCase() === game.developer.toLowerCase()
-            ? `By ${g.developer}`
-            : `Shared ${game.genre ? game.genre.split(',')[0] : 'Genre'} DNA`,
-      })),
+      data: items,
+      recommendations: items,
+    })
+  }
+
+  /**
+   * Personalized & Rig-Aware Game Recommendations
+   * GET /api/v1/games/recommendations
+   */
+  async getPersonalizedRecommendations({ auth, request, response }: HttpContext) {
+    const gpuTier = Math.min(100, Math.max(10, Number(request.input('gpuTier', 55)) || 55))
+    const cpuTier = Math.min(100, Math.max(10, Number(request.input('cpuTier', 55)) || 55))
+    const ramGb = Math.min(256, Math.max(4, Number(request.input('ramGb', 16)) || 16))
+    const targetRes = String(request.input('targetRes', '1080p') || '1080p').toLowerCase()
+    const modeRaw = String(request.input('mode', 'rig_optimal') || 'rig_optimal').toLowerCase()
+    const mode = ['rig_optimal', 'all', 'well_optimized', 'drm_free'].includes(modeRaw)
+      ? modeRaw
+      : 'rig_optimal'
+    const limit = Math.min(Math.max(Number(request.input('limit', 6)), 1), 18)
+
+    const favoriteGenresSet = new Set<string>(
+      String(request.input('genres', '') || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 2)
+    )
+    const excludedSlugs = new Set<string>(
+      String(request.input('excludeSlugs', '') || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    )
+    const favoriteDevs = new Set<string>()
+
+    try {
+      if (await auth.check()) {
+        const userId = auth.user!.id
+        const watchlistRows = await GameWatchlist.query()
+          .where('userId', userId)
+          .preload('game')
+          .limit(50)
+
+        for (const row of watchlistRows) {
+          if (!row.game) continue
+          excludedSlugs.add(row.game.slug.toLowerCase())
+          if (row.game.developer) favoriteDevs.add(row.game.developer.trim().toLowerCase())
+          for (const kw of (row.game.genre || '').split(/[,/]/)) {
+            const clean = kw.trim().toLowerCase()
+            if (clean.length > 2) favoriteGenresSet.add(clean)
+          }
+        }
+      }
+    } catch {
+      // Public fallback when unauthenticated
+    }
+
+    const favoriteGenres = Array.from(favoriteGenresSet)
+
+    const candidates = await Game.query()
+      .whereNotIn('title', ['{Undefined}', 'Search', 'Scene Releases Feed'])
+      .preload('requirements')
+      .preload('crack')
+      .orderBy('user_rating', 'desc')
+      .limit(120)
+
+    const pcCandidates = candidates.filter((g) => {
+      if (excludedSlugs.has(g.slug.toLowerCase())) return false
+      return getGamePlatformInfo(g).isPc
+    })
+
+    const evaluated = pcCandidates.map((g) => {
+      const { estimatedFps, recGpuTier, recCpuTier } = this.estimateRigFps(
+        g,
+        gpuTier,
+        cpuTier,
+        targetRes
+      )
+      const uRate = this.normalizeScore10(g.userRating)
+      const mRate = this.normalizeScore10(g.metacriticScore)
+      const qualityScore = uRate * 3 + mRate * 2
+
+      const gameGenres = (g.genre || '')
+        .split(/[,/]/)
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 2)
+      const matchedGenres = favoriteGenres.filter((fg) =>
+        gameGenres.some((gg) => gg === fg || gg.includes(fg) || fg.includes(gg))
+      )
+      const devMatch = Boolean(g.developer && favoriteDevs.has(g.developer.trim().toLowerCase()))
+
+      const isRigOptimal = gpuTier >= recGpuTier - 5 && cpuTier >= recCpuTier - 8 && ramGb >= 8
+      const isWellOptimized = recGpuTier <= 45
+      const isDrmFree =
+        g.crack?.status === 'drm_free' || /drm[- ]?free|gog/i.test(g.crack?.drmProtection || '')
+
+      const rigHeadroom = Math.max(-20, Math.min(25, gpuTier - recGpuTier))
+      const totalScore =
+        qualityScore +
+        matchedGenres.length * 22 +
+        (devMatch ? 18 : 0) +
+        (estimatedFps >= 60 ? 20 : 0) +
+        rigHeadroom * 0.5 +
+        (mode === 'well_optimized' && isWellOptimized ? 40 : 0) +
+        (mode === 'drm_free' && isDrmFree ? 40 : 0)
+
+      let matchReason = `${estimatedFps} FPS est. @ ${targetRes.toUpperCase()}`
+      if (matchedGenres.length > 0 && estimatedFps >= 60) {
+        matchReason = `${matchedGenres[0].toUpperCase()} Pick • ${estimatedFps} FPS @ ${targetRes.toUpperCase()}`
+      } else if (mode === 'drm_free' && isDrmFree) {
+        matchReason = `DRM-Free • ${estimatedFps} FPS @ ${targetRes.toUpperCase()}`
+      } else if (mode === 'well_optimized' && isWellOptimized) {
+        matchReason = `Well-Optimized • ${estimatedFps} FPS @ ${targetRes.toUpperCase()}`
+      } else if (isRigOptimal) {
+        matchReason = `60+ FPS Ready @ ${targetRes.toUpperCase()}`
+      }
+
+      return {
+        game: g,
+        estimatedFps,
+        recGpuTier,
+        isRigOptimal,
+        isWellOptimized,
+        isDrmFree,
+        totalScore,
+        matchReason,
+      }
+    })
+
+    let filtered = evaluated
+    if (mode === 'rig_optimal') {
+      const rigMatches = evaluated.filter((e) => e.isRigOptimal || e.estimatedFps >= 55)
+      if (rigMatches.length >= 3) filtered = rigMatches
+    } else if (mode === 'well_optimized') {
+      const optMatches = evaluated.filter((e) => e.isWellOptimized)
+      if (optMatches.length > 0) filtered = optMatches
+    } else if (mode === 'drm_free') {
+      const drmMatches = evaluated.filter((e) => e.isDrmFree)
+      if (drmMatches.length > 0) filtered = drmMatches
+    }
+
+    filtered.sort((a, b) => b.totalScore - a.totalScore)
+    const top = filtered.slice(0, limit)
+    const maxScore = Math.max(1, top[0]?.totalScore || 100)
+
+    const items = top.map((entry, idx) => {
+      const matchPercent = Math.round(86 + ((entry.totalScore / maxScore) * 13 - idx * 0.5))
+      return this.serializeRecommendation(entry.game, entry.matchReason, matchPercent, {
+        estimatedFps: entry.estimatedFps,
+      })
+    })
+
+    return response.ok({
+      data: items,
+      recommendations: items,
+      meta: {
+        mode,
+        favoriteGenres,
+        gpuTier,
+        cpuTier,
+        targetRes,
+      },
     })
   }
 

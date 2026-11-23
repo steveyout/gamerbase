@@ -36,6 +36,7 @@ import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
 import { getGamePlatformInfo } from 'src/utils/game-platform';
 import { GameRatingDialog } from 'src/components/imdb/game-rating-dialog';
 import { STATUS_MAP } from 'src/components/imdb/game-watchlist-button';
+import { RecommendedGamesSection } from 'src/components/games/recommended-games-section';
 
 export interface WatchlistEntry {
   id: number;
@@ -518,10 +519,10 @@ export function WatchlistView() {
 
       {/* Watchlist Cards Grid */}
       {loading ? (
-        <Grid container spacing={2.5}>
+        <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
           {Array.from({ length: 8 }).map((_, i) => (
-            <Grid item xs={12} sm={6} md={4} lg={3} key={i}>
-              <Card variant="outlined" sx={{ borderRadius: 2, p: 2 }}>
+            <Grid item xs={6} sm={6} md={4} lg={3} key={i}>
+              <Card variant="outlined" sx={{ borderRadius: 2, p: { xs: 1.25, sm: 2 } }}>
                 <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '16/9', borderRadius: 1 }} />
                 <Skeleton width="70%" height={24} sx={{ mt: 1.5 }} />
                 <Skeleton width="40%" height={16} sx={{ mt: 0.5 }} />
@@ -566,7 +567,7 @@ export function WatchlistView() {
           </Button>
         </Card>
       ) : (
-        <Grid container spacing={2.5}>
+        <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
           {filteredItems.map((item) => {
             const statusConfig = STATUS_MAP[item.status] || STATUS_MAP.plan_to_play;
             const gameRating = Number(item.game?.userRating || 0);
@@ -575,10 +576,12 @@ export function WatchlistView() {
             const isPcItem = item.game ? getGamePlatformInfo(item.game).isPc : true;
 
             return (
-              <Grid item xs={12} sm={6} md={4} lg={3} key={item.id}>
+              <Grid item xs={6} sm={6} md={4} lg={3} key={item.id}>
                 <Card
+                  component="article"
                   variant="outlined"
                   sx={{
+                    containerType: 'inline-size',
                     height: '100%',
                     borderRadius: 2.5,
                     overflow: 'hidden',
@@ -648,7 +651,7 @@ export function WatchlistView() {
                     </Box>
 
                     {/* Card Content */}
-                    <Box sx={{ p: 2 }}>
+                    <Box sx={{ p: { xs: 1.25, sm: 2 } }}>
                       {/* Status Chip (Clickable for quick switch) */}
                       <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mb: 1.5 }}>
                         <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
@@ -782,15 +785,15 @@ export function WatchlistView() {
                   </Box>
 
                   {/* Card Bottom Actions */}
-                  <Box sx={{ p: 1.5, pt: 0, borderTop: '1px solid', borderColor: 'divider', mt: 1 }}>
-                    <Stack direction="row" spacing={1} sx={{ pt: 1 }}>
+                  <Box sx={{ p: { xs: 1.25, sm: 1.5 }, pt: 0, borderTop: '1px solid', borderColor: 'divider', mt: 1 }}>
+                    <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ pt: 1 }}>
                       <Button
                         size="small"
                         variant="outlined"
                         fullWidth
                         startIcon={<Iconify icon="solar:pen-bold" />}
                         onClick={() => openEditModal(item)}
-                        sx={{ fontWeight: 800, fontSize: 11, textTransform: 'none' }}
+                        sx={{ fontWeight: 800, fontSize: { xs: 10.5, sm: 11 }, textTransform: 'none' }}
                       >
                         Edit Details
                       </Button>
@@ -799,7 +802,7 @@ export function WatchlistView() {
                         href={`/games/${item.game?.slug}`}
                         size="small"
                         variant="contained"
-                        sx={{ fontWeight: 800, fontSize: 11, textTransform: 'none', minWidth: 44 }}
+                        sx={{ fontWeight: 800, fontSize: 11, textTransform: 'none', minWidth: { xs: 36, sm: 44 } }}
                       >
                         <Iconify icon="solar:arrow-right-bold" />
                       </Button>
@@ -811,6 +814,23 @@ export function WatchlistView() {
           })}
         </Grid>
       )}
+
+      {/* Recommended Next For Your Backlog */}
+      <Box sx={{ mt: 6 }}>
+        <RecommendedGamesSection
+          title="Recommended Next For Your Backlog"
+          subtitle="Picked from your watchlist genres and calibrated for your PC rig."
+          favoriteGenres={Array.from(
+            new Set(
+              items
+                .flatMap((entry) => (entry.game?.genre || '').split(/[,/]/))
+                .map((s) => s.trim())
+                .filter((s) => s.length > 2)
+            )
+          )}
+          excludeSlugs={items.map((entry) => entry.game?.slug || '').filter(Boolean)}
+        />
+      </Box>
 
       {/* Quick Status Change Menu */}
       <Menu

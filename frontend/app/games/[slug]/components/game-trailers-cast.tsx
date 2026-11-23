@@ -26,6 +26,7 @@ import MovieFilterIcon from '@mui/icons-material/MovieFilter';
 import RecordVoiceOverIcon from '@mui/icons-material/RecordVoiceOver';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import { getSafeGameBanner } from '@/utils/game-image';
 
 export interface GameTrailerItem {
   id: string;
@@ -374,6 +375,18 @@ export function GameTrailersAndCast({ trailers = [], voiceCast = [], gameTitle, 
                             component="img"
                             src={`https://i.ytimg.com/vi/${trailer.youtubeId}/mqdefault.jpg`}
                             alt={trailer.title}
+                            loading="lazy"
+                            onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                              const img = e.currentTarget;
+                              if (img.dataset.fallbackApplied === '2') return;
+                              if (img.dataset.fallbackApplied !== '1') {
+                                img.dataset.fallbackApplied = '1';
+                                img.src = `https://i.ytimg.com/vi/${trailer.youtubeId}/hqdefault.jpg`;
+                              } else {
+                                img.dataset.fallbackApplied = '2';
+                                img.src = getSafeGameBanner(null, gameTitle || trailer.title);
+                              }
+                            }}
                             sx={{ width: '100%', height: '100%', objectFit: 'cover', opacity: isSelected ? 1 : 0.8 }}
                           />
                           <PlayCircleFilledWhiteIcon

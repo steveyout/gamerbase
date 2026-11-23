@@ -337,8 +337,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
     trailers: [
       makeTrailer(
         'cp-pl-launch',
-        'Cyberpunk 2077: Phantom Liberty — Official Launch Trailer',
-        'kfX9n5G0N2Y',
+        'Cyberpunk 2077: Phantom Liberty — Official Cinematic 4K Trailer',
+        'vjF9GgrY9c0',
         'Launch Trailer',
         '2:35'
       ),
@@ -622,15 +622,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
     trailers: [
       makeTrailer(
         'dd2-main-trailer',
-        "Dragon's Dogma 2 — Official Main Showcase Trailer",
-        'iP_tPz7V9s4',
-        'Official Gameplay',
-        '3:14'
-      ),
-      makeTrailer(
-        'dd2-action-trailer',
-        "Dragon's Dogma 2 — Action & Vocation Combat Trailer",
-        'QeHjCsqF11s',
+        "Dragon's Dogma 2 — Official Launch Trailer",
+        '1ZX7sEsHYeE',
         'Launch Trailer',
         '2:45'
       ),
@@ -801,7 +794,7 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       makeTrailer(
         're4-launch',
         'Resident Evil 4 — Official Launch Trailer',
-        'C0_qY0bIeHw',
+        'eR1jueJOXPo',
         'Launch Trailer',
         '2:19'
       ),
@@ -899,16 +892,16 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       makeTrailer(
         'sm2-launch',
         'Warhammer 40,000: Space Marine 2 — Official Launch Trailer',
-        'iV36N93kP-8',
+        '4sMHHC6Cqo4',
         'Launch Trailer',
         '2:06'
       ),
       makeTrailer(
         'sm2-overview',
-        'Warhammer 40,000: Space Marine 2 — Gameplay Overview Trailer',
-        'dnhj4e3yLzI',
+        'Warhammer 40,000: Space Marine 2 — Official Extended Launch Showcase',
+        '6dHv_B1mCis',
         'Official Gameplay',
-        '6:05'
+        '3:15'
       ),
     ],
     voiceCast: [
@@ -988,14 +981,14 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       makeTrailer(
         'sh2-launch',
         'SILENT HILL 2 — Official Launch Trailer',
-        'pyC_qiW_4fY',
+        'VDO39mY2gq4',
         'Launch Trailer',
         '2:08'
       ),
       makeTrailer(
         'sh2-story',
-        'SILENT HILL 2 — Official Story & Atmosphere Trailer',
-        'e9R6jPfqm8M',
+        'SILENT HILL 2 — Official Release Date Trailer',
+        'GiLbQVne110',
         'Story & Lore Trailer',
         '3:47'
       ),
@@ -1086,14 +1079,14 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       makeTrailer(
         'aw2-launch',
         'Alan Wake 2 — Official Launch Trailer',
-        'q_yL-M9L4G0',
+        'dlQ3FeNu5Yw',
         'Launch Trailer',
         '2:05'
       ),
       makeTrailer(
         'aw2-gameplay',
         'Alan Wake 2 — Official Gameplay Reveal Trailer',
-        'dlQ3FeNu64s',
+        'nCcG3mnH4Uk',
         'Official Gameplay',
         '2:41'
       ),
@@ -1181,9 +1174,9 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       ),
       makeTrailer(
         'gowr-pc-trailer',
-        'God of War Ragnarök — Official PC Features Trailer',
-        '38n5Jp_E5iQ',
-        'PC Tech Showcase',
+        'God of War Ragnarök — Official Gameplay Showcase',
+        'CJ_GCPaKywg',
+        'Official Gameplay',
         '1:35'
       ),
     ],
@@ -1379,8 +1372,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
     trailers: [
       makeTrailer(
         'hl-launch',
-        'Hogwarts Legacy — Official Launch Trailer',
-        '1O6Qstn5450',
+        'Hogwarts Legacy — Official Announcement Trailer',
+        'BsC-Rl9GYy0',
         'Launch Trailer',
         '2:27'
       ),
@@ -1475,8 +1468,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       ),
       makeTrailer(
         'bac-city-gameplay',
-        'Batman: Arkham City — Official Gameplay Showcase',
-        'muCtJsyP5TQ',
+        'Batman: Arkham City — Official Launch Trailer',
+        'YQgF0NYzZO8',
         'Official Gameplay',
         '2:29'
       ),
@@ -1567,14 +1560,14 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       makeTrailer(
         'ff16-pc-launch',
         'Final Fantasy XVI — Official PC Launch Trailer',
-        'iaJ4ftAmhpw',
+        'uJlcLeLu_2s',
         'Launch Trailer',
         '1:52'
       ),
       makeTrailer(
         'ff16-salvation',
-        'Final Fantasy XVI — "Salvation" Official Trailer',
-        'Eptp7vD14m8',
+        'Final Fantasy XVI — "Deliverance" Official PC Trailer',
+        'PC3oQe1EtYY',
         'Story & Lore Trailer',
         '3:32'
       ),
@@ -1655,8 +1648,8 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
     trailers: [
       makeTrailer(
         'swo-launch',
-        'Star Wars Outlaws — Official Launch Trailer',
-        'ymcpwq1SisQ',
+        'Star Wars Outlaws — Official Announcement Trailer',
+        'BfQRmPkvJ3w',
         'Launch Trailer',
         '2:16'
       ),
@@ -1751,10 +1744,10 @@ const CURATED_INTEL: Record<string, Partial<GameIntelProfile>> = {
       ),
       makeTrailer(
         's2-deepdive',
-        'S.T.A.L.K.E.R. 2: Heart of Chornobyl — Developer Deep Dive Gameplay',
-        '0t9Y11FmR4M',
+        'S.T.A.L.K.E.R. 2: Heart of Chornobyl — Official Gameplay Demo',
+        'vrXkFJhi5jc',
         'Official Gameplay',
-        '35:12'
+        '3:12'
       ),
     ],
     voiceCast: [
@@ -2374,7 +2367,7 @@ export class GameIntelService {
         }
       }
 
-      if (extraTrailers.length === 0 && baseIntel.trailers.length === 0) {
+      if (extraTrailers.length === 0) {
         const game = await Game.query().where('slug', slug).orWhere('slug', normalizedSlug).first()
         if (game) {
           const igdbTrailers = await igdbService.syncGameTrailersFromIgdb(game)
@@ -2384,9 +2377,18 @@ export class GameIntelService {
         }
       }
 
+      const mergedTrailers: GameTrailer[] = []
+      const seenYoutubeIds = new Set<string>()
+      for (const trailer of [...extraTrailers, ...baseIntel.trailers]) {
+        const ytKey = trailer.youtubeId?.trim()
+        if (!ytKey || seenYoutubeIds.has(ytKey)) continue
+        seenYoutubeIds.add(ytKey)
+        mergedTrailers.push(trailer)
+      }
+
       return {
         ...baseIntel,
-        trailers: [...extraTrailers, ...baseIntel.trailers],
+        trailers: mergedTrailers,
         voiceCast: [...extraCast, ...baseIntel.voiceCast],
       }
     } catch {

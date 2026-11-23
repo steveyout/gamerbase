@@ -71,6 +71,7 @@ router
         router.get('/', [GamesController, 'index'])
         router.get('featured', [GamesController, 'featured'])
         router.get('cracked', [GamesController, 'crackedGames'])
+        router.get('recommendations', [GameImdbController, 'getPersonalizedRecommendations']).as('games.recommendations')
         router.get('top-rated', [GameImdbController, 'getTopRatedGames']).as('games.top_rated')
         router.get(':slug/similar', [GameImdbController, 'getSimilarGames']).as('games.similar')
         router.get(':slug/parents-guide', [GameImdbController, 'getParentsGuide']).as('games.parents_guide')

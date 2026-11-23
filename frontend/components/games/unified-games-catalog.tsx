@@ -1,6 +1,7 @@
 'use client'
 
 import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button'
+import { RecommendedGamesSection } from 'src/components/games/recommended-games-section'
 import { getGamePlatformInfo, formatCrackBadge } from 'src/utils/game-platform'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -139,6 +140,7 @@ export function UnifiedGamesCatalog({
   })
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const tableContainerRef = useRef<HTMLDivElement | null>(null)
   const isFirstRender = useRef(true)
 
   // 1. Fetch exact platform-wide totals from /platform-stats
@@ -751,16 +753,20 @@ export function UnifiedGamesCatalog({
           Showing <strong>{displayedGames.length}</strong> of <strong>{games.length}</strong> loaded items • Platform Total: <strong>{queryTotal ?? metrics.total}</strong>
         </Typography>
 
+        {!trackerMode && !searchQuery.trim() && statusFilter === 'all' && genreFilter === 'All' && (
+          <RecommendedGamesSection compact />
+        )}
+
         {/* 4. Games Display: Grid vs Table with Skeleton Loading States */}
         {loading ? (
           /* Initial Skeleton Loading Screen */
           viewMode === 'grid' ? (
-            <Grid container spacing={3}>
+            <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
               {Array.from({ length: 8 }).map((_, idx) => (
-                <Grid item xs={12} sm={6} md={4} lg={3} key={`skel-card-${idx}`}>
+                <Grid item xs={6} sm={6} md={4} lg={3} key={`skel-card-${idx}`}>
                   <Card variant="outlined" sx={{ borderRadius: 2.5, borderColor: 'divider', overflow: 'hidden' }}>
-                    <Skeleton variant="rectangular" height={220} animation="wave" />
-                    <CardContent sx={{ p: 2 }}>
+                    <Skeleton variant="rectangular" sx={{ width: '100%', height: 'auto', aspectRatio: { xs: '4 / 3', sm: '16 / 10' } }} animation="wave" />
+                    <CardContent sx={{ p: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 2 } } }}>
                       <Skeleton variant="text" width="40%" height={16} />
                       <Skeleton variant="text" width="80%" height={26} sx={{ my: 1 }} />
                       <Skeleton variant="text" width="60%" height={20} />
@@ -783,8 +789,7 @@ export function UnifiedGamesCatalog({
                     <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>Crack Date &amp; Window</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>SteamOS / Deck</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 800 }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
@@ -796,8 +801,7 @@ export function UnifiedGamesCatalog({
                       <TableCell><Skeleton variant="text" width={110} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={75} height={24} /></TableCell>
                       <TableCell><Skeleton variant="text" width={105} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={95} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={70} height={24} /></TableCell>
+                      <TableCell><Skeleton variant="rounded" width={105} height={24} /></TableCell>
                       <TableCell align="right"><Skeleton variant="rounded" width={150} height={30} sx={{ ml: 'auto' }} /></TableCell>
                     </TableRow>
                   ))}
@@ -852,7 +856,7 @@ export function UnifiedGamesCatalog({
         ) : viewMode === 'grid' ? (
           /* Grid View */
           <>
-            <Grid container spacing={3}>
+            <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
               {displayedGames.map((game) => {
                 const crack = game.crack
                 const intel = game.intel || {}
@@ -863,10 +867,12 @@ export function UnifiedGamesCatalog({
                 const rigEst = estimateGameForRig(game, hardware)
 
                 return (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={game.slug}>
+                  <Grid item xs={6} sm={6} md={4} lg={3} key={game.slug}>
                     <Card
+                      component="article"
                       variant="outlined"
                       sx={{
+                        containerType: 'inline-size',
                         height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
@@ -885,11 +891,13 @@ export function UnifiedGamesCatalog({
                         <Link href={`/games/${game.slug}`} style={{ display: 'block', textDecoration: 'none' }}>
                           <CardMedia
                             component="img"
-                            height="220"
                             image={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                             alt={game.title}
                             sx={{
+                              width: '100%',
+                              aspectRatio: { xs: '4 / 3', sm: '16 / 10' },
                               objectFit: 'cover',
+                              display: 'block',
                               cursor: 'pointer',
                               transition: 'opacity 0.2s',
                               '&:hover': { opacity: 0.9 },
@@ -922,11 +930,12 @@ export function UnifiedGamesCatalog({
                           color={platformInfo.isPc ? crackBadge.color : 'default'}
                           sx={{
                             position: 'absolute',
-                            top: 10,
-                            right: 10,
+                            top: { xs: 8, sm: 10 },
+                            right: { xs: 8, sm: 10 },
                             zIndex: 2,
                             fontWeight: 800,
-                            fontSize: 11,
+                            fontSize: { xs: 10, sm: 11 },
+                            height: { xs: 22, sm: 24 },
                             backdropFilter: 'blur(8px)',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
                           }}
@@ -952,10 +961,19 @@ export function UnifiedGamesCatalog({
                         )}
                       </Box>
 
-                      <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
+                      <CardContent
+                        sx={{
+                          flexGrow: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          p: { xs: 1.25, sm: 2 },
+                          '&:last-child': { pb: { xs: 1.25, sm: 2 } },
+                        }}
+                      >
                         <Typography
                           variant="caption"
-                          sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11 }}
+                          noWrap
+                          sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 10, sm: 11 } }}
                         >
                           {game.genre || 'PC Action / RPG'}
                         </Typography>
@@ -965,9 +983,15 @@ export function UnifiedGamesCatalog({
                             variant="subtitle1"
                             sx={{
                               fontWeight: 800,
+                              fontSize: { xs: 13.5, sm: 16 },
                               lineHeight: 1.3,
                               my: 0.5,
                               cursor: 'pointer',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              minHeight: { xs: '2.6em', sm: 'auto' },
                               '&:hover': { color: 'primary.main' },
                             }}
                           >
@@ -975,63 +999,100 @@ export function UnifiedGamesCatalog({
                           </Typography>
                         </Link>
 
-                        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+                        <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mb: { xs: 1, sm: 1.5 } }}>
                           <Rating
                             value={(Number(game.userRating) || 8) / 2}
                             precision={0.5}
                             size="small"
                             readOnly
+                            sx={{ '& .MuiRating-icon': { fontSize: { xs: 13, sm: 18 } } }}
                           />
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: { xs: 10.5, sm: 12 }, color: 'text.secondary' }}>
                             {Number(game.userRating || 8).toFixed(1)}
                           </Typography>
                         </Stack>
 
                         {/* Technical Intelligence Chips */}
                         {platformInfo.isPc ? (
-                          <Stack spacing={0.75} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                          <Stack spacing={0.5} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                             {rigEst && (
                               <Chip
                                 size="small"
                                 color={rigEst.badgeColor}
                                 variant="outlined"
                                 label={`Your PC: ${rigEst.badgeLabel}`}
-                                sx={{ fontWeight: 800, fontSize: 11, alignSelf: 'flex-start', mb: 0.25 }}
+                                sx={{ fontWeight: 800, fontSize: { xs: 10, sm: 11 }, height: { xs: 20, sm: 22 }, alignSelf: 'flex-start', mb: 0.25 }}
                               />
                             )}
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 10.5, sm: 12 }, display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                               <span>Protection:</span>
-                              <strong style={{ color: isProtected ? '#FF5630' : '#10B981', textAlign: 'right' }}>
+                              <Box
+                                component="strong"
+                                noWrap
+                                sx={{ color: isProtected ? '#FF5630' : '#10B981', textAlign: 'right', maxWidth: '62%' }}
+                              >
                                 {crackBadge.drmProtection}
-                              </strong>
+                              </Box>
                             </Typography>
 
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: 'text.secondary',
+                                fontSize: { xs: 10.5, sm: 12 },
+                                display: { xs: trackerMode ? 'flex' : 'none', sm: 'flex' },
+                                justifyContent: 'space-between',
+                                gap: 1,
+                              }}
+                            >
                               <span>Scene Group:</span>
-                              <strong style={{ color: isCrackedOrFree ? '#5BE49B' : undefined }}>
+                              <Box
+                                component="strong"
+                                noWrap
+                                sx={{ color: isCrackedOrFree ? '#5BE49B' : undefined, maxWidth: '58%' }}
+                              >
                                 {crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : 'None')}
-                              </strong>
+                              </Box>
                             </Typography>
 
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: 'text.secondary',
+                                fontSize: { xs: 10.5, sm: 12 },
+                                display: { xs: trackerMode ? 'flex' : 'none', sm: 'flex' },
+                                justifyContent: 'space-between',
+                                gap: 1,
+                              }}
+                            >
                               <span>Window:</span>
-                              <strong>{crackBadge.protectionWindowLabel}</strong>
+                              <Box component="strong" noWrap sx={{ maxWidth: '62%' }}>
+                                {crackBadge.protectionWindowLabel}
+                              </Box>
                             </Typography>
 
                             {intel.handheldIndex?.steamDeckStatus && (
-                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: 'text.secondary',
+                                  fontSize: { xs: 10.5, sm: 12 },
+                                  display: { xs: 'none', sm: 'flex' },
+                                  justifyContent: 'space-between',
+                                }}
+                              >
                                 <span>Deck Status:</span>
                                 <strong>{intel.handheldIndex.steamDeckStatus}</strong>
                               </Typography>
                             )}
                           </Stack>
                         ) : (
-                          <Stack spacing={0.75} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                          <Stack spacing={0.5} sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 10.5, sm: 12 }, display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                               <span>Platform:</span>
-                              <strong>{platformInfo.primaryPlatform}</strong>
+                              <Box component="strong" noWrap sx={{ maxWidth: '62%' }}>{platformInfo.primaryPlatform}</Box>
                             </Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 10.5, sm: 12 }, display: { xs: 'none', sm: 'flex' }, justifyContent: 'space-between' }}>
                               <span>PC Status:</span>
                               <strong>Console Exclusive</strong>
                             </Typography>
@@ -1039,7 +1100,7 @@ export function UnifiedGamesCatalog({
                         )}
 
                         {/* Action Buttons */}
-                        <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+                        <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ mt: { xs: 1.25, sm: 2 } }}>
                           <Tooltip title={platformInfo.isPc ? 'View Game Specifications & Requirements' : 'View Game Overview & Platform Info'} arrow>
                             <Button
                               fullWidth
@@ -1047,7 +1108,7 @@ export function UnifiedGamesCatalog({
                               variant="contained"
                               component={Link}
                               href={`/games/${game.slug}`}
-                              sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}
+                              sx={{ fontWeight: 800, fontSize: { xs: 11, sm: 13 }, px: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}
                             >
                               {platformInfo.isPc ? 'View Specs' : 'View Game'}
                             </Button>
@@ -1061,7 +1122,7 @@ export function UnifiedGamesCatalog({
                                 color="info"
                                 component={Link}
                                 href={`/games/${game.slug}/crack-status`}
-                                sx={{ minWidth: 42, px: 1 }}
+                                sx={{ minWidth: { xs: 32, sm: 42 }, px: { xs: 0.5, sm: 1 } }}
                               >
                                 <SecurityIcon fontSize="small" />
                               </Button>
@@ -1075,7 +1136,7 @@ export function UnifiedGamesCatalog({
                                 variant="outlined"
                                 component={Link}
                                 href={`/games/${game.slug}/can-i-run-it`}
-                                sx={{ minWidth: 42, px: 1 }}
+                                sx={{ minWidth: { xs: 32, sm: 42 }, px: { xs: 0.5, sm: 1 } }}
                               >
                                 <SpeedIcon fontSize="small" />
                               </Button>
@@ -1091,10 +1152,10 @@ export function UnifiedGamesCatalog({
               {/* Lazy Loading Skeleton Cards */}
               {loadingMore &&
                 Array.from({ length: 4 }).map((_, idx) => (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={`skel-more-${idx}`}>
+                  <Grid item xs={6} sm={6} md={4} lg={3} key={`skel-more-${idx}`}>
                     <Card variant="outlined" sx={{ borderRadius: 2.5, borderColor: 'divider', overflow: 'hidden' }}>
-                      <Skeleton variant="rectangular" height={220} animation="wave" />
-                      <CardContent sx={{ p: 2 }}>
+                      <Skeleton variant="rectangular" sx={{ width: '100%', height: 'auto', aspectRatio: { xs: '4 / 3', sm: '16 / 10' } }} animation="wave" />
+                      <CardContent sx={{ p: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 2 } } }}>
                         <Skeleton variant="text" width="40%" height={16} />
                         <Skeleton variant="text" width="80%" height={26} sx={{ my: 1 }} />
                         <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
@@ -1109,274 +1170,378 @@ export function UnifiedGamesCatalog({
           </>
         ) : (
           /* Table View */
-          <TableContainer
-            component={Paper}
-            variant="outlined"
-            sx={{ borderRadius: 2.5, borderColor: 'divider', overflowX: 'auto' }}
-          >
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ bgcolor: 'background.neutral' }}>
-                  <TableCell sx={{ fontWeight: 800 }}>Game Title</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Crack Status</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>DRM / Protection</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Scene Group</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Crack Date &amp; Window</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>SteamOS / Linux</TableCell>
-                  <TableCell sx={{ fontWeight: 800 }}>Steam Deck</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800, pr: 2 }}>Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {displayedGames.map((game) => {
-                  const crack = game.crack
-                  const intel = game.intel || {}
-                  const platformInfo = getGamePlatformInfo(game)
-                  const crackBadge = formatCrackBadge(crack, game.releaseDate)
-                  const isProtected = crackBadge.status === 'uncracked' || crackBadge.status === 'unreleased'
-                  const isCrackedOrFree = crackBadge.status === 'cracked' || crackBadge.status === 'drm_free'
-                  const rigEst = estimateGameForRig(game, hardware)
-                  const linuxVerdict = intel.antiCheat?.linuxVerdict || (crackBadge.status === 'drm_free' ? 'SteamOS Supported' : null)
-                  const formattedCrackDate =
-                    isCrackedOrFree && crack?.crackDate
-                      ? new Date(crack.crackDate).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })
-                      : null
+          <Paper variant="outlined" sx={{ borderRadius: 2.5, borderColor: 'divider', overflow: 'hidden' }}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              flexWrap="wrap"
+              gap={1}
+              sx={{
+                px: 2,
+                py: 1,
+                bgcolor: 'background.neutral',
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                Tip: Shift + Mouse Wheel or click arrows to scroll horizontally
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="inherit"
+                  onClick={() => tableContainerRef.current?.scrollBy({ left: -300, behavior: 'smooth' })}
+                  sx={{ fontWeight: 700, fontSize: 11.5, py: 0.25, px: 1.25, minWidth: 'auto', borderColor: 'divider' }}
+                >
+                  ← Scroll
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="inherit"
+                  onClick={() => tableContainerRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}
+                  sx={{ fontWeight: 700, fontSize: 11.5, py: 0.25, px: 1.25, minWidth: 'auto', borderColor: 'divider' }}
+                >
+                  Scroll →
+                </Button>
+              </Stack>
+            </Stack>
 
-                  return (
-                    <TableRow key={game.slug} hover>
-                      <TableCell>
-                        <Stack direction="row" spacing={1.5} alignItems="center">
-                          <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none' }}>
-                            <Box
-                              component="img"
-                              src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
-                              alt={game.title}
-                              sx={{ width: 36, height: 48, objectFit: 'cover', borderRadius: 1 }}
-                            />
-                          </Link>
-                          <Box>
-                            <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 800, '&:hover': { color: 'primary.main' } }}>
-                                {game.title}
-                              </Typography>
+            <TableContainer
+              ref={tableContainerRef}
+              role="region"
+              aria-label="PC Game Crack Status and DRM Tracker Table"
+              tabIndex={0}
+              sx={{ overflowX: 'auto' }}
+            >
+              <Table
+                size="small"
+                sx={{
+                  minWidth: { xs: 900, lg: '100%' },
+                  '& .MuiTableCell-root': { px: 1.25 },
+                }}
+              >
+                <TableHead>
+                  <TableRow sx={{ bgcolor: 'background.neutral' }}>
+                    <TableCell sx={{ fontWeight: 800, minWidth: 210, maxWidth: 260 }}>Game Title</TableCell>
+                    <TableCell sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>Crack Status</TableCell>
+                    <TableCell sx={{ fontWeight: 800, maxWidth: 175 }}>DRM / Protection</TableCell>
+                    <TableCell sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>Scene Group</TableCell>
+                    <TableCell sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>Crack Date &amp; Window</TableCell>
+                    <TableCell sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>SteamOS / Deck</TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{
+                        fontWeight: 800,
+                        pr: 2,
+                        position: { xs: 'static', md: 'sticky' },
+                        right: 0,
+                        bgcolor: 'background.neutral',
+                        zIndex: 3,
+                        borderLeft: '1px solid',
+                        borderColor: 'divider',
+                      }}
+                    >
+                      Actions
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {displayedGames.map((game) => {
+                    const crack = game.crack
+                    const intel = game.intel || {}
+                    const platformInfo = getGamePlatformInfo(game)
+                    const crackBadge = formatCrackBadge(crack, game.releaseDate)
+                    const isProtected = crackBadge.status === 'uncracked' || crackBadge.status === 'unreleased'
+                    const isCrackedOrFree = crackBadge.status === 'cracked' || crackBadge.status === 'drm_free'
+                    const rigEst = estimateGameForRig(game, hardware)
+                    const linuxVerdict = intel.antiCheat?.linuxVerdict || (crackBadge.status === 'drm_free' ? 'SteamOS Supported' : null)
+                    const formattedCrackDate =
+                      isCrackedOrFree && crack?.crackDate
+                        ? new Date(crack.crackDate).toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        : null
+
+                    return (
+                      <TableRow key={game.slug} hover>
+                        <TableCell sx={{ minWidth: 210, maxWidth: 260, py: 1.25 }}>
+                          <Stack direction="row" spacing={1.5} alignItems="center">
+                            <Link
+                              href={`/games/${game.slug}`}
+                              style={{ textDecoration: 'none', flexShrink: 0, display: 'block' }}
+                            >
+                              <Box
+                                component="img"
+                                src={getSafeGameCover(game.coverUrl || game.game?.coverUrl, game.slug || game.title)}
+                                alt={game.title}
+                                onError={(e: any) => {
+                                  e.currentTarget.onerror = null
+                                  e.currentTarget.src = getSafeGameCover(null, game.slug || game.title)
+                                }}
+                                sx={{
+                                  width: 44,
+                                  minWidth: 44,
+                                  height: 58,
+                                  aspectRatio: '3 / 4',
+                                  objectFit: 'cover',
+                                  display: 'block',
+                                  borderRadius: 1.25,
+                                  bgcolor: 'background.neutral',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  flexShrink: 0,
+                                }}
+                              />
                             </Link>
-                            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                {game.genre} • {platformInfo.primaryPlatform}
-                              </Typography>
-                              {rigEst && (
-                                <Chip
-                                  size="small"
-                                  color={rigEst.badgeColor}
-                                  variant="outlined"
-                                  label={`~${rigEst.estimatedFps} FPS`}
-                                  sx={{ height: 18, fontSize: 10, fontWeight: 800 }}
-                                />
-                              )}
-                            </Stack>
-                          </Box>
-                        </Stack>
-                      </TableCell>
-
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          icon={
-                            !platformInfo.isPc ? (
-                              <SportsEsportsIcon />
-                            ) : crackBadge.status === 'cracked' ? (
-                              <LockOpenIcon />
-                            ) : isProtected ? (
-                              <LockIcon />
-                            ) : (
-                              <CheckCircleIcon />
-                            )
-                          }
-                          label={platformInfo.isPc ? crackBadge.shortLabel : platformInfo.platformLabel}
-                          color={platformInfo.isPc ? crackBadge.color : 'default'}
-                          sx={{ fontWeight: 800, fontSize: 11 }}
-                        />
-                      </TableCell>
-
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            fontWeight: platformInfo.isPc && isProtected ? 800 : 500,
-                            color: platformInfo.isPc && isProtected ? 'error.main' : 'text.primary',
-                          }}
-                        >
-                          {platformInfo.isPc ? crackBadge.drmProtection : 'Console Only'}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            color: isCrackedOrFree ? 'success.main' : 'text.secondary',
-                            fontWeight: isCrackedOrFree ? 800 : 600,
-                          }}
-                        >
-                          {platformInfo.isPc
-                            ? crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : '—')
-                            : '—'}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
-                        {platformInfo.isPc ? (
-                          <Stack spacing={0.25}>
-                            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
-                              {formattedCrackDate ||
-                                (crackBadge.status === 'drm_free'
-                                  ? 'Day 0 Release'
-                                  : isProtected
-                                    ? 'Unbroken'
-                                    : 'Pending')}
-                            </Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                              {crackBadge.protectionWindowLabel}
-                            </Typography>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Link href={`/games/${game.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                                <Typography
+                                  variant="subtitle2"
+                                  noWrap
+                                  sx={{ fontWeight: 800, maxWidth: 190, '&:hover': { color: 'primary.main' } }}
+                                >
+                                  {game.title}
+                                </Typography>
+                              </Link>
+                              <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
+                                <Typography variant="caption" noWrap sx={{ color: 'text.secondary', maxWidth: 170 }}>
+                                  {game.genre} • {platformInfo.primaryPlatform}
+                                </Typography>
+                                {rigEst && (
+                                  <Chip
+                                    size="small"
+                                    color={rigEst.badgeColor}
+                                    variant="outlined"
+                                    label={`~${rigEst.estimatedFps} FPS`}
+                                    sx={{ height: 18, fontSize: 10, fontWeight: 800 }}
+                                  />
+                                )}
+                              </Stack>
+                            </Box>
                           </Stack>
-                        ) : (
-                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            N/A
-                          </Typography>
-                        )}
-                      </TableCell>
+                        </TableCell>
 
-                      <TableCell>
-                        {platformInfo.isPc && linuxVerdict ? (
+                        <TableCell>
                           <Chip
                             size="small"
-                            variant="outlined"
-                            label={linuxVerdict}
-                            color={
-                              linuxVerdict === 'Blocked by Kernel Anti-Cheat'
-                                ? 'error'
-                                : linuxVerdict === 'SteamOS Supported'
-                                  ? 'success'
-                                  : linuxVerdict === 'Single-Player Only'
-                                    ? 'info'
-                                    : 'default'
+                            icon={
+                              !platformInfo.isPc ? (
+                                <SportsEsportsIcon />
+                              ) : crackBadge.status === 'cracked' ? (
+                                <LockOpenIcon />
+                              ) : isProtected ? (
+                                <LockIcon />
+                              ) : (
+                                <CheckCircleIcon />
+                              )
                             }
-                            sx={{ fontWeight: 700, fontSize: 11 }}
+                            label={platformInfo.isPc ? crackBadge.shortLabel : platformInfo.platformLabel}
+                            color={platformInfo.isPc ? crackBadge.color : 'default'}
+                            sx={{ fontWeight: 800, fontSize: 11 }}
                           />
-                        ) : (
-                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            {platformInfo.isPc ? 'Pending' : 'N/A'}
-                          </Typography>
-                        )}
-                      </TableCell>
+                        </TableCell>
 
-                      <TableCell>
-                        {platformInfo.isPc && intel.handheldIndex?.steamDeckStatus ? (
-                          <Tooltip
-                            title={`${intel.handheldIndex.deckPreset || ''} • ROG Ally: ${intel.handheldIndex.rogAllyPreset || 'N/A'}`}
-                            arrow
+                        <TableCell sx={{ maxWidth: 175 }}>
+                          <Typography
+                            variant="body2"
+                            noWrap
+                            title={platformInfo.isPc ? crackBadge.drmProtection : 'Console Only'}
+                            sx={{
+                              fontWeight: platformInfo.isPc && isProtected ? 800 : 500,
+                              color: platformInfo.isPc && isProtected ? 'error.main' : 'text.primary',
+                              fontSize: 12.5,
+                            }}
                           >
-                            <Chip
+                            {platformInfo.isPc ? crackBadge.drmProtection : 'Console Only'}
+                          </Typography>
+                        </TableCell>
+
+                        <TableCell>
+                          <Typography
+                            variant="body2"
+                            noWrap
+                            sx={{
+                              color: isCrackedOrFree ? 'success.main' : 'text.secondary',
+                              fontWeight: isCrackedOrFree ? 800 : 600,
+                              fontSize: 12.5,
+                            }}
+                          >
+                            {platformInfo.isPc
+                              ? crackBadge.sceneGroup || (crackBadge.status === 'drm_free' ? 'GOG / Native' : '—')
+                              : '—'}
+                          </Typography>
+                        </TableCell>
+
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {platformInfo.isPc ? (
+                            <Stack spacing={0.25}>
+                              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
+                                {formattedCrackDate ||
+                                  (crackBadge.status === 'drm_free'
+                                    ? 'Day 0 Release'
+                                    : isProtected
+                                      ? 'Unbroken'
+                                      : 'Pending')}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                                {crackBadge.protectionWindowLabel}
+                              </Typography>
+                            </Stack>
+                          ) : (
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                              N/A
+                            </Typography>
+                          )}
+                        </TableCell>
+
+                        <TableCell>
+                          {platformInfo.isPc ? (
+                            <Stack spacing={0.5} alignItems="flex-start">
+                              {linuxVerdict && (
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  label={linuxVerdict}
+                                  color={
+                                    linuxVerdict === 'Blocked by Kernel Anti-Cheat'
+                                      ? 'error'
+                                      : linuxVerdict === 'SteamOS Supported'
+                                        ? 'success'
+                                        : linuxVerdict === 'Single-Player Only'
+                                          ? 'info'
+                                          : 'default'
+                                  }
+                                  sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+                                />
+                              )}
+                              {intel.handheldIndex?.steamDeckStatus && (
+                                <Tooltip
+                                  title={`${intel.handheldIndex.deckPreset || ''} • ROG Ally: ${intel.handheldIndex.rogAllyPreset || 'N/A'}`}
+                                  arrow
+                                >
+                                  <Chip
+                                    size="small"
+                                    variant="outlined"
+                                    label={`Deck: ${intel.handheldIndex.steamDeckStatus}${intel.handheldIndex.deckTdpWatts ? ` (${intel.handheldIndex.deckTdpWatts}W)` : ''}`}
+                                    color="primary"
+                                    sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+                                  />
+                                </Tooltip>
+                              )}
+                              {!linuxVerdict && !intel.handheldIndex?.steamDeckStatus && (
+                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                  Pending
+                                </Typography>
+                              )}
+                            </Stack>
+                          ) : (
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                              N/A
+                            </Typography>
+                          )}
+                        </TableCell>
+
+                        {/* Sticky Right Actions Column */}
+                        <TableCell
+                          align="right"
+                          sx={{
+                            whiteSpace: 'nowrap',
+                            py: 1.25,
+                            pr: 2,
+                            position: { xs: 'static', md: 'sticky' },
+                            right: 0,
+                            bgcolor: 'background.paper',
+                            zIndex: 2,
+                            borderLeft: '1px solid',
+                            borderColor: 'divider',
+                          }}
+                        >
+                          <Stack direction="row" spacing={0.75} justifyContent="flex-end" alignItems="center">
+                            <GameWatchlistButton
+                              gameSlug={game.slug}
+                              gameTitle={game.title}
+                              variant="icon"
                               size="small"
-                              variant="outlined"
-                              label={`${intel.handheldIndex.steamDeckStatus}${intel.handheldIndex.deckTdpWatts ? ` (${intel.handheldIndex.deckTdpWatts}W)` : ''}`}
-                              color="primary"
-                              sx={{ fontWeight: 700 }}
                             />
-                          </Tooltip>
-                        ) : (
-                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            —
-                          </Typography>
-                        )}
-                      </TableCell>
-
-                      {/* Fixed Button Overflow with Tooltips & No-Wrap Styling */}
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 1.25, pr: 2 }}>
-                        <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
-                          <GameWatchlistButton
-                            gameSlug={game.slug}
-                            gameTitle={game.title}
-                            variant="icon"
-                            size="small"
-                          />
-                          <Tooltip
-                            title={
-                              platformInfo.isPc
-                                ? 'View Full Crack Status, Scene Group & DRM Report'
-                                : 'View Game Details & Platform Availability'
-                            }
-                            arrow
-                          >
-                            <Button
-                              size="small"
-                              variant={platformInfo.isPc ? 'outlined' : 'contained'}
-                              color={platformInfo.isPc ? 'info' : 'primary'}
-                              component={Link}
-                              href={platformInfo.isPc ? `/games/${game.slug}/crack-status` : `/games/${game.slug}`}
-                              sx={{
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                                minWidth: 'auto',
-                                px: 1.5,
-                                py: 0.5,
-                                fontSize: 12,
-                                textTransform: 'none',
-                              }}
+                            <Tooltip
+                              title={
+                                platformInfo.isPc
+                                  ? 'View Full Crack Status, Scene Group & DRM Report'
+                                  : 'View Game Details & Platform Availability'
+                              }
+                              arrow
                             >
-                              {platformInfo.isPc ? 'Crack Report' : 'Details'}
-                            </Button>
-                          </Tooltip>
-
-                          {platformInfo.isPc && (
-                            <Tooltip title="Run 'Can I Run It' Hardware Compatibility Test" arrow>
                               <Button
                                 size="small"
-                                variant="contained"
+                                variant={platformInfo.isPc ? 'outlined' : 'contained'}
+                                color={platformInfo.isPc ? 'info' : 'primary'}
                                 component={Link}
-                                href={`/games/${game.slug}/can-i-run-it`}
-                                startIcon={<SpeedIcon sx={{ fontSize: '15px !important' }} />}
+                                href={platformInfo.isPc ? `/games/${game.slug}/crack-status` : `/games/${game.slug}`}
                                 sx={{
-                                  fontWeight: 800,
+                                  fontWeight: 700,
                                   whiteSpace: 'nowrap',
                                   minWidth: 'auto',
-                                  px: 1.5,
-                                  py: 0.5,
-                                  fontSize: 12,
+                                  px: 1.25,
+                                  py: 0.45,
+                                  fontSize: 11.5,
                                   textTransform: 'none',
                                 }}
                               >
-                                Run Test
+                                {platformInfo.isPc ? 'Crack Report' : 'Details'}
                               </Button>
                             </Tooltip>
-                          )}
-                        </Stack>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
 
-                {/* Lazy Loading Skeleton Table Rows */}
-                {loadingMore &&
-                  Array.from({ length: 3 }).map((_, idx) => (
-                    <TableRow key={`skel-row-more-${idx}`}>
-                      <TableCell><Skeleton variant="text" width={160} height={24} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={80} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={100} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={65} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={90} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={85} height={22} /></TableCell>
-                      <TableCell><Skeleton variant="rounded" width={65} height={22} /></TableCell>
-                      <TableCell align="right"><Skeleton variant="rounded" width={150} height={28} sx={{ ml: 'auto' }} /></TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                            {platformInfo.isPc && (
+                              <Tooltip title="Run 'Can I Run It' Hardware Compatibility Test" arrow>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  component={Link}
+                                  href={`/games/${game.slug}/can-i-run-it`}
+                                  startIcon={<SpeedIcon sx={{ fontSize: '14px !important' }} />}
+                                  sx={{
+                                    fontWeight: 800,
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 'auto',
+                                    px: 1.25,
+                                    py: 0.45,
+                                    fontSize: 11.5,
+                                    textTransform: 'none',
+                                  }}
+                                >
+                                  Run Test
+                                </Button>
+                              </Tooltip>
+                            )}
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+
+                  {/* Lazy Loading Skeleton Table Rows */}
+                  {loadingMore &&
+                    Array.from({ length: 3 }).map((_, idx) => (
+                      <TableRow key={`skel-row-more-${idx}`}>
+                        <TableCell><Skeleton variant="text" width={160} height={24} /></TableCell>
+                        <TableCell><Skeleton variant="rounded" width={80} height={22} /></TableCell>
+                        <TableCell><Skeleton variant="text" width={100} height={22} /></TableCell>
+                        <TableCell><Skeleton variant="text" width={65} height={22} /></TableCell>
+                        <TableCell><Skeleton variant="text" width={90} height={22} /></TableCell>
+                        <TableCell><Skeleton variant="rounded" width={100} height={22} /></TableCell>
+                        <TableCell align="right"><Skeleton variant="rounded" width={150} height={28} sx={{ ml: 'auto' }} /></TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         )}
 
         {/* Lazy Loading Sentinel Element */}

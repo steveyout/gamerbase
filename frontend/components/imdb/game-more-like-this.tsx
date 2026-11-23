@@ -9,14 +9,14 @@ import Stack from '@mui/material/Stack';
 import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { Iconify } from 'src/components/iconify';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
 import { formatMetascore } from 'src/utils/game-platform';
+import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
+import { estimateGameForRig } from 'src/utils/rig-compatibility';
 import { GameWatchlistButton } from './game-watchlist-button';
 
 export interface SimilarGameItem {
@@ -31,7 +31,12 @@ export interface SimilarGameItem {
   metacriticScore: number | string | null;
   releaseDate: string | null;
   developer: string | null;
+  similarityReason?: string;
   matchReason?: string;
+  matchPercent?: number;
+  requirements?: any[];
+  crack?: any;
+  igdbMeta?: any;
 }
 
 interface GameMoreLikeThisProps {
@@ -41,6 +46,7 @@ interface GameMoreLikeThisProps {
 
 export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps) {
   const theme = useTheme();
+  const { hardware } = useHardwareProbe();
   const [games, setGames] = useState<SimilarGameItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,9 +55,10 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
     async function fetchSimilar() {
       try {
         setLoading(true);
-        const res = await api.get(`/games/${gameSlug}/similar`);
+        const res = await api.get(`/games/${gameSlug}/similar?limit=6`);
         if (isMounted) {
-          setGames(res.data?.data || []);
+          const list = res.data?.recommendations || res.data?.data || [];
+          setGames(Array.isArray(list) ? list : []);
         }
       } catch (err) {
         console.error('Failed to fetch similar games:', err);
@@ -79,7 +86,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
               width: 5,
               height: 28,
               borderRadius: '2px',
-              bgcolor: '#F5C518', // IMDb iconic yellow
+              bgcolor: '#F5C518',
             }}
           />
           <Box>
@@ -127,8 +134,11 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
             ))
           : games.map((item) => {
               const rating = Number(item.userRating || 0);
+              const normalizedRating = rating > 10 ? rating / 10 : rating;
               const metascore = formatMetascore(item.metacriticScore);
               const releaseYear = item.releaseDate ? new Date(item.releaseDate).getFullYear() : null;
+              const reasonLabel = item.matchReason || item.similarityReason;
+              const rigEst = estimateGameForRig(item, hardware);
 
               return (
                 <Card
@@ -146,11 +156,11 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                     '&:hover': {
                       transform: 'translateY(-4px)',
                       borderColor: '#F5C518',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+                      boxShadow: `0 8px 24px ${alpha(theme.palette.common.black, 0.3)}`,
                     },
                   }}
                 >
-                  {/* Poster Image with Top-Right Tag */}
+                  {/* Poster Image */}
                   <Box sx={{ position: 'relative', width: '100%', aspectRatio: '3/4', bgcolor: 'background.neutral' }}>
                     <Link href={`/games/${item.slug}`} style={{ display: 'block', width: '100%', height: '100%' }}>
                       <Box
@@ -170,7 +180,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                     {/* Watchlist Ribbon on Poster */}
                     <GameWatchlistButton gameSlug={item.slug} gameTitle={item.title} variant="ribbon" />
 
-                    {/* Metascore Chip on Top Right if available */}
+                    {/* Metascore Chip on Top Left if available */}
                     {metascore !== null && (
                       <Chip
                         label={metascore}
@@ -189,6 +199,27 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                         }}
                       />
                     )}
+
+                    {/* Match % Chip on Bottom Left */}
+                    {item.matchPercent && (
+                      <Chip
+                        label={`${item.matchPercent}% Match`}
+                        size="small"
+                        sx={{
+                          position: 'absolute',
+                          bottom: 8,
+                          left: 8,
+                          height: 20,
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          bgcolor: 'rgba(15, 23, 42, 0.86)',
+                          color: '#FDE68A',
+                          border: '1px solid rgba(251, 191, 36, 0.4)',
+                          borderRadius: 0.75,
+                          zIndex: 2,
+                        }}
+                      />
+                    )}
                   </Box>
 
                   {/* Card Body */}
@@ -198,7 +229,7 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                       <Stack direction="row" alignItems="center" spacing={0.6} sx={{ mb: 0.5 }}>
                         <Iconify icon="eva:star-fill" width={16} sx={{ color: '#F5C518' }} />
                         <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                          {rating > 0 ? rating.toFixed(1) : '–'}
+                          {normalizedRating > 0 ? normalizedRating.toFixed(1) : '–'}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.disabled' }}>
                           / 10
@@ -237,10 +268,38 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                           </Typography>
                         )}
                       </Stack>
+
+                      {/* Similarity Reason & Live FPS Badges */}
+                      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+                        {reasonLabel && (
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            label={reasonLabel}
+                            sx={{
+                              height: 20,
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              borderColor: alpha('#F5C518', 0.45),
+                              color: 'text.secondary',
+                              maxWidth: '100%',
+                            }}
+                          />
+                        )}
+                        {rigEst && (
+                          <Chip
+                            size="small"
+                            color={rigEst.badgeColor}
+                            variant="outlined"
+                            label={rigEst.badgeLabel}
+                            sx={{ height: 20, fontSize: 10.5, fontWeight: 800 }}
+                          />
+                        )}
+                      </Stack>
                     </Box>
 
-                    {/* Bottom Action: Watchlist Quick Add */}
-                    <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+                    {/* Bottom Action: Watchlist + Compare */}
+                    <Stack spacing={0.75} sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                       <GameWatchlistButton
                         gameSlug={item.slug}
                         gameTitle={item.title}
@@ -248,7 +307,24 @@ export function GameMoreLikeThis({ gameSlug, gameTitle }: GameMoreLikeThisProps)
                         fullWidth
                         showLabel
                       />
-                    </Box>
+                      <Button
+                        component={Link}
+                        href={`/compare/${gameSlug}-vs-${item.slug}`}
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        fullWidth
+                        sx={{
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          textTransform: 'none',
+                          py: 0.35,
+                          borderColor: 'divider',
+                        }}
+                      >
+                        Compare
+                      </Button>
+                    </Stack>
                   </Box>
                 </Card>
               );

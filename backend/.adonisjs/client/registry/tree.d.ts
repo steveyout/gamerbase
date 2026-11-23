@@ -42,6 +42,7 @@ export interface ApiDefinition {
     index: typeof routes['games.index']
     featured: typeof routes['games.featured']
     crackedGames: typeof routes['games.cracked_games']
+    recommendations: typeof routes['games.recommendations']
     topRated: typeof routes['games.top_rated']
     similar: typeof routes['games.similar']
     parentsGuide: typeof routes['games.parents_guide']

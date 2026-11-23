@@ -51,6 +51,7 @@ import { useAuthContext } from 'src/auth/hooks';
 import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
 import { estimateGameForRig } from 'src/utils/rig-compatibility';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
+import { RecommendedGamesSection } from 'src/components/games/recommended-games-section';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
@@ -184,6 +185,7 @@ function mapCrackToTrackerRow(c) {
     id: c.id,
     title: c.gameTitle || c.game?.title || 'PC Title',
     slug: c.game?.slug || c.slug || '',
+    coverUrl: getSafeGameCover(c.game?.coverUrl || c.coverUrl, c.game?.slug || c.slug || c.gameTitle),
     drm: crackBadge.drmProtection,
     status: crackBadge.shortLabel,
     statusRaw: crackBadge.status,
@@ -469,16 +471,18 @@ export default function HomePage() {
           </Button>
         </Stack>
 
-        <Grid container spacing={3}>
+        <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
           {featuredGames.map((game) => {
             const tierStyle = getTierBadgeStyle(game.tier);
             const rigEst = estimateGameForRig(game, hardware);
 
             return (
-              <Grid item xs={12} sm={6} md={4} key={game.slug}>
+              <Grid item xs={6} sm={6} md={4} key={game.slug}>
                 <Card
+                  component="article"
                   variant="outlined"
                   sx={{
+                    containerType: 'inline-size',
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
@@ -497,7 +501,7 @@ export default function HomePage() {
                     },
                   }}
                 >
-                  <Box sx={{ position: 'relative', height: 210, overflow: 'hidden', bgcolor: 'grey.900' }}>
+                  <Box sx={{ position: 'relative', overflow: 'hidden', bgcolor: 'grey.900' }}>
                     <Box
                       component="img"
                       className="game-card-img"
@@ -505,8 +509,9 @@ export default function HomePage() {
                       alt={game.title}
                       sx={{
                         width: '100%',
-                        height: '100%',
+                        aspectRatio: { xs: '4 / 3', sm: '16 / 10' },
                         objectFit: 'cover',
+                        display: 'block',
                         transition: 'transform 0.35s ease',
                       }}
                     />
@@ -533,11 +538,11 @@ export default function HomePage() {
                     <Box
                       sx={{
                         position: 'absolute',
-                        top: 12,
-                        right: 12,
+                        top: { xs: 8, sm: 12 },
+                        right: { xs: 8, sm: 12 },
                         display: 'inline-flex',
                         alignItems: 'center',
-                        px: 1.25,
+                        px: { xs: 0.85, sm: 1.25 },
                         py: 0.35,
                         borderRadius: 1.5,
                         bgcolor: 'rgba(15, 23, 42, 0.84)',
@@ -549,7 +554,7 @@ export default function HomePage() {
                         component="span"
                         sx={{
                           fontWeight: 600,
-                          fontSize: 11,
+                          fontSize: { xs: 10, sm: 11 },
                           color:
                             game.crackBadgeColor === 'warning' || game.crackBadgeColor === 'error'
                               ? '#FCA5A5 !important'
@@ -568,11 +573,11 @@ export default function HomePage() {
                     <Box
                       sx={{
                         position: 'absolute',
-                        bottom: 12,
-                        right: 12,
+                        bottom: { xs: 8, sm: 12 },
+                        right: { xs: 8, sm: 12 },
                         display: 'inline-flex',
                         alignItems: 'center',
-                        px: 1.25,
+                        px: { xs: 0.85, sm: 1.25 },
                         py: 0.35,
                         borderRadius: 1.5,
                         bgcolor: tierStyle.bg,
@@ -584,7 +589,7 @@ export default function HomePage() {
                         component="span"
                         sx={{
                           fontWeight: 600,
-                          fontSize: 11,
+                          fontSize: { xs: 10, sm: 11 },
                           color: `${tierStyle.text} !important`,
                         }}
                       >
@@ -597,12 +602,12 @@ export default function HomePage() {
                       <Box
                         sx={{
                           position: 'absolute',
-                          bottom: 12,
-                          left: 12,
+                          bottom: { xs: 8, sm: 12 },
+                          left: { xs: 8, sm: 12 },
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 0.75,
-                          px: 1.1,
+                          px: { xs: 0.85, sm: 1.1 },
                           py: 0.4,
                           borderRadius: 1.25,
                           bgcolor: 'rgba(15, 23, 42, 0.88)',
@@ -613,6 +618,7 @@ export default function HomePage() {
                         <Typography
                           component="span"
                           sx={{
+                            display: { xs: 'none', sm: 'inline' },
                             fontSize: 10.5,
                             fontWeight: 600,
                             color: '#CBD5E1 !important',
@@ -626,11 +632,11 @@ export default function HomePage() {
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            minWidth: 24,
+                            minWidth: { xs: 20, sm: 24 },
                             px: 0.6,
                             py: 0.15,
                             borderRadius: '4px',
-                            fontSize: 12,
+                            fontSize: { xs: 11, sm: 12 },
                             fontWeight: 700,
                             fontVariantNumeric: 'tabular-nums',
                             color: '#FFFFFF !important',
@@ -648,8 +654,8 @@ export default function HomePage() {
                     )}
                   </Box>
 
-                  <Box sx={{ p: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 12 }}>
+                  <Box sx={{ p: { xs: 1.25, sm: 2.5 }, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                    <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontWeight: 500, fontSize: { xs: 10.5, sm: 12 } }}>
                       {game.genre} • {game.developer}
                     </Typography>
                     <Typography
@@ -658,16 +664,30 @@ export default function HomePage() {
                         fontWeight: 700,
                         my: 0.5,
                         lineHeight: 1.35,
-                        fontSize: { xs: 16, sm: 17.5 },
+                        fontSize: { xs: 13.5, sm: 17.5 },
                         color: 'text.primary',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        minHeight: { xs: '2.6em', sm: 'auto' },
                       }}
                     >
                       {game.title}
                     </Typography>
 
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-                      <Rating value={game.ratingStars5} precision={0.1} size="small" readOnly sx={{ color: 'warning.main' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                    <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: { xs: 1, sm: 2 } }}>
+                      <Rating
+                        value={game.ratingStars5}
+                        precision={0.1}
+                        size="small"
+                        readOnly
+                        sx={{
+                          color: 'warning.main',
+                          '& .MuiRating-icon': { fontSize: { xs: 13, sm: 18 } },
+                        }}
+                      />
+                      <Typography variant="caption" sx={{ fontWeight: 600, fontSize: { xs: 10.5, sm: 12 }, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                         {game.ratingLabel}
                       </Typography>
                       {rigEst && (
@@ -676,7 +696,7 @@ export default function HomePage() {
                           color={rigEst.badgeColor}
                           variant="outlined"
                           label={rigEst.badgeLabel}
-                          sx={{ ml: 'auto', fontWeight: 800, fontSize: 11, height: 22 }}
+                          sx={{ ml: { xs: 0, sm: 'auto' }, fontWeight: 800, fontSize: { xs: 10, sm: 11 }, height: { xs: 20, sm: 22 } }}
                         />
                       )}
                     </Stack>
@@ -684,46 +704,48 @@ export default function HomePage() {
                     {/* Recommended Hardware Spec Box */}
                     <Box
                       sx={{
-                        p: 1.5,
+                        p: { xs: 1, sm: 1.5 },
                         borderRadius: 1.5,
                         bgcolor: 'background.neutral',
                         border: '1px solid',
                         borderColor: 'divider',
-                        mb: 2.25,
+                        mb: { xs: 1.25, sm: 2.25 },
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 1,
                       }}
                     >
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Typography
                           variant="caption"
                           sx={{
                             display: 'block',
                             color: 'text.secondary',
                             fontWeight: 600,
-                            fontSize: 11,
+                            fontSize: { xs: 10, sm: 11 },
                           }}
                         >
                           Recommended GPU
                         </Typography>
                         <Typography
                           variant="body2"
+                          noWrap
                           sx={{
                             fontWeight: 600,
                             color: 'text.primary',
                             fontFamily: 'monospace',
-                            fontSize: 13,
+                            fontSize: { xs: 11, sm: 13 },
                           }}
                         >
                           {game.recGpu || 'Specs pending verification'}
                         </Typography>
                       </Box>
-                      <MemoryIcon sx={{ color: 'primary.main', opacity: 0.85, fontSize: 22 }} />
+                      <MemoryIcon sx={{ display: { xs: 'none', sm: 'block' }, color: 'primary.main', opacity: 0.85, fontSize: 22, flexShrink: 0 }} />
                     </Box>
 
-                    {/* Action Buttons: 2-Column Grid */}
-                    <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 1 }}>
+                    {/* Action Buttons: Responsive 1-col on xs, 2-col on sm+ */}
+                    <Box sx={{ mt: 'auto', display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.2fr 1fr' }, gap: { xs: 0.75, sm: 1 } }}>
                       <Button
                         variant="contained"
                         color="primary"
@@ -733,7 +755,8 @@ export default function HomePage() {
                         href={`/games/${game.slug}/can-i-run-it`}
                         sx={{
                           fontWeight: 600,
-                          fontSize: 12.5,
+                          fontSize: { xs: 11.5, sm: 12.5 },
+                          py: { xs: 0.5, sm: 0.6 },
                           textTransform: 'none',
                           whiteSpace: 'nowrap',
                         }}
@@ -748,7 +771,8 @@ export default function HomePage() {
                         href={`/games/${game.slug}`}
                         sx={{
                           fontWeight: 600,
-                          fontSize: 12.5,
+                          fontSize: { xs: 11.5, sm: 12.5 },
+                          py: { xs: 0.5, sm: 0.6 },
                           textTransform: 'none',
                           whiteSpace: 'nowrap',
                           borderColor: 'divider',
@@ -767,6 +791,11 @@ export default function HomePage() {
             );
           })}
         </Grid>
+      </Container>
+
+      {/* 2.2 PERSONALIZED RIG RECOMMENDATIONS */}
+      <Container maxWidth="lg" sx={{ pb: 6 }}>
+        <RecommendedGamesSection />
       </Container>
 
       {/* 2.5 PC PORT & PERFORMANCE NOTES */}
@@ -1403,11 +1432,18 @@ export default function HomePage() {
         </Stack>
 
         <Card variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', bgcolor: 'background.paper', borderColor: 'divider' }}>
-          <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'background.paper' }}>
-            <Table sx={{ minWidth: 680 }}>
+          <TableContainer
+            component={Paper}
+            elevation={0}
+            role="region"
+            aria-label="PC Game Crack Status and DRM Watch Table"
+            tabIndex={0}
+            sx={{ bgcolor: 'background.paper' }}
+          >
+            <Table sx={{ minWidth: 740 }}>
               <TableHead sx={{ bgcolor: 'background.neutral' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Game Title</TableCell>
+                  <TableCell sx={{ fontWeight: 700, minWidth: 240 }}>Game Title</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>DRM Protection</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Scene Group</TableCell>
@@ -1418,14 +1454,38 @@ export default function HomePage() {
               <TableBody>
                 {filteredCracks.map((row, index) => (
                   <TableRow key={row.id ? `crack-${row.id}` : `${row.title}-${index}`} hover>
-                    <TableCell sx={{ fontWeight: 600 }}>
-                      {row.slug ? (
-                        <Link href={`/games/${row.slug}/crack-status`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                          {row.title}
-                        </Link>
-                      ) : (
-                        row.title
-                      )}
+                    <TableCell sx={{ fontWeight: 600, minWidth: 240 }}>
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <Box
+                          component="img"
+                          src={row.coverUrl}
+                          alt={row.title}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = getSafeGameCover(null, row.slug || row.title);
+                          }}
+                          sx={{
+                            width: 40,
+                            minWidth: 40,
+                            height: 54,
+                            aspectRatio: '3 / 4',
+                            objectFit: 'cover',
+                            display: 'block',
+                            borderRadius: 1,
+                            bgcolor: 'background.neutral',
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            flexShrink: 0,
+                          }}
+                        />
+                        {row.slug ? (
+                          <Link href={`/games/${row.slug}/crack-status`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                            {row.title}
+                          </Link>
+                        ) : (
+                          row.title
+                        )}
+                      </Stack>
                     </TableCell>
                     <TableCell>
                       <Chip
