@@ -8,6 +8,7 @@ import GameReview from '#models/game_review'
 import GameReviewVote from '#models/game_review_vote'
 import GameTrivia, { type TriviaCategory } from '#models/game_trivia'
 import { getGamePlatformInfo } from '#utils/game_platform'
+import { applyCuratedGameOverrides, getCuratedRequirementsForSlug } from '#utils/curated_game_overrides'
 import {
   setWatchlistValidator,
   createReviewValidator,
@@ -275,9 +276,17 @@ export default class GameImdbController {
       stats.all += count;
     }
 
+    const watchlistItems = paginated.all().map((row) => {
+      const item = row.serialize();
+      if (item.game) {
+        item.game = applyCuratedGameOverrides(item.game);
+      }
+      return item;
+    });
+
     return response.ok({
-      data: paginated.all(),
-      watchlist: paginated.all(),
+      data: watchlistItems,
+      watchlist: watchlistItems,
       meta: {
         ...paginated.getMeta(),
         countsByStatus: stats,
@@ -625,7 +634,10 @@ export default class GameImdbController {
     cpuTier: number,
     targetRes: string
   ): { estimatedFps: number; recGpuTier: number; recCpuTier: number } {
-    const reqs = Array.isArray(game.requirements) ? game.requirements : []
+    const reqs = getCuratedRequirementsForSlug(
+      game.slug,
+      Array.isArray(game.requirements) ? game.requirements : []
+    )
     const minReq = reqs.find((r) => r.tier === 'minimum') || reqs[0]
     const recReq = reqs.find((r) => r.tier === 'recommended') || minReq
     const recGpuTier = Number(recReq?.gpuTier ?? 55)
@@ -652,7 +664,7 @@ export default class GameImdbController {
     matchPercent: number,
     extra: Record<string, any> = {}
   ) {
-    const serialized = game.serialize()
+    const serialized = applyCuratedGameOverrides(game.serialize())
     const platformInfo = getGamePlatformInfo(serialized)
     if (!platformInfo.isPc) {
       serialized.crack = null
@@ -981,7 +993,7 @@ export default class GameImdbController {
 
     let rankCounter = (Number(page) - 1) * limit + 1;
     const rankedGames = paginated.all().map((g) => {
-      const data = g.serialize();
+      const data = applyCuratedGameOverrides(g.serialize());
       data.rank = rankCounter++;
       const uRaw = Number(g.userRating || 0);
       const uRate = uRaw > 10 ? Math.min(10, uRaw / 10) : uRaw;

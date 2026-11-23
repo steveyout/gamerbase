@@ -6,6 +6,7 @@ import { igdbService } from '#services/igdb_service'
 import { redisService } from '#services/redis_service'
 import { gameIntelService, CURATED_INTEL_SLUGS, type GameIntelProfile } from '#services/game_intel_service'
 import { getGamePlatformInfo } from '#utils/game_platform'
+import { applyCuratedGameOverrides } from '#utils/curated_game_overrides'
 
 const INTEL_STATUS_FILTERS = new Set([
   'deck_verified',
@@ -17,7 +18,7 @@ const INTEL_STATUS_FILTERS = new Set([
 
 export default class GamesController {
   private decorateGame(g: Game, customIntel?: GameIntelProfile) {
-    const serialized = g.serialize()
+    const serialized = applyCuratedGameOverrides(g.serialize())
     const platformInfo = getGamePlatformInfo(serialized)
     const drmProtection = platformInfo.isPc ? serialized.crack?.drmProtection : null
     if (!platformInfo.isPc) {
@@ -70,7 +71,7 @@ export default class GamesController {
     const status = request.input('status') // 'all', 'cracked', 'uncracked', 'drm_free', or intel filters
     const sortBy = request.input('sortBy', 'rating') // 'rating', 'releaseDate', 'title'
 
-    const cacheKey = `games:list:v6:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
+    const cacheKey = `games:list:v7:${page}:${limit}:${genre || 'all'}:${query || ''}:${status || 'all'}:${sortBy}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const gamesQuery = Game.query()
         .preload('requirements')
@@ -173,7 +174,7 @@ export default class GamesController {
 
   public async show({ params, response }: HttpContext) {
     const rawSlug = (params.slug || '').trim().replace(/\/+$/, '')
-    const cacheKey = `games:slug:v6:${rawSlug}`
+    const cacheKey = `games:slug:v7:${rawSlug}`
 
     const cached = await redisService.get(cacheKey)
     if (cached) {
@@ -204,7 +205,7 @@ export default class GamesController {
   }
 
   public async featured({ response }: HttpContext) {
-    const result = await redisService.remember('games:featured:v6', 300, async () => {
+    const result = await redisService.remember('games:featured:v7', 300, async () => {
       const curatedPool = await Game.query()
         .whereIn('slug', CURATED_INTEL_SLUGS)
         .preload('requirements')
@@ -268,7 +269,7 @@ export default class GamesController {
         ? true
         : pcOnlyRaw === true || pcOnlyRaw === 'true' || pcOnlyRaw === '1'
 
-    const cacheKey = `cracks:list:v3:${status || 'all'}:${search || ''}:${page}:${limit}:${pcOnly ? 'pc' : 'all'}`
+    const cacheKey = `cracks:list:v4:${status || 'all'}:${search || ''}:${page}:${limit}:${pcOnly ? 'pc' : 'all'}`
     const result = await redisService.remember(cacheKey, 60, async () => {
       const query = GameCrack.query().preload('game', (gq) => {
         gq.preload('requirements')
@@ -306,7 +307,13 @@ export default class GamesController {
 
       const paginated = await query.paginate(page, limit)
       const { meta } = paginated.toJSON()
-      const data = paginated.all().map((c) => c.serialize())
+      const data = paginated.all().map((c) => {
+        const serialized = c.serialize()
+        if (serialized.game) {
+          serialized.game = applyCuratedGameOverrides(serialized.game)
+        }
+        return serialized
+      })
       return { meta, data }
     })
 
@@ -484,8 +491,8 @@ export default class GamesController {
     })
 
     // Invalidate caches so the updated intel appears immediately
-    await redisService.del(`games:slug:v6:${slug}`)
-    await redisService.del(`games:slug:v6:${game.slug}`)
+    await redisService.del(`games:slug:v7:${slug}`)
+    await redisService.del(`games:slug:v7:${game.slug}`)
 
     return response.status(201).json({
       message: `Thank you! Your contribution has been verified and added to ${game.title}.`,

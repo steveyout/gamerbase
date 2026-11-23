@@ -7,6 +7,7 @@ import IntelContribution from '#models/intel_contribution'
 import { redisService } from '#services/redis_service'
 import { AiIntelligenceService } from '#services/ai_intelligence_service'
 import { getGamePlatformInfo } from '#utils/game_platform'
+import { applyCuratedGameOverrides } from '#utils/curated_game_overrides'
 
 export interface IgdbGameResult {
   id: number
@@ -797,7 +798,7 @@ class IgdbService {
     if (!url || typeof url !== 'string') return true
     const trimmed = url.trim()
     if (trimmed.length < 8) return true
-    return /unsplash|placeholder|placehold\.co|via\.placeholder|ar5w9\.jpg/i.test(trimmed)
+    return /unsplash|placeholder|placehold\.co|via\.placeholder|ar5w9\.jpg|ar4nm\.jpg/i.test(trimmed)
   }
 
   private expandFranchiseAliases(title: string, slug?: string): string {
@@ -2859,7 +2860,7 @@ class IgdbService {
       .limit(limit)
 
     const results: any[] = dbGames.map((g) => {
-      const serialized = g.serialize()
+      const serialized = applyCuratedGameOverrides(g.serialize())
       const platformInfo = getGamePlatformInfo(serialized)
       if (!platformInfo.isPc) {
         serialized.crack = null

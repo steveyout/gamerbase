@@ -14,7 +14,8 @@ export function isProblematicArtworkUrl(url?: string | null): boolean {
     lower.includes('placeholder') ||
     lower.includes('placehold.co') ||
     lower.includes('via.placeholder') ||
-    lower.includes('ar5w9.jpg')
+    lower.includes('ar5w9.jpg') ||
+    lower.includes('ar4nm.jpg')
   );
 }
 
