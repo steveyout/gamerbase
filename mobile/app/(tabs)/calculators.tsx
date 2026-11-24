@@ -238,7 +238,7 @@ export default function CalculatorsScreen() {
           <Ionicons
             name="git-compare-outline"
             size={15}
-            color={activeTool === 'BOTTLENECK' ? '#00E676' : colors.textMuted}
+            color={activeTool === 'BOTTLENECK' ? '#00A76F' : colors.textMuted}
           />
           <Text
             style={[
@@ -257,7 +257,7 @@ export default function CalculatorsScreen() {
           <Ionicons
             name="hardware-chip-outline"
             size={15}
-            color={activeTool === 'GPU_COMPARE' ? '#00E676' : colors.textMuted}
+            color={activeTool === 'GPU_COMPARE' ? '#00A76F' : colors.textMuted}
           />
           <Text
             style={[
@@ -276,7 +276,7 @@ export default function CalculatorsScreen() {
           <Ionicons
             name="flash-outline"
             size={15}
-            color={activeTool === 'PSU' ? '#00E676' : colors.textMuted}
+            color={activeTool === 'PSU' ? '#00A76F' : colors.textMuted}
           />
           <Text
             style={[
@@ -295,7 +295,7 @@ export default function CalculatorsScreen() {
           <Ionicons
             name="tv-outline"
             size={15}
-            color={activeTool === 'BANDWIDTH' ? '#00E676' : colors.textMuted}
+            color={activeTool === 'BANDWIDTH' ? '#00A76F' : colors.textMuted}
           />
           <Text
             style={[
@@ -344,7 +344,7 @@ export default function CalculatorsScreen() {
                       style={{
                         fontSize: 11,
                         fontWeight: '700',
-                        color: bnCpu === c.modelName ? '#00E676' : colors.textSecondary,
+                        color: bnCpu === c.modelName ? '#00A76F' : colors.textSecondary,
                       }}>
                       {c.modelName}
                     </Text>
@@ -385,7 +385,7 @@ export default function CalculatorsScreen() {
                       style={{
                         fontSize: 11,
                         fontWeight: '700',
-                        color: bnGpu === g.modelName ? '#00E676' : colors.textSecondary,
+                        color: bnGpu === g.modelName ? '#00A76F' : colors.textSecondary,
                       }}>
                       {g.modelName}
                     </Text>
@@ -486,7 +486,7 @@ export default function CalculatorsScreen() {
                       style={{
                         fontSize: 11,
                         fontWeight: '700',
-                        color: gpuA === g.modelName ? '#00E676' : colors.textSecondary,
+                        color: gpuA === g.modelName ? '#00A76F' : colors.textSecondary,
                       }}>
                       {g.modelName}
                     </Text>
@@ -527,7 +527,7 @@ export default function CalculatorsScreen() {
                       style={{
                         fontSize: 11,
                         fontWeight: '700',
-                        color: gpuB === g.modelName ? '#00E676' : colors.textSecondary,
+                        color: gpuB === g.modelName ? '#00A76F' : colors.textSecondary,
                       }}>
                       {g.modelName}
                     </Text>
@@ -549,7 +549,7 @@ export default function CalculatorsScreen() {
             <Card style={styles.resultCard} highlight>
               <View style={styles.resultHeader}>
                 <Badge label={`WINNER: ${gpuCompareResult.winner}`} variant="emerald" />
-                <Text style={{ color: '#00E676', fontSize: 15, fontWeight: '900' }}>
+                <Text style={{ color: '#00A76F', fontSize: 15, fontWeight: '900' }}>
                   +{gpuCompareResult.diffPercent}% Faster
                 </Text>
               </View>
@@ -560,7 +560,7 @@ export default function CalculatorsScreen() {
                     styles.gpuCompareCol,
                     { backgroundColor: colors.backgroundElevated },
                   ]}>
-                  <Text style={[styles.gpuColTitle, { color: '#00E676' }]} numberOfLines={1}>
+                  <Text style={[styles.gpuColTitle, { color: '#00A76F' }]} numberOfLines={1}>
                     {gpuCompareResult.gpuA.name}
                   </Text>
                   <Text style={[styles.gpuColStat, { color: colors.text }]}>
@@ -599,7 +599,7 @@ export default function CalculatorsScreen() {
                     <Text style={[styles.portName, { color: colors.text, flex: 1 }]}>
                       {bm.gameTitle} ({bm.resolution})
                     </Text>
-                    <Text style={{ color: '#00E676', fontSize: 12, fontWeight: '800' }}>
+                    <Text style={{ color: '#00A76F', fontSize: 12, fontWeight: '800' }}>
                       {bm.gpuAFps} FPS
                     </Text>
                     <Text style={{ color: colors.textMuted, fontSize: 11, marginHorizontal: 6 }}>
@@ -716,7 +716,7 @@ export default function CalculatorsScreen() {
                   <Text style={[styles.psuLabel, { color: colors.textMuted }]}>
                     RECOMMENDED PSU
                   </Text>
-                  <Text style={[styles.psuWatt, { color: '#00E676' }]}>
+                  <Text style={[styles.psuWatt, { color: '#00A76F' }]}>
                     {psuResult.recommendedPsuWatts}W
                   </Text>
                 </View>
@@ -818,7 +818,7 @@ export default function CalculatorsScreen() {
               <Text style={[styles.psuLabel, { color: colors.textMuted }]}>
                 REQUIRED UNCOMPRESSED BANDWIDTH
               </Text>
-              <Text style={[styles.psuWatt, { color: '#00E676' }]}>
+              <Text style={[styles.psuWatt, { color: '#00A76F' }]}>
                 {dispResult.requiredBandwidthGbps} Gbps
               </Text>
 
@@ -887,14 +887,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   toolTabActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
   },
   toolTabText: {
     fontSize: 11,
     fontWeight: '700',
   },
   toolTabTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   toolSection: {
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
   },
   card: {
@@ -942,15 +942,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   resBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   resBtnText: {
     fontSize: 11,
     fontWeight: '700',
   },
   resBtnTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   calcBtn: {

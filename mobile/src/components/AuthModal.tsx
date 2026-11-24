@@ -39,12 +39,6 @@ export const AuthModal: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleQuickDemoFill = () => {
-    setMode('LOGIN');
-    setEmail('admin@gamerbase.co');
-    setPassword('AdminPassword2026!');
-  };
-
   const handleSubmit = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Missing Details', 'Please enter your email address and password.');
@@ -95,7 +89,7 @@ export const AuthModal: React.FC = () => {
             styles.sheet,
             {
               backgroundColor: colors.backgroundCard,
-              borderColor: isDark ? '#00E676' : '#00A76F',
+              borderColor: isDark ? '#00A76F' : '#00A76F',
               paddingBottom: Math.max(insets.bottom + 16, 24),
             },
           ]}
@@ -105,7 +99,7 @@ export const AuthModal: React.FC = () => {
           {/* Header */}
           <View style={styles.headerRow}>
             <View style={styles.brandBadge}>
-              <Ionicons name="shield-checkmark" size={18} color="#051A10" />
+              <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: colors.text }]}>
@@ -167,7 +161,7 @@ export const AuthModal: React.FC = () => {
                 { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
               ]}
             >
-              <Ionicons name="person-outline" size={18} color="#00E676" />
+              <Ionicons name="person-outline" size={18} color="#00A76F" />
               <TextInput
                 style={[styles.input, { color: colors.text }]}
                 placeholder="Gamer Username (e.g. ShadowViper)"
@@ -185,7 +179,7 @@ export const AuthModal: React.FC = () => {
               { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
             ]}
           >
-            <Ionicons name="mail-outline" size={18} color="#00E676" />
+            <Ionicons name="mail-outline" size={18} color="#00A76F" />
             <TextInput
               style={[styles.input, { color: colors.text }]}
               placeholder="Email Address"
@@ -203,7 +197,7 @@ export const AuthModal: React.FC = () => {
               { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
             ]}
           >
-            <Ionicons name="lock-closed-outline" size={18} color="#00E676" />
+            <Ionicons name="lock-closed-outline" size={18} color="#00A76F" />
             <TextInput
               style={[styles.input, { color: colors.text }]}
               placeholder="Password (min 8 characters)"
@@ -226,14 +220,6 @@ export const AuthModal: React.FC = () => {
             </MaterialRipple>
           </View>
 
-          {/* Quick Demo Account Fill */}
-          <View style={styles.helperRow}>
-            <MaterialRipple style={styles.demoChip} onPress={handleQuickDemoFill}>
-              <Ionicons name="flash" size={13} color="#00E676" />
-              <Text style={styles.demoChipText}>Fill Verified Demo Account</Text>
-            </MaterialRipple>
-          </View>
-
           {/* Submit Button */}
           <MaterialRipple
             rippleColor="rgba(255, 255, 255, 0.35)"
@@ -242,19 +228,19 @@ export const AuthModal: React.FC = () => {
             disabled={isLoading}
           >
             <LinearGradient
-              colors={['#69F0AE', '#00E676', '#00A76F']}
+              colors={['#5BE49B', '#00A76F', '#007867']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.submitGradient}
             >
               {isLoading ? (
-                <ActivityIndicator size="small" color="#051A10" />
+                <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
                 <>
                   <Ionicons
                     name={mode === 'LOGIN' ? 'log-in-outline' : 'person-add-outline'}
                     size={18}
-                    color="#051A10"
+                    color="#FFFFFF"
                   />
                   <Text style={styles.submitText}>
                     {mode === 'LOGIN' ? 'Sign In & Continue' : 'Create Account & Continue'}
@@ -307,7 +293,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -339,14 +325,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.18)',
+    backgroundColor: 'rgba(0, 167, 111, 0.18)',
   },
   tabText: {
     fontSize: 13,
     fontWeight: '700',
   },
   tabTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '900',
   },
   inputBox: {
@@ -364,28 +350,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  helperRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: 14,
-  },
-  demoChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
-  },
-  demoChipText: {
-    color: '#00E676',
-    fontSize: 11,
-    fontWeight: '800',
-  },
   submitWrap: {
+    marginTop: 6,
     borderRadius: 14,
     overflow: 'hidden',
   },
@@ -397,7 +363,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   submitText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '900',
     letterSpacing: 0.3,

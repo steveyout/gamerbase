@@ -167,7 +167,7 @@ export default function SubmitBenchmarkScreen() {
             <Image source={{ uri: selectedGame.coverUrl }} style={styles.gameCover} />
           ) : (
             <View style={styles.gameIconBox}>
-              <Ionicons name="game-controller" size={20} color="#00E676" />
+              <Ionicons name="game-controller" size={20} color="#00A76F" />
             </View>
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -179,7 +179,7 @@ export default function SubmitBenchmarkScreen() {
             </Text>
           </View>
           <View style={styles.searchActionBtn}>
-            <Ionicons name="search" size={13} color="#00E676" />
+            <Ionicons name="search" size={13} color="#00A76F" />
             <Text style={styles.searchActionText}>Search</Text>
           </View>
         </MaterialRipple>
@@ -195,7 +195,7 @@ export default function SubmitBenchmarkScreen() {
           <MaterialRipple
             style={styles.hwSelectorRow}
             onPress={() => setGpuModalVisible(true)}>
-            <Ionicons name="speedometer-outline" size={18} color="#00E676" />
+            <Ionicons name="speedometer-outline" size={18} color="#00A76F" />
             <Text style={[styles.hwSelectorText, { color: colors.text }]} numberOfLines={1}>
               {gpu}
             </Text>
@@ -301,7 +301,7 @@ export default function SubmitBenchmarkScreen() {
           <Switch
             value={dlssEnabled}
             onValueChange={setDlssEnabled}
-            trackColor={{ false: colors.border, true: '#00E676' }}
+            trackColor={{ false: colors.border, true: '#00A76F' }}
             thumbColor="#FFFFFF"
           />
         </View>
@@ -316,7 +316,7 @@ export default function SubmitBenchmarkScreen() {
             <TextInput
               style={[
                 styles.fpsInput,
-                { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: '#00E676' },
+                { backgroundColor: colors.backgroundElevated, borderColor: colors.border, color: '#00A76F' },
               ]}
               placeholder="e.g. 112"
               placeholderTextColor={colors.textMuted}
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
     marginTop: THEME.spacing.md,
     marginBottom: THEME.spacing.sm,
@@ -430,13 +430,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 48,
     borderRadius: 6,
-    backgroundColor: 'rgba(0, 230, 118, 0.1)',
+    backgroundColor: 'rgba(0, 167, 111, 0.1)',
   },
   gameIconBox: {
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -452,15 +452,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 8,
   },
   searchActionText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -492,13 +492,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   hwSearchBadge: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   hwSearchBadgeText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 10,
     fontWeight: '800',
   },
@@ -521,15 +521,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   pillBtnText: {
     fontSize: 12,
     fontWeight: '700',
   },
   pillBtnTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   switchRow: {

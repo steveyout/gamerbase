@@ -2,11 +2,25 @@
 // Includes bidirectional payload normalizers for Lucid ORM responses
 
 import { apiClient, getCurrentApiBaseUrl, probeAndSelectBestBaseUrl } from '../api/client';
+
+export function normalizeArtworkUrl(url?: string | null): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (trimmed.length < 8) return undefined;
+  if (/unsplash|placeholder|placehold\.co|via\.placeholder|ar5w9\.jpg|ar4nm\.jpg/i.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed.replace(
+    /(images\.igdb\.com\/igdb\/image\/upload\/[^/]+\/)([A-Za-z0-9._-]+)/i,
+    (_m, prefix: string, file: string) => `${prefix}${file.toLowerCase()}`
+  );
+}
 import {
   SquadRoom,
   SquadSlot,
   ChatMessage,
   Game,
+  GameReviewsResponse,
   GameTrailer,
   VoiceCastMember,
   SystemSpecs,
@@ -242,7 +256,7 @@ export function normalizeGame(raw: any): Game {
     rawTrailers.length > 0
       ? rawTrailers.map((t: any, idx: number) => ({
           id: String(t.id || `tr-${idx}`),
-          title: t.title || `${raw.title || 'Game'} â€” Official Gameplay Trailer`,
+          title: t.title || `${raw.title || 'Game'} — Official Gameplay Trailer`,
           youtubeId: t.youtubeId || 'E3Huy2cdih0',
           type: t.type || 'Official Gameplay',
           duration: t.duration || '2:50',
@@ -253,7 +267,7 @@ export function normalizeGame(raw: any): Game {
         }))
       : DEFAULT_TRAILERS_BY_GENRE.default.map((t) => ({
           ...t,
-          title: `${raw.title || 'Game'} â€” ${t.title}`,
+          title: `${raw.title || 'Game'} — ${t.title}`,
         }));
 
   const rawCast: any[] = Array.isArray(intel.voiceCast)
@@ -273,7 +287,7 @@ export function normalizeGame(raw: any): Game {
           notableWorks: c.notableWorks || raw.developer || 'Verified Credits',
           avatarUrl:
             c.avatarUrl ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(c.actorName || 'Actor')}&background=1E293B&color=00E676&size=256&bold=true`,
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(c.actorName || 'Actor')}&background=1C252E&color=5BE49B&size=256&bold=true`,
         }))
       : [
           {
@@ -283,7 +297,7 @@ export function normalizeGame(raw: any): Game {
             roleType: 'Lead Protagonist',
             language: 'English / Global',
             notableWorks: `${raw.title || 'Featured Title'} (${raw.publisher || raw.developer || 'Official'})`,
-            avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(raw.title || 'Lead')}&background=13221D&color=00E676&size=256&bold=true`,
+            avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(raw.title || 'Lead')}&background=1C252E&color=5BE49B&size=256&bold=true`,
           },
         ];
 
@@ -291,12 +305,15 @@ export function normalizeGame(raw: any): Game {
   const handheldIndex = handheldRaw
     ? {
         ...handheldRaw,
-        steamDeckPreset: handheldRaw.steamDeckPreset || handheldRaw.deckPreset || '800p Medium â€¢ 60 FPS',
+        steamDeckPreset: handheldRaw.steamDeckPreset || handheldRaw.deckPreset || '800p Medium • 60 FPS',
         batteryLifeHours:
           handheldRaw.batteryLifeHours ||
           (handheldRaw.deckBatteryHours ? `${handheldRaw.deckBatteryHours} hrs` : '2.8 hrs'),
       }
     : undefined;
+
+  const coverUrl = normalizeArtworkUrl(raw.coverUrl);
+  const bannerUrl = normalizeArtworkUrl(raw.bannerUrl) || coverUrl;
 
   return {
     id: Number(raw.id || Math.floor(Math.random() * 10000)),
@@ -305,8 +322,8 @@ export function normalizeGame(raw: any): Game {
     description:
       raw.description ||
       `${raw.title || 'This title'} is an acclaimed ${genres.join(' / ')} experience developed by ${raw.developer || 'an award-winning studio'}. Explore rich worlds, tactical combat, and next-gen PC graphics optimization.`,
-    coverUrl: raw.coverUrl || 'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
-    bannerUrl: raw.bannerUrl || raw.coverUrl || undefined,
+    coverUrl,
+    bannerUrl,
     genres,
     platforms: raw.platforms || ['PC', 'Steam', 'PS5'],
     developer: raw.developer || 'Verified Studio',
@@ -375,7 +392,7 @@ export function normalizeBenchmark(raw: any): BenchmarkAggregate & { gameTitle: 
   return {
     id: raw.id,
     gameTitle: raw.game?.title || raw.gameTitle || 'Cyberpunk 2077',
-    coverUrl: raw.game?.coverUrl || raw.coverUrl || undefined,
+    coverUrl: normalizeArtworkUrl(raw.game?.coverUrl || raw.coverUrl),
     gpu: gpuModel,
     cpu: cpuModel,
     resolution: String(raw.resolution || '1440p').toUpperCase() === '4K' ? '4K' : raw.resolution || '1440p',
@@ -825,6 +842,130 @@ export const gamesApi = {
   async getOptimizationIntel(slug: string): Promise<any> {
     const res = await apiClient.get(`/games/${slug}/stutter-fix`);
     return res.data?.data || res.data;
+  },
+
+  async getRecommendations(params?: {
+    mode?: 'rig_optimal' | 'well_optimized' | 'all';
+    gpuTier?: number;
+    cpuTier?: number;
+    ramGb?: number;
+    limit?: number;
+    excludeSlugs?: string[];
+  }): Promise<Array<Game & { matchReason?: string; matchPercent?: number; estimatedFps?: number }>> {
+    const queryParams: Record<string, any> = {
+      mode: params?.mode || 'rig_optimal',
+      limit: params?.limit || 8,
+    };
+    if (params?.gpuTier) queryParams.gpuTier = params.gpuTier;
+    if (params?.cpuTier) queryParams.cpuTier = params.cpuTier;
+    if (params?.ramGb) queryParams.ramGb = params.ramGb;
+    if (params?.excludeSlugs && params.excludeSlugs.length > 0) {
+      queryParams.excludeSlugs = params.excludeSlugs.join(',');
+    }
+
+    const res = await apiClient.get('/games/recommendations', { params: queryParams });
+    const rawList: any[] = res.data?.data || res.data?.recommendations || [];
+    return rawList.map((raw) => ({
+      ...normalizeGame(raw),
+      matchReason: raw.matchReason || raw.similarityReason,
+      matchPercent: raw.matchPercent ? Number(raw.matchPercent) : undefined,
+      estimatedFps: raw.estimatedFps ? Number(raw.estimatedFps) : undefined,
+    }));
+  },
+
+  async getSimilarGames(
+    slug: string,
+    limit = 8
+  ): Promise<Array<Game & { similarityReason?: string; matchPercent?: number }>> {
+    const res = await apiClient.get(`/games/${slug}/similar`, { params: { limit } });
+    const rawList: any[] = res.data?.data || res.data?.recommendations || [];
+    return rawList.map((raw) => ({
+      ...normalizeGame(raw),
+      similarityReason: raw.similarityReason || raw.matchReason,
+      matchPercent: raw.matchPercent ? Number(raw.matchPercent) : undefined,
+    }));
+  },
+
+  async getTopRatedGames(limit = 10): Promise<Array<Game & { rank?: number }>> {
+    const res = await apiClient.get('/games/top-rated', { params: { limit, page: 1 } });
+    const rawList: any[] = res.data?.data || res.data?.games || [];
+    return rawList.map((raw, idx) => ({
+      ...normalizeGame(raw),
+      rank: Number(raw.rank || idx + 1),
+    }));
+  },
+
+  async getMyWatchlist(): Promise<
+    Array<{ game: Game; status: string; rating?: number | null; updatedAt?: string }>
+  > {
+    const res = await apiClient.get('/watchlist');
+    const rawList: any[] = res.data?.data || res.data?.watchlist || [];
+    return rawList
+      .filter((row) => Boolean(row?.game))
+      .map((row) => ({
+        game: normalizeGame(row.game),
+        status: row.status || 'plan_to_play',
+        rating: row.rating ?? null,
+        updatedAt: row.updatedAt || row.createdAt,
+      }));
+  },
+
+  async setWatchlist(gameIdOrSlug: string | number, status = 'plan_to_play'): Promise<any> {
+    const res = await apiClient.post(`/games/${gameIdOrSlug}/watchlist`, { status });
+    return res.data;
+  },
+
+  async removeWatchlist(gameIdOrSlug: string | number): Promise<any> {
+    const res = await apiClient.delete(`/games/${gameIdOrSlug}/watchlist`);
+    return res.data;
+  },
+
+  async getGameReviews(
+    slugOrId: string | number,
+    sort: 'helpful' | 'recent' | 'highest' | 'lowest' = 'helpful'
+  ): Promise<GameReviewsResponse> {
+    const res = await apiClient.get(`/games/${slugOrId}/reviews`, {
+      params: { sort, limit: 25 },
+    });
+    const d = res.data || {};
+    return {
+      stats: {
+        averageRating: Number(d.stats?.averageRating ?? d.game?.userRating ?? 0),
+        totalRatings: Number(d.stats?.totalRatings ?? d.game?.ratingCount ?? 0),
+        metacriticScore:
+          d.stats?.metacriticScore !== undefined && d.stats?.metacriticScore !== null
+            ? Number(d.stats.metacriticScore)
+            : null,
+      },
+      histogram: {
+        distribution: Array.isArray(d.histogram?.distribution) ? d.histogram.distribution : [],
+        totalVotes: Number(d.histogram?.totalVotes ?? 0),
+      },
+      reviews: Array.isArray(d.reviews) ? d.reviews : [],
+    };
+  },
+
+  async submitGameReview(
+    slugOrId: string | number,
+    payload: {
+      rating: number;
+      title?: string;
+      content: string;
+      isSpoiler?: boolean;
+      platform?: string;
+      hoursPlayed?: number;
+    }
+  ): Promise<any> {
+    const res = await apiClient.post(`/games/${slugOrId}/reviews`, payload);
+    return res.data;
+  },
+
+  async voteGameReview(
+    reviewId: number,
+    isHelpful: boolean
+  ): Promise<{ helpfulCount: number; unhelpfulCount: number; userVote: 'helpful' | 'unhelpful' | null }> {
+    const res = await apiClient.post(`/games/reviews/${reviewId}/vote`, { isHelpful });
+    return res.data;
   },
 };
 
@@ -1292,18 +1433,32 @@ export const profileApi = {
     return res.data;
   },
 
-  async listAvatars(): Promise<{ id: string; label: string; url: string }[]> {
+  async listAvatars(): Promise<{
+    id: string;
+    label: string;
+    url: string;
+    game?: string;
+    category?: string;
+    flair?: string;
+    badgeColor?: string;
+  }[]> {
     const res = await apiClient.get('/avatars');
     const raw = res.data?.avatars || res.data?.data || (Array.isArray(res.data) ? res.data : []);
-    return raw.map((a: any, idx: number) =>
-      typeof a === 'string'
-        ? { id: `av-${idx}`, label: `Avatar #${idx + 1}`, url: a }
-        : {
-            id: String(a.id || `av-${idx}`),
-            label: a.label || a.name || `Avatar #${idx + 1}`,
-            url: a.url || a.avatarUrl || '',
-          }
-    );
+    return raw
+      .map((a: any, idx: number) =>
+        typeof a === 'string'
+          ? { id: `av-${idx}`, label: `Avatar #${idx + 1}`, url: a }
+          : {
+              id: String(a.id || `av-${idx}`),
+              label: a.name || a.label || `Avatar #${idx + 1}`,
+              url: a.imageUrl || a.url || a.avatarUrl || '',
+              game: a.game,
+              category: a.category,
+              flair: a.flair,
+              badgeColor: a.badgeColor,
+            }
+      )
+      .filter((item: { url: string }) => Boolean(item.url));
   },
 
   async updateAvatar(avatarUrl: string): Promise<any> {

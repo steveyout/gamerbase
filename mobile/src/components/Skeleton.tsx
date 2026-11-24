@@ -63,23 +63,19 @@ export const GameCardSkeleton: React.FC<{ compact?: boolean }> = ({ compact = fa
       style={[
         styles.card,
         {
+          flex: 1,
           backgroundColor: colors.backgroundCard,
           borderColor: colors.border,
+          borderRadius: 14,
+          marginBottom: 12,
         },
       ]}
     >
-      <Skeleton width="100%" height={compact ? 140 : 185} borderRadius={0} />
-      <View style={styles.body}>
-        <View style={styles.rowBetween}>
-          <Skeleton width="65%" height={18} borderRadius={6} />
-          <Skeleton width={46} height={22} borderRadius={6} />
-        </View>
-        <Skeleton width="42%" height={12} borderRadius={5} style={{ marginTop: 8 }} />
-        <View style={[styles.rowBetween, { marginTop: 12 }]}>
-          <Skeleton width="30%" height={22} borderRadius={6} />
-          <Skeleton width="30%" height={22} borderRadius={6} />
-          <Skeleton width="30%" height={22} borderRadius={6} />
-        </View>
+      <Skeleton width="100%" height={compact ? 155 : 185} borderRadius={0} />
+      <View style={[styles.body, { padding: 10 }]}>
+        <Skeleton width="82%" height={14} borderRadius={5} />
+        <Skeleton width="55%" height={11} borderRadius={4} style={{ marginTop: 6 }} />
+        <Skeleton width="100%" height={28} borderRadius={9} style={{ marginTop: 10 }} />
       </View>
     </View>
   );

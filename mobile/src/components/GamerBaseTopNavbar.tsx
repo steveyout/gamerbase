@@ -1,30 +1,40 @@
-// GamerBase Top Navigation Bar
-// Styled to match reference screenshot: Brand logo on the left,
-// floating capsule pill [Theme Switcher | Search | Notification Bell | Sign In / Avatar] on the right.
+// GamerBase Material Design 3 Top Navigation Bar using React Native Paper
+// Left: Native Menu Button (opens Swipeable MD3 Drawer) + Brand Logo
+// Right: Search Action, Notification Bell with Badge, and User Profile / Sign In
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Modal,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as RNText,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import {
+  Appbar,
+  Avatar,
+  Badge as PaperBadge,
+  Button,
+  Chip,
+  Searchbar,
+  Surface,
+  Text,
+} from 'react-native-paper';
 import { THEME } from '../constants/theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCommunityStore } from '../store/useCommunityStore';
+import { useGameCatalogStore } from '../store/useGameCatalogStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { gamesApi } from '../services/apiServices';
 import { Game } from '../types';
+import { GamerBaseDrawer } from './GamerBaseDrawer';
 import { MaterialRipple } from './MaterialRipple';
 
 export const GamerBaseTopNavbar: React.FC = () => {
@@ -32,7 +42,9 @@ export const GamerBaseTopNavbar: React.FC = () => {
   const router = useRouter();
   const { user, guestGamertag, isAuthenticated, openAuthModal } = useAuthStore();
   const setActiveSegment = useCommunityStore((s) => s.setActiveSegment);
-  const { isDark, colors, toggleTheme } = useThemeStore();
+  const openGameDetails = useGameCatalogStore((s) => s.openGameDetails);
+  const setPendingSearchQuery = useGameCatalogStore((s) => s.setPendingSearchQuery);
+  const { isDark, colors } = useThemeStore();
   const {
     notifications,
     unreadCount,
@@ -49,16 +61,24 @@ export const GamerBaseTopNavbar: React.FC = () => {
     setDrawerOpen,
   } = useNotificationStore();
 
+  const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
-  // modal open controlled by useNotificationStore (isDrawerOpen / setDrawerOpen)
   const [notifTab, setNotifTab] = useState<'all' | 'unread'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Game[]>([]);
   const [searching, setSearching] = useState(false);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchReqIdRef = useRef(0);
 
   useEffect(() => {
     startRealtimeListener(user?.id);
   }, [user?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
   const displayName = user?.username || guestGamertag || 'Gamer';
   const initial = displayName.charAt(0).toUpperCase();
@@ -68,21 +88,51 @@ export const GamerBaseTopNavbar: React.FC = () => {
     router.push('/(tabs)/community');
   };
 
-  const handleLiveSearch = async (text: string) => {
+  const handleLiveSearch = (text: string) => {
     setSearchQuery(text);
-    if (text.trim().length < 2) {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+    }
+    const trimmed = text.trim();
+    if (trimmed.length < 2) {
+      searchReqIdRef.current += 1;
+      setSearching(false);
       setSearchResults([]);
       return;
     }
+
+    const reqId = ++searchReqIdRef.current;
     setSearching(true);
-    try {
-      const res = await gamesApi.listGames({ search: text.trim(), limit: 5 });
-      setSearchResults(res.games);
-    } catch {
-      setSearchResults([]);
-    } finally {
-      setSearching(false);
-    }
+    searchDebounceRef.current = setTimeout(async () => {
+      try {
+        const res = await gamesApi.listGames({ search: trimmed, limit: 8 });
+        if (searchReqIdRef.current === reqId) {
+          setSearchResults(res.games);
+        }
+      } catch {
+        if (searchReqIdRef.current === reqId) {
+          setSearchResults([]);
+        }
+      } finally {
+        if (searchReqIdRef.current === reqId) {
+          setSearching(false);
+        }
+      }
+    }, 250);
+  };
+
+  const handleSelectSearchedGame = (game: Game) => {
+    openGameDetails(game, 'OVERVIEW');
+    setSearchModalOpen(false);
+    router.push('/(tabs)');
+  };
+
+  const handleSubmitFullSearch = () => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return;
+    setPendingSearchQuery(trimmed);
+    setSearchModalOpen(false);
+    router.push('/(tabs)');
   };
 
   const handleNotificationNavigation = (link?: string | null) => {
@@ -97,9 +147,9 @@ export const GamerBaseTopNavbar: React.FC = () => {
     } else if (clean.includes('benchmark')) {
       router.push('/(tabs)/benchmarks');
     } else if (clean.includes('game')) {
-      router.push('/(tabs)/can-i-run-it');
-    } else if (clean.includes('squad')) {
       router.push('/(tabs)');
+    } else if (clean.includes('squad')) {
+      router.push('/(tabs)/squads');
     }
   };
 
@@ -108,163 +158,103 @@ export const GamerBaseTopNavbar: React.FC = () => {
 
   return (
     <>
-      <View
+      <Appbar.Header
+        mode="small"
         style={[
-          styles.container,
+          styles.appbarHeader,
           {
-            paddingTop: Math.max(insets.top, 12),
-            backgroundColor: isDark ? '#0D1613' : '#FFFFFF',
-            borderBottomColor: isDark
-              ? 'rgba(0, 230, 118, 0.16)'
-              : 'rgba(0, 167, 111, 0.18)',
+            backgroundColor: colors.background,
+            borderBottomColor: colors.border,
           },
         ]}
       >
-        {/* Left: Signature Brand Logo */}
+        <Appbar.Action
+          icon="menu"
+          color={colors.text}
+          onPress={() => setNavDrawerOpen(true)}
+        />
+
         <MaterialRipple
-          rippleColor="rgba(0, 230, 118, 0.2)"
+          rippleColor="rgba(0, 167, 111, 0.2)"
           style={styles.logoContainer}
           onPress={() => router.push('/(tabs)')}
         >
           <Text style={[styles.logoGamer, { color: colors.text }]}>
-            Gamer<Text style={styles.logoBase}>Base</Text>
+            Gamer<Text style={[styles.logoBase, { color: colors.primary }]}>Base</Text>
           </Text>
-          <View style={styles.logoDot} />
+          <View style={[styles.logoDot, { backgroundColor: colors.primary }]} />
         </MaterialRipple>
 
-        {/* Right: Floating Capsule Pill [ ☀️/🌙 | 🔍 | 🔔 | Profile / Sign In ] */}
-        <View
-          style={[
-            styles.capsulePill,
-            {
-              backgroundColor: isDark ? '#13221D' : '#EEF6F3',
-              borderColor: isDark
-                ? 'rgba(0, 230, 118, 0.35)'
-                : 'rgba(0, 167, 111, 0.35)',
-            },
-          ]}
-        >
-          {/* 1. Theme Switcher Button */}
-          <MaterialRipple
-            borderless
-            rippleColor="rgba(0, 230, 118, 0.3)"
-            style={styles.capsuleIconButton}
-            onPress={toggleTheme}
-          >
-            <Ionicons
-              name={isDark ? 'sunny-outline' : 'moon-outline'}
-              size={18}
-              color={isDark ? '#FFAB00' : '#007867'}
-            />
-          </MaterialRipple>
+        <View style={{ flex: 1 }} />
 
-          {/* 2. Search Icon Button */}
-          <MaterialRipple
-            borderless
-            rippleColor="rgba(0, 230, 118, 0.3)"
-            style={styles.capsuleIconButton}
-            onPress={() => setSearchModalOpen(true)}
-          >
-            <Ionicons
-              name="search-outline"
-              size={18}
-              color={isDark ? '#A3C2B7' : '#3C5A50'}
-            />
-          </MaterialRipple>
+        <Appbar.Action
+          icon="magnify"
+          color={colors.textSecondary}
+          onPress={() => setSearchModalOpen(true)}
+        />
 
-          {/* 3. Notification Bell Button with Unread Count */}
-          <MaterialRipple
-            borderless
-            rippleColor="rgba(0, 230, 118, 0.3)"
-            style={styles.capsuleIconButton}
+        <View style={styles.bellWrap}>
+          <Appbar.Action
+            icon={unreadCount > 0 ? 'bell' : 'bell-outline'}
+            color={unreadCount > 0 ? colors.primary : colors.textSecondary}
             onPress={() => {
               fetchNotifications(true);
               setDrawerOpen(true);
             }}
-          >
-            <Ionicons
-              name={unreadCount > 0 ? 'notifications' : 'notifications-outline'}
-              size={18}
-              color={unreadCount > 0 ? '#00E676' : isDark ? '#A3C2B7' : '#3C5A50'}
-            />
-            {unreadCount > 0 && (
-              <View style={styles.unreadBadge}>
-                <Text style={styles.unreadBadgeText}>
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </Text>
-              </View>
-            )}
-          </MaterialRipple>
-
-          {/* 4. User Profile Avatar (opens Profile tab directly) or Sign In + Guest Profile */}
-          {isAuthenticated ? (
-            <MaterialRipple
-              borderless
-              rippleColor="rgba(0, 230, 118, 0.4)"
-              style={styles.avatarRipple}
-              onPress={handleOpenProfile}
-            >
-              <View style={styles.avatarBorder}>
-                {user?.avatarUrl && user.avatarUrl.startsWith('http') ? (
-                  <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} />
-                ) : (
-                  <LinearGradient
-                    colors={['#5BE49B', '#00A76F', '#004B50']}
-                    style={styles.avatarFallback}
-                  >
-                    <Text style={styles.avatarInitial}>{initial}</Text>
-                  </LinearGradient>
-                )}
-                <View
-                  style={[
-                    styles.onlineBadge,
-                    { borderColor: isDark ? '#13221D' : '#EEF6F3' },
-                  ]}
-                />
-              </View>
-            </MaterialRipple>
-          ) : (
-            <View style={styles.guestRightActions}>
-              <MaterialRipple
-                borderless
-                rippleColor="rgba(0, 230, 118, 0.3)"
-                style={styles.capsuleIconButton}
-                onPress={handleOpenProfile}
-              >
-                <Ionicons
-                  name="person-circle-outline"
-                  size={20}
-                  color={isDark ? '#A3C2B7' : '#3C5A50'}
-                />
-              </MaterialRipple>
-              <MaterialRipple
-                rippleColor="rgba(255, 255, 255, 0.35)"
-                style={styles.signInPillBtn}
-                onPress={() => openAuthModal('Sign in to access your GamerBase profile and post.')}
-              >
-                <LinearGradient
-                  colors={['#00E676', '#00A76F']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.signInPillGradient}
-                >
-                  <Ionicons name="log-in-outline" size={14} color="#051A10" />
-                  <Text style={styles.signInPillText}>Sign In</Text>
-                </LinearGradient>
-              </MaterialRipple>
-            </View>
+          />
+          {unreadCount > 0 && (
+            <PaperBadge size={16} style={styles.paperBadge}>
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </PaperBadge>
           )}
         </View>
-      </View>
+
+        {isAuthenticated ? (
+          <MaterialRipple
+            borderless
+            rippleColor="rgba(0, 167, 111, 0.3)"
+            style={styles.avatarTouch}
+            onPress={handleOpenProfile}
+          >
+            {user?.avatarUrl && user.avatarUrl.startsWith('http') ? (
+              <Avatar.Image size={32} source={{ uri: user.avatarUrl }} />
+            ) : (
+              <Avatar.Text
+                size={32}
+                label={initial}
+                style={{ backgroundColor: colors.primary }}
+                labelStyle={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}
+              />
+            )}
+          </MaterialRipple>
+        ) : (
+          <Button
+            mode="contained"
+            compact
+            onPress={() => openAuthModal('Sign in to access your GamerBase profile and watchlist.')}
+            style={styles.signInBtn}
+            labelStyle={styles.signInBtnLabel}
+          >
+            Sign In
+          </Button>
+        )}
+      </Appbar.Header>
+
+      {/* Native Swipeable Material Design 3 Navigation Drawer */}
+      <GamerBaseDrawer
+        visible={navDrawerOpen}
+        onDismiss={() => setNavDrawerOpen(false)}
+      />
 
       {/* Live Incoming Notification Banner Toast */}
       {liveToast && (
-        <View
+        <Surface
+          elevation={3}
           style={[
             styles.liveToastBanner,
             {
-              backgroundColor: isDark ? '#11261E' : '#ECFDF5',
-              borderColor: '#00E676',
+              backgroundColor: colors.backgroundCard,
+              borderColor: colors.primary,
             },
           ]}
         >
@@ -280,26 +270,28 @@ export const GamerBaseTopNavbar: React.FC = () => {
               }
             }}
           >
-            <View style={styles.liveToastIconWrap}>
-              <Ionicons name="notifications" size={18} color="#051A10" />
+            <View style={[styles.liveToastIconWrap, { backgroundColor: colors.primary }]}>
+              <Ionicons name="notifications" size={18} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={styles.liveToastHeaderRow}>
-                <Text style={styles.liveToastBadge}>LIVE NOTIFICATION</Text>
+                <Text style={[styles.liveToastBadge, { color: colors.primaryLight }]}>
+                  LIVE NOTIFICATION
+                </Text>
                 <Text style={[styles.liveToastTime, { color: colors.textMuted }]}>Just now</Text>
               </View>
-              <Text
+              <RNText
                 style={[styles.liveToastTitle, { color: colors.text }]}
                 numberOfLines={1}
               >
                 {liveToast.title}
-              </Text>
-              <Text
+              </RNText>
+              <RNText
                 style={[styles.liveToastMessage, { color: colors.textSecondary }]}
                 numberOfLines={2}
               >
                 {liveToast.message}
-              </Text>
+              </RNText>
             </View>
             <MaterialRipple
               borderless
@@ -309,10 +301,10 @@ export const GamerBaseTopNavbar: React.FC = () => {
               <Ionicons name="close" size={18} color={colors.textSecondary} />
             </MaterialRipple>
           </MaterialRipple>
-        </View>
+        </Surface>
       )}
 
-      {/* Search Modal */}
+      {/* Search Modal with React Native Paper Searchbar */}
       <Modal
         visible={searchModalOpen}
         transparent
@@ -322,172 +314,201 @@ export const GamerBaseTopNavbar: React.FC = () => {
         <TouchableWithoutFeedback onPress={() => setSearchModalOpen(false)}>
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback>
-              <View
+              <Surface
+                elevation={5}
                 style={[
                   styles.searchCard,
                   {
                     marginTop: Math.max(insets.top, 16) + 50,
                     backgroundColor: colors.backgroundCard,
-                    borderColor: colors.borderHighlight,
+                    borderColor: colors.border,
                   },
                 ]}
               >
-                <View
-                  style={[
-                    styles.searchBar,
-                    {
-                      backgroundColor: colors.backgroundElevated,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Ionicons name="search" size={20} color="#00E676" style={styles.searchIcon} />
-                  <TextInput
-                    style={[styles.searchInput, { color: colors.text }]}
-                    placeholder="Search games, squads, benchmarks..."
-                    placeholderTextColor={colors.textMuted}
-                    value={searchQuery}
-                    onChangeText={handleLiveSearch}
-                    autoFocus
-                  />
-                  {searching && <ActivityIndicator size="small" color="#00E676" />}
-                  {searchQuery.length > 0 && !searching && (
-                    <MaterialRipple
-                      borderless
-                      style={styles.clearButton}
-                      onPress={() => handleLiveSearch('')}
-                    >
-                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                    </MaterialRipple>
-                  )}
-                </View>
+                <Searchbar
+                  placeholder="Search games, studios, or genres..."
+                  value={searchQuery}
+                  onChangeText={handleLiveSearch}
+                  onIconPress={handleSubmitFullSearch}
+                  loading={searching}
+                  style={{
+                    backgroundColor: colors.backgroundElevated,
+                    borderRadius: 14,
+                  }}
+                  inputStyle={{ color: colors.text, fontSize: 14 }}
+                  {...({ onSubmitEditing: handleSubmitFullSearch, returnKeyType: 'search' } as any)}
+                />
 
-                {/* Live Search Results */}
-                {searchResults.length > 0 && (
-                  <View style={{ marginTop: 12, gap: 6 }}>
+                {/* Popular Searches when query is short */}
+                {searchQuery.trim().length < 2 && (
+                  <View style={{ marginTop: 12 }}>
                     <Text style={[styles.shortcutsTitle, { color: colors.textSecondary }]}>
-                      MATCHING GAMES ({searchResults.length})
+                      POPULAR SEARCHES
                     </Text>
-                    {searchResults.map((g) => (
-                      <MaterialRipple
-                        key={g.id}
-                        style={[
-                          styles.searchResultRow,
-                          {
-                            backgroundColor: colors.backgroundElevated,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        onPress={() => {
-                          setSearchModalOpen(false);
-                          router.push('/(tabs)/can-i-run-it');
-                        }}
-                      >
-                        <Image
-                          source={{ uri: g.coverUrl }}
-                          style={styles.searchResultThumb}
-                        />
-                        <View style={{ flex: 1 }}>
-                          <Text
-                            style={[styles.searchResultTitle, { color: colors.text }]}
-                            numberOfLines={1}
-                          >
-                            {g.title}
-                          </Text>
-                          <Text
-                            style={[styles.searchResultSub, { color: colors.textSecondary }]}
-                            numberOfLines={1}
-                          >
-                            {(g.genres || []).slice(0, 2).join(' • ')} • MC {g.metacriticScore || 88}
-                          </Text>
-                        </View>
-                        <Ionicons name="chevron-forward" size={16} color="#00E676" />
-                      </MaterialRipple>
-                    ))}
+                    <View style={styles.pillsRow}>
+                      {['Cyberpunk 2077', 'Elden Ring', "Baldur's Gate 3", 'GTA V'].map((term) => (
+                        <Chip
+                          key={term}
+                          compact
+                          icon="magnify"
+                          mode="outlined"
+                          onPress={() => handleLiveSearch(term)}
+                        >
+                          {term}
+                        </Chip>
+                      ))}
+                    </View>
                   </View>
                 )}
 
-                {/* Quick Shortcuts */}
+                {/* Live Search Results */}
+                {searchResults.length > 0 && (
+                  <View style={{ marginTop: 12 }}>
+                    <Text style={[styles.shortcutsTitle, { color: colors.textSecondary }]}>
+                      MATCHING GAMES ({searchResults.length})
+                    </Text>
+                    <ScrollView
+                      style={{ maxHeight: 270 }}
+                      keyboardShouldPersistTaps="handled"
+                      showsVerticalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 6 }}
+                    >
+                      {searchResults.map((g) => (
+                        <MaterialRipple
+                          key={String(g.id || g.slug)}
+                          style={[
+                            styles.searchResultRow,
+                            {
+                              backgroundColor: colors.backgroundElevated,
+                              borderColor: colors.border,
+                            },
+                          ]}
+                          onPress={() => handleSelectSearchedGame(g)}
+                        >
+                          {g.coverUrl ? (
+                            <Image
+                              source={{ uri: g.coverUrl }}
+                              style={styles.searchResultThumb}
+                            />
+                          ) : (
+                            <View
+                              style={[
+                                styles.searchResultThumb,
+                                {
+                                  backgroundColor: colors.primaryMuted,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                },
+                              ]}
+                            >
+                              <Ionicons name="game-controller-outline" size={16} color={colors.primary} />
+                            </View>
+                          )}
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <RNText
+                              style={[styles.searchResultTitle, { color: colors.text }]}
+                              numberOfLines={1}
+                            >
+                              {g.title}
+                            </RNText>
+                            <RNText
+                              style={[styles.searchResultSub, { color: colors.textSecondary }]}
+                              numberOfLines={1}
+                            >
+                              {(g.genres || []).slice(0, 2).join(' • ') || g.developer || 'PC Game'} • MC{' '}
+                              {g.metacriticScore || 88}
+                            </RNText>
+                          </View>
+                          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                        </MaterialRipple>
+                      ))}
+                    </ScrollView>
+
+                    {searchQuery.trim().length >= 2 && (
+                      <Button
+                        compact
+                        mode="text"
+                        icon="arrow-right"
+                        onPress={handleSubmitFullSearch}
+                        style={{ marginTop: 6, alignSelf: 'flex-start' }}
+                      >
+                        See all results for "{searchQuery.trim()}"
+                      </Button>
+                    )}
+                  </View>
+                )}
+
+                {searchQuery.trim().length >= 2 && !searching && searchResults.length === 0 && (
+                  <View style={styles.searchEmptyBox}>
+                    <Ionicons name="search-outline" size={26} color={colors.textMuted} />
+                    <Text style={[styles.searchEmptyText, { color: colors.textSecondary }]}>
+                      No games matched "{searchQuery.trim()}".
+                    </Text>
+                    <Button compact mode="contained-tonal" onPress={handleSubmitFullSearch}>
+                      Filter catalog for "{searchQuery.trim()}"
+                    </Button>
+                  </View>
+                )}
+
+                {/* Quick Shortcuts with Paper Chips */}
                 <View style={styles.quickShortcuts}>
                   <Text style={[styles.shortcutsTitle, { color: colors.textSecondary }]}>
                     QUICK NAVIGATION
                   </Text>
                   <View style={styles.pillsRow}>
-                    <MaterialRipple
-                      style={[
-                        styles.shortcutPill,
-                        {
-                          backgroundColor: colors.backgroundElevated,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      onPress={() => {
-                        setSearchModalOpen(false);
-                        router.push('/(tabs)/can-i-run-it');
-                      }}
-                    >
-                      <Ionicons name="game-controller" size={14} color="#00E676" />
-                      <Text style={[styles.shortcutText, { color: colors.text }]}>
-                        Games & Cast
-                      </Text>
-                    </MaterialRipple>
-                    <MaterialRipple
-                      style={[
-                        styles.shortcutPill,
-                        {
-                          backgroundColor: colors.backgroundElevated,
-                          borderColor: colors.border,
-                        },
-                      ]}
+                    <Chip
+                      icon="filmstrip"
+                      mode="outlined"
                       onPress={() => {
                         setSearchModalOpen(false);
                         router.push('/(tabs)');
                       }}
                     >
-                      <Ionicons name="people" size={14} color="#00E676" />
-                      <Text style={[styles.shortcutText, { color: colors.text }]}>
-                        Open Squads
-                      </Text>
-                    </MaterialRipple>
-                    <MaterialRipple
-                      style={[
-                        styles.shortcutPill,
-                        {
-                          backgroundColor: colors.backgroundElevated,
-                          borderColor: colors.border,
-                        },
-                      ]}
+                      Discover
+                    </Chip>
+                    <Chip
+                      icon="bookmark"
+                      mode="outlined"
+                      onPress={() => {
+                        setSearchModalOpen(false);
+                        router.push('/(tabs)/watchlist');
+                      }}
+                    >
+                      Watchlist
+                    </Chip>
+                    <Chip
+                      icon="speedometer"
+                      mode="outlined"
                       onPress={() => {
                         setSearchModalOpen(false);
                         router.push('/(tabs)/benchmarks');
                       }}
                     >
-                      <Ionicons name="speedometer" size={14} color="#00E676" />
-                      <Text style={[styles.shortcutText, { color: colors.text }]}>
-                        FPS Benchmarks
-                      </Text>
-                    </MaterialRipple>
-                    <MaterialRipple
-                      style={[
-                        styles.shortcutPill,
-                        {
-                          backgroundColor: colors.backgroundElevated,
-                          borderColor: colors.border,
-                        },
-                      ]}
+                      Benchmarks
+                    </Chip>
+                    <Chip
+                      icon="account-group"
+                      mode="outlined"
                       onPress={() => {
                         setSearchModalOpen(false);
-                        handleOpenProfile();
+                        router.push('/(tabs)/squads');
                       }}
                     >
-                      <Ionicons name="person" size={14} color="#00E676" />
-                      <Text style={[styles.shortcutText, { color: colors.text }]}>
-                        My Profile & Rig
-                      </Text>
-                    </MaterialRipple>
+                      Squads
+                    </Chip>
+                    <Chip
+                      icon="shield-check"
+                      mode="outlined"
+                      onPress={() => {
+                        setSearchModalOpen(false);
+                        router.push('/modal');
+                      }}
+                    >
+                      Overview & Privacy
+                    </Chip>
                   </View>
                 </View>
-              </View>
+              </Surface>
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
@@ -503,17 +524,17 @@ export const GamerBaseTopNavbar: React.FC = () => {
         <TouchableWithoutFeedback onPress={() => setDrawerOpen(false)}>
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback>
-              <View
+              <Surface
+                elevation={5}
                 style={[
                   styles.notificationsCard,
                   {
                     marginTop: Math.max(insets.top, 16) + 46,
                     backgroundColor: colors.backgroundCard,
-                    borderColor: colors.borderHighlight,
+                    borderColor: colors.border,
                   },
                 ]}
               >
-                {/* Header */}
                 <View
                   style={[
                     styles.notificationsHeader,
@@ -521,46 +542,27 @@ export const GamerBaseTopNavbar: React.FC = () => {
                   ]}
                 >
                   <View style={styles.notificationsTitleRow}>
-                    <Ionicons name="notifications" size={18} color="#00E676" />
+                    <Ionicons name="notifications" size={18} color={colors.primary} />
                     <Text style={[styles.notificationsTitle, { color: colors.text }]}>
                       NOTIFICATIONS ({notifications.length})
                     </Text>
                   </View>
                   <View style={styles.notifHeaderActions}>
-                    {/* Sound Chime Toggle */}
-                    <MaterialRipple
-                      style={[
-                        styles.soundTogglePill,
-                        {
-                          backgroundColor: soundEnabled
-                            ? 'rgba(0, 230, 118, 0.14)'
-                            : colors.backgroundElevated,
-                          borderColor: soundEnabled ? '#00E676' : colors.border,
-                        },
-                      ]}
+                    <Chip
+                      compact
+                      icon={soundEnabled ? 'volume-high' : 'volume-off'}
+                      selected={soundEnabled}
                       onPress={toggleSound}
                     >
-                      <Ionicons
-                        name={soundEnabled ? 'volume-high' : 'volume-mute'}
-                        size={14}
-                        color={soundEnabled ? '#00E676' : colors.textMuted}
-                      />
-                      <Text
-                        style={[
-                          styles.soundToggleText,
-                          { color: soundEnabled ? '#00E676' : colors.textMuted },
-                        ]}
-                      >
-                        {soundEnabled ? 'Sound On' : 'Muted'}
-                      </Text>
-                    </MaterialRipple>
+                      {soundEnabled ? 'Sound On' : 'Muted'}
+                    </Chip>
 
                     {unreadCount > 0 && (
                       <MaterialRipple
                         style={styles.markAllBtn}
                         onPress={markAllAsRead}
                       >
-                        <Ionicons name="checkmark-done" size={16} color="#00E676" />
+                        <Ionicons name="checkmark-done" size={16} color={colors.primary} />
                       </MaterialRipple>
                     )}
 
@@ -574,50 +576,31 @@ export const GamerBaseTopNavbar: React.FC = () => {
                   </View>
                 </View>
 
-                {/* Filter Tabs: All vs Unread */}
+                {/* Filter Chips: All vs Unread */}
                 <View style={styles.notifFilterRow}>
-                  <MaterialRipple
-                    style={[
-                      styles.notifFilterTab,
-                      notifTab === 'all' && styles.notifFilterTabActive,
-                    ]}
+                  <Chip
+                    compact
+                    selected={notifTab === 'all'}
                     onPress={() => setNotifTab('all')}
                   >
-                    <Text
-                      style={[
-                        styles.notifFilterTabText,
-                        { color: notifTab === 'all' ? '#00E676' : colors.textSecondary },
-                      ]}
-                    >
-                      All ({notifications.length})
-                    </Text>
-                  </MaterialRipple>
-                  <MaterialRipple
-                    style={[
-                      styles.notifFilterTab,
-                      notifTab === 'unread' && styles.notifFilterTabActive,
-                    ]}
+                    All ({notifications.length})
+                  </Chip>
+                  <Chip
+                    compact
+                    selected={notifTab === 'unread'}
                     onPress={() => setNotifTab('unread')}
                   >
-                    <Text
-                      style={[
-                        styles.notifFilterTabText,
-                        { color: notifTab === 'unread' ? '#00E676' : colors.textSecondary },
-                      ]}
-                    >
-                      Unread ({unreadCount})
-                    </Text>
-                  </MaterialRipple>
+                    Unread ({unreadCount})
+                  </Chip>
                 </View>
 
-                {/* Notifications List */}
                 <ScrollView
                   style={{ maxHeight: 370 }}
                   showsVerticalScrollIndicator={false}
                 >
                   {isLoadingNotifs && notifications.length === 0 ? (
                     <View style={styles.emptyNotifBox}>
-                      <ActivityIndicator size="small" color="#00E676" />
+                      <ActivityIndicator size="small" color={colors.primary} />
                       <Text style={[styles.emptyNotifText, { color: colors.textSecondary }]}>
                         Syncing live alerts...
                       </Text>
@@ -643,7 +626,7 @@ export const GamerBaseTopNavbar: React.FC = () => {
                         : notif.type === 'reply'
                           ? 'chatbubbles'
                           : 'megaphone';
-                      const iconColor = isRank ? '#FFAB00' : '#00E676';
+                      const iconColor = isRank ? colors.amber : colors.primary;
 
                       return (
                         <MaterialRipple
@@ -653,9 +636,7 @@ export const GamerBaseTopNavbar: React.FC = () => {
                             {
                               borderBottomColor: colors.border,
                               backgroundColor: !notif.isRead
-                                ? isDark
-                                  ? 'rgba(0, 230, 118, 0.06)'
-                                  : 'rgba(0, 167, 111, 0.06)'
+                                ? colors.primaryMuted
                                 : 'transparent',
                             },
                           ]}
@@ -670,8 +651,8 @@ export const GamerBaseTopNavbar: React.FC = () => {
                               styles.notificationIconBox,
                               {
                                 backgroundColor: isRank
-                                  ? 'rgba(255, 171, 0, 0.14)'
-                                  : 'rgba(0, 230, 118, 0.12)',
+                                  ? colors.amberMuted
+                                  : colors.primaryMuted,
                               },
                             ]}
                           >
@@ -679,7 +660,7 @@ export const GamerBaseTopNavbar: React.FC = () => {
                           </View>
                           <View style={styles.notificationTextBox}>
                             <View style={styles.notificationTopLine}>
-                              <Text
+                              <RNText
                                 style={[
                                   styles.notificationItemTitle,
                                   { color: colors.text },
@@ -687,9 +668,16 @@ export const GamerBaseTopNavbar: React.FC = () => {
                                 numberOfLines={1}
                               >
                                 {notif.title}
-                              </Text>
+                              </RNText>
                               <View style={styles.notifTimeWrap}>
-                                {!notif.isRead && <View style={styles.unreadItemDot} />}
+                                {!notif.isRead && (
+                                  <View
+                                    style={[
+                                      styles.unreadItemDot,
+                                      { backgroundColor: colors.primary },
+                                    ]}
+                                  />
+                                )}
                                 <Text style={[styles.notificationTime, { color: colors.primary }]}>
                                   {notif.createdAt}
                                 </Text>
@@ -709,7 +697,7 @@ export const GamerBaseTopNavbar: React.FC = () => {
                     })
                   )}
                 </ScrollView>
-              </View>
+              </Surface>
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
@@ -719,13 +707,10 @@ export const GamerBaseTopNavbar: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 10,
+  appbarHeader: {
     borderBottomWidth: 1,
+    paddingRight: 8,
+    elevation: 0,
   },
   logoContainer: {
     flexDirection: 'row',
@@ -735,135 +720,54 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.sm,
   },
   logoGamer: {
-    fontSize: 23,
+    fontSize: 21,
     fontWeight: '900',
     letterSpacing: -0.6,
   },
   logoBase: {
-    fontSize: 23,
+    fontSize: 21,
     fontWeight: '900',
-    color: '#00E676',
     letterSpacing: -0.6,
   },
   logoDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#00E676',
     marginLeft: 3,
   },
-  capsulePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 9999,
-    borderWidth: 1.5,
-    paddingLeft: 6,
-    paddingRight: 4,
-    paddingVertical: 3,
-    height: 44,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  capsuleIconButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+  bellWrap: {
     position: 'relative',
-    marginRight: 2,
   },
-  unreadBadge: {
+  paperBadge: {
     position: 'absolute',
-    top: 2,
-    right: 2,
-    minWidth: 15,
-    height: 15,
-    borderRadius: 7.5,
-    backgroundColor: '#FF5722',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  unreadBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
+    top: 6,
+    right: 6,
+    backgroundColor: '#FF5630',
     color: '#FFFFFF',
-  },
-  guestRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatarRipple: {
-    borderRadius: 17,
-  },
-  avatarBorder: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1.5,
-    borderColor: '#00E676',
-    overflow: 'visible',
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarImage: {
-    width: 31,
-    height: 31,
-    borderRadius: 15.5,
-  },
-  avatarFallback: {
-    width: 31,
-    height: 31,
-    borderRadius: 15.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitial: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#051A10',
-  },
-  onlineBadge: {
-    position: 'absolute',
-    bottom: -1,
-    right: -1,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: '#22C55E',
-    borderWidth: 1.5,
-  },
-  signInPillBtn: {
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginLeft: 2,
-  },
-  signInPillGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  signInPillText: {
-    fontSize: 11,
     fontWeight: '900',
-    color: '#051A10',
+  },
+  avatarTouch: {
+    marginLeft: 4,
+    marginRight: 4,
+    borderRadius: 16,
+  },
+  signInBtn: {
+    marginLeft: 4,
+    borderRadius: 999,
+  },
+  signInBtnLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    marginVertical: 5,
+    marginHorizontal: 10,
   },
   liveToastBanner: {
     marginHorizontal: 12,
     marginTop: 6,
     marginBottom: 4,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     overflow: 'hidden',
-    ...THEME.shadows.card,
   },
   liveToastContent: {
     flexDirection: 'row',
@@ -876,7 +780,6 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#00E676',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -889,7 +792,6 @@ const styles = StyleSheet.create({
   liveToastBadge: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#00E676',
     letterSpacing: 0.8,
   },
   liveToastTime: {
@@ -907,33 +809,13 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 8, 12, 0.78)',
+    backgroundColor: 'rgba(15, 20, 26, 0.72)',
     paddingHorizontal: 16,
   },
   searchCard: {
-    borderRadius: THEME.borderRadius.xl,
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1.8,
-    ...THEME.shadows.dialog,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: THEME.borderRadius.lg,
-    paddingHorizontal: 12,
-    height: 48,
     borderWidth: 1,
-  },
-  searchIcon: {
-    marginRight: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  clearButton: {
-    padding: 4,
   },
   searchResultRow: {
     flexDirection: 'row',
@@ -956,6 +838,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
+  searchEmptyBox: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    gap: 8,
+  },
+  searchEmptyText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
   quickShortcuts: {
     marginTop: 16,
   },
@@ -970,24 +861,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  shortcutPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: THEME.borderRadius.full,
-    borderWidth: 1,
-  },
-  shortcutText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
   notificationsCard: {
-    borderRadius: THEME.borderRadius.xl,
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1.8,
-    ...THEME.shadows.dialog,
+    borderWidth: 1,
   },
   notificationsHeader: {
     flexDirection: 'row',
@@ -1012,19 +889,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  soundTogglePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  soundToggleText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
   markAllBtn: {
     padding: 4,
     borderRadius: 8,
@@ -1036,21 +900,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginBottom: 10,
-  },
-  notifFilterTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
-  },
-  notifFilterTabActive: {
-    borderColor: '#00E676',
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
-  },
-  notifFilterTabText: {
-    fontSize: 11,
-    fontWeight: '800',
   },
   emptyNotifBox: {
     alignItems: 'center',
@@ -1104,7 +953,6 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: '#00E676',
   },
   notificationTime: {
     fontSize: 10,

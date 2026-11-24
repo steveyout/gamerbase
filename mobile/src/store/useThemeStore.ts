@@ -46,33 +46,33 @@ export interface ThemeColors {
 
 export const DARK_COLORS: ThemeColors = {
   ...THEME.colors,
-  background: '#0F1614',
-  backgroundCard: '#16211E',
-  backgroundElevated: '#1C2B27',
-  backgroundSubtle: '#131D1A',
-  border: '#233630',
-  borderHighlight: '#00E676',
+  background: '#141A21', // Web grey[900]
+  backgroundCard: '#1C252E', // Web grey[800]
+  backgroundElevated: '#222B36', // Web dark neutral
+  backgroundSubtle: '#182029',
+  border: 'rgba(145, 158, 171, 0.20)',
+  borderHighlight: '#00A76F',
 };
 
 export const LIGHT_COLORS: ThemeColors = {
   ...THEME.colors,
-  background: '#F2F6F5',
-  backgroundCard: '#FFFFFF',
-  backgroundElevated: '#E8F2EE',
-  backgroundSubtle: '#EBF3F0',
-  border: '#D0E2DC',
+  background: '#F8FAFC', // Web background.light.default
+  backgroundCard: '#FFFFFF', // Web background.light.paper
+  backgroundElevated: '#F1F5F9', // Web background.light.neutral
+  backgroundSubtle: '#F4F6F8', // Web grey[200]
+  border: '#DFE3E8', // Web grey[300]
   borderHighlight: '#00A76F',
-  primaryLighter: '#D3FCD2',
-  primaryLight: '#00A76F',
-  primary: '#009E68',
+  primaryLighter: '#C8FAD6',
+  primaryLight: '#007867', // Readable high-contrast emerald on light surfaces
+  primary: '#00A76F',
   primaryDark: '#007867',
   primaryDarker: '#004B50',
   primaryMuted: 'rgba(0, 167, 111, 0.12)',
-  cyan: '#009E68',
+  cyan: '#00A76F',
   cyanMuted: 'rgba(0, 167, 111, 0.12)',
-  text: '#111B18',
-  textSecondary: '#455A54',
-  textMuted: '#6B827B',
+  text: '#1C252E', // Web grey[800]
+  textSecondary: '#637381', // Web grey[600]
+  textMuted: '#919EAB', // Web grey[500]
   textDark: '#FFFFFF',
 };
 

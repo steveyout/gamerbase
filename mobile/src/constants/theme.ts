@@ -1,17 +1,17 @@
 // GamerBase Theme & Design System
-// Styled with signature Greenish Gradients (#00A76F, #007867) matching Web & Material UI
+// Mirrors Web App MUI / Material Design 3 Palette (frontend/theme/core/colors.json & palette.js)
 
 export const THEME = {
   colors: {
-    // Web & Material UI Grey & Dark Palette
+    // Web Material UI Dark Grey Scale (grey[900], grey[800], neutral)
     background: '#141A21', // grey[900]
     backgroundCard: '#1C252E', // grey[800]
-    backgroundElevated: '#212B36', // grey[750]
+    backgroundElevated: '#222B36', // dark neutral
     backgroundSubtle: '#182029',
-    border: '#28323D',
+    border: 'rgba(145, 158, 171, 0.20)', // web palette divider
     borderHighlight: '#00A76F',
 
-    // Signature Greenish Palette from Web App
+    // Signature Emerald Primary Palette from Web App
     primaryLighter: '#C8FAD6',
     primaryLight: '#5BE49B',
     primary: '#00A76F',
@@ -19,15 +19,15 @@ export const THEME = {
     primaryDarker: '#004B50',
     primaryMuted: 'rgba(0, 167, 111, 0.16)',
 
-    // Backward-compatible alias for existing components
+    // Backward-compatible alias mapped to web primary
     cyan: '#00A76F',
     cyanMuted: 'rgba(0, 167, 111, 0.16)',
 
-    // Secondary & Semantic Accents
-    secondary: '#8E33FF',
-    secondaryMuted: 'rgba(142, 51, 255, 0.16)',
-    purple: '#8E33FF',
-    purpleMuted: 'rgba(142, 51, 255, 0.16)',
+    // Secondary Emerald Accent
+    secondary: '#007867',
+    secondaryMuted: 'rgba(0, 167, 111, 0.16)',
+    purple: '#007867',
+    purpleMuted: 'rgba(0, 167, 111, 0.16)',
 
     info: '#00B8D9',
     infoMuted: 'rgba(0, 184, 217, 0.16)',
@@ -41,7 +41,7 @@ export const THEME = {
     crimson: '#FF5630',
     crimsonMuted: 'rgba(255, 86, 48, 0.16)',
 
-    // Text hierarchy (Material UI)
+    // Text hierarchy matching Web Palette
     text: '#FFFFFF',
     textSecondary: '#919EAB', // grey[500]
     textMuted: '#637381', // grey[600]
@@ -59,9 +59,9 @@ export const THEME = {
     primary: ['#00A76F', '#007867'] as const,
     primaryLight: ['#5BE49B', '#00A76F'] as const,
     primaryDark: ['#007867', '#004B50'] as const,
-    greenGlow: ['rgba(0, 167, 111, 0.25)', 'rgba(0, 120, 103, 0.05)'] as const,
+    greenGlow: ['rgba(0, 167, 111, 0.22)', 'rgba(0, 120, 103, 0.04)'] as const,
     heroGreen: ['#00A76F', '#004B50'] as const,
-    cardSurface: ['#1C252E', '#18212B'] as const,
+    cardSurface: ['#1C252E', '#182029'] as const,
     storyRing: ['#5BE49B', '#00A76F', '#007867'] as const,
   },
 

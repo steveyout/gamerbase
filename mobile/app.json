@@ -7,15 +7,16 @@
     "icon": "./assets/images/icon.png",
     "scheme": "gamerbase",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#090D16",
+    "backgroundColor": "#141A21",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gamerbase.mobile"
     },
     "android": {
       "package": "com.gamerbase.mobile",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#090D16",
+        "backgroundColor": "#141A21",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -34,7 +35,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#090D16"
+          "backgroundColor": "#141A21"
         }
       ]
     ],

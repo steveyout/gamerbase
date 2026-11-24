@@ -142,7 +142,7 @@ export default function SquadRoomScreen() {
               style={styles.copyTagBtn}
               rippleColor="rgba(0, 167, 111, 0.25)"
               onPress={() => handleCopyTag(slot.gamerTag!)}>
-              <Ionicons name="copy-outline" size={13} color="#00E676" />
+              <Ionicons name="copy-outline" size={13} color="#00A76F" />
               <Text style={styles.copyTagText}>Copy ID</Text>
             </MaterialRipple>
           ) : null}
@@ -197,7 +197,7 @@ export default function SquadRoomScreen() {
     if (isSystem) {
       return (
         <View style={styles.systemBubble}>
-          <Ionicons name="shield-checkmark" size={14} color="#00E676" />
+          <Ionicons name="shield-checkmark" size={14} color="#00A76F" />
           <Text style={styles.systemMessageText}>{item.message}</Text>
         </View>
       );
@@ -343,7 +343,7 @@ export default function SquadRoomScreen() {
             ]}
             rippleColor="rgba(0, 167, 111, 0.25)"
             onPress={handleCopyInvite}>
-            <Ionicons name="share-social-outline" size={17} color="#00E676" />
+            <Ionicons name="share-social-outline" size={17} color="#00A76F" />
           </MaterialRipple>
         </View>
       </View>
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   briefingGame: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
   },
   briefingTitle: {
@@ -512,15 +512,15 @@ const styles = StyleSheet.create({
     padding: THEME.spacing.md,
   },
   slotCardFilled: {
-    borderColor: '#00E676',
-    backgroundColor: 'rgba(0, 230, 118, 0.08)',
+    borderColor: '#00A76F',
+    backgroundColor: 'rgba(0, 167, 111, 0.08)',
   },
   slotCardEmpty: {
     borderStyle: 'dashed',
   },
   slotCardMine: {
-    borderColor: '#00E676',
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    borderColor: '#00A76F',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
   },
   slotHeader: {
     flexDirection: 'row',
@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.sm,
   },
   copyTagText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 10,
     fontWeight: '700',
   },
@@ -596,14 +596,14 @@ const styles = StyleSheet.create({
   },
   quickActionPill: {
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.3)',
+    borderColor: 'rgba(0, 167, 111, 0.3)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: THEME.borderRadius.full,
     marginRight: 8,
   },
   quickActionPillText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -614,8 +614,8 @@ const styles = StyleSheet.create({
   systemBubble: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
+    borderColor: '#00A76F',
     borderWidth: 1,
     borderRadius: THEME.borderRadius.md,
     padding: 10,
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   systemMessageText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -648,12 +648,12 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
     justifyContent: 'center',
     alignItems: 'center',
   },
   senderAvatarText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 9,
     fontWeight: '800',
   },
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
   },
   bubbleQuickAction: {
     backgroundColor: 'rgba(0, 167, 111, 0.18)',
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
   },
   messageTextLeft: {
     fontSize: 13,
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   quickActionText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '700',
   },
   metaRowLeft: {
@@ -745,8 +745,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   reactionPillActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   reactionPillEmoji: {
     fontSize: 12,
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   reactionPillCountActive: {
-    color: '#00E676',
+    color: '#00A76F',
   },
   inputBar: {
     flexDirection: 'row',

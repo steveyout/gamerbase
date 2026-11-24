@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, ViewProps } from 'react-native';
+import { Animated, StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Surface } from 'react-native-paper';
 import { THEME } from '../constants/theme';
 import { useThemeStore } from '../store/useThemeStore';
 
@@ -10,6 +11,7 @@ interface CardProps extends ViewProps {
   gradient?: boolean;
   animated?: boolean;
   delay?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -24,14 +26,14 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   const { colors, isDark } = useThemeStore();
   const fadeAnim = useRef(new Animated.Value(animated ? 0 : 1)).current;
-  const translateY = useRef(new Animated.Value(animated ? 12 : 0)).current;
+  const translateY = useRef(new Animated.Value(animated ? 10 : 0)).current;
 
   useEffect(() => {
     if (!animated) return;
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 280,
+        duration: 240,
         delay,
         useNativeDriver: true,
       }),
@@ -39,7 +41,7 @@ export const Card: React.FC<CardProps> = ({
         toValue: 0,
         delay,
         speed: 20,
-        bounciness: 5,
+        bounciness: 4,
         useNativeDriver: true,
       }),
     ]).start();
@@ -53,85 +55,92 @@ export const Card: React.FC<CardProps> = ({
           transform: [{ translateY }],
         }}
       >
-        <LinearGradient
-          colors={
-            highlight
-              ? THEME.gradients.greenGlow
-              : isDark
-                ? ['#16211E', '#121B18']
-                : ['#FFFFFF', '#F3FAF7']
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        <Surface
+          elevation={elevated ? 3 : 2}
           style={[
-            styles.card,
+            styles.surfaceWrap,
             {
               backgroundColor: colors.backgroundCard,
               borderColor: highlight ? colors.borderHighlight : colors.border,
             },
-            elevated && styles.elevated,
             highlight && styles.highlight,
             style,
           ]}
           {...props}
         >
-          <View style={styles.topSpecularLine} pointerEvents="none" />
-          {children}
-        </LinearGradient>
+          <LinearGradient
+            colors={
+              highlight
+                ? THEME.gradients.greenGlow
+                : isDark
+                  ? ['#1C252E', '#182029']
+                  : ['#FFFFFF', '#F8FAFC']
+            }
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.gradientInner}
+          >
+            <View style={styles.topSpecularLine} pointerEvents="none" />
+            {children}
+          </LinearGradient>
+        </Surface>
       </Animated.View>
     );
   }
 
   return (
     <Animated.View
-      style={[
-        styles.card,
-        {
-          backgroundColor: elevated ? colors.backgroundElevated : colors.backgroundCard,
-          borderColor: highlight ? colors.borderHighlight : colors.border,
-        },
-        elevated && styles.elevated,
-        highlight && styles.highlight,
-        {
-          opacity: fadeAnim,
-          transform: [{ translateY }],
-        },
-        style,
-      ]}
-      {...props}
+      style={{
+        opacity: fadeAnim,
+        transform: [{ translateY }],
+      }}
     >
-      <View style={styles.topSpecularLine} pointerEvents="none" />
-      {children}
+      <Surface
+        elevation={elevated ? 3 : 1}
+        style={[
+          styles.card,
+          {
+            backgroundColor: elevated ? colors.backgroundElevated : colors.backgroundCard,
+            borderColor: highlight ? colors.borderHighlight : colors.border,
+          },
+          highlight && styles.highlight,
+          style,
+        ]}
+        {...props}
+      >
+        <View style={styles.topSpecularLine} pointerEvents="none" />
+        {children as any}
+      </Surface>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
+  surfaceWrap: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  gradientInner: {
+    padding: THEME.spacing.lg,
+    position: 'relative',
+  },
   card: {
-    borderRadius: 18,
+    borderRadius: 16,
     padding: THEME.spacing.lg,
     borderWidth: 1,
     position: 'relative',
     overflow: 'hidden',
-    ...THEME.shadows.card,
   },
   topSpecularLine: {
     position: 'absolute',
     top: 0,
-    left: 16,
-    right: 16,
+    left: 20,
+    right: 20,
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
-  elevated: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
-  },
   highlight: {
     borderWidth: 1.5,
-    ...THEME.shadows.greenGlow,
   },
 });

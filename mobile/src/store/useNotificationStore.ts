@@ -32,6 +32,13 @@ let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 const seenIds = new Set<string>();
 let initialLoadCompleted = false;
 
+const RESTRICTED_ALERT_REGEX = /crack|repack|bypass|pirat|denuvo|scene[- ]?release/i;
+
+function isPolicyCompliantNotification(item: { type?: any; title?: any; message?: any }): boolean {
+  const combined = `${String(item?.type || '')} ${String(item?.title || '')} ${String(item?.message || '')}`;
+  return !RESTRICTED_ALERT_REGEX.test(combined);
+}
+
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
   unreadCount: 0,
@@ -45,10 +52,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     if (!silent) set({ isLoading: true });
     try {
       const list = await profileApi.getNotifications();
-      // Filter out any crack-related alerts for Google Play compliance
-      const compliantList = list.filter(
-        (n) => !String(n.type).toLowerCase().includes('crack') && !String(n.title).toLowerCase().includes('crack')
-      );
+      // Filter out any restricted alerts for Google Play compliance
+      const compliantList = list.filter((n) => isPolicyCompliantNotification(n));
 
       let newestUnseen: AppNotification | null = null;
       for (const item of compliantList) {
@@ -156,9 +161,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       activeSocket.on('notification', (rawNotif: any) => {
         if (!rawNotif) return;
-        const typeStr = String(rawNotif.type || 'system').toLowerCase();
-        const titleStr = String(rawNotif.title || '').toLowerCase();
-        if (typeStr.includes('crack') || titleStr.includes('crack')) return;
+        if (!isPolicyCompliantNotification(rawNotif)) return;
 
         const idKey = String(rawNotif.id || `live-${Date.now()}`);
         if (seenIds.has(idKey)) return;

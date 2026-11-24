@@ -11,15 +11,15 @@ export default function TabLayout() {
         header: () => <GamerBaseTopNavbar />,
       }}>
       <Tabs.Screen
-        name="can-i-run-it"
+        name="index"
         options={{
-          title: 'Games',
+          title: 'Discover',
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="watchlist"
         options={{
-          title: 'Squads',
+          title: 'Watchlist',
         }}
       />
       <Tabs.Screen
@@ -32,6 +32,20 @@ export default function TabLayout() {
         name="benchmarks"
         options={{
           title: 'Benchmarks',
+        }}
+      />
+      <Tabs.Screen
+        name="squads"
+        options={{
+          href: null,
+          title: 'Squads',
+        }}
+      />
+      <Tabs.Screen
+        name="can-i-run-it"
+        options={{
+          href: null,
+          title: 'Discover',
         }}
       />
       <Tabs.Screen

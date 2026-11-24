@@ -23,19 +23,19 @@ interface TabItemConfig {
   iconFilled: keyof typeof Ionicons.glyphMap;
 }
 
-// 4 Core Navigation Tabs + Center Post Button
+// 4 Primary Navigation Tabs + Center Create/Squads Button
 const TABS: TabItemConfig[] = [
   {
-    name: 'can-i-run-it',
-    label: 'Games',
-    iconOutline: 'game-controller-outline',
-    iconFilled: 'game-controller',
+    name: 'index',
+    label: 'Discover',
+    iconOutline: 'film-outline',
+    iconFilled: 'film',
   },
   {
-    name: 'index',
-    label: 'Squads',
-    iconOutline: 'people-outline',
-    iconFilled: 'people',
+    name: 'watchlist',
+    label: 'Watchlist',
+    iconOutline: 'bookmark-outline',
+    iconFilled: 'bookmark',
   },
   {
     name: 'community',
@@ -105,20 +105,20 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
 
   const renderTab = (tab: TabItemConfig) => {
     const isFocused = currentRouteName === tab.name;
-    const activeColor = isDark ? '#00E676' : '#00A76F';
-    const inactiveColor = isDark ? '#709486' : '#58786C';
+    const activeColor = isDark ? colors.primaryLight : colors.primary;
+    const inactiveColor = colors.textSecondary;
 
     return (
       <MaterialRipple
         key={tab.name}
-        rippleColor="rgba(0, 230, 118, 0.25)"
+        rippleColor="rgba(0, 167, 111, 0.22)"
         style={styles.tabItem}
         onPress={() => handleTabPress(tab.name, isFocused)}
       >
-        <View style={[styles.iconWrap, isFocused && styles.iconWrapActive]}>
+        <View style={[styles.iconWrap, isFocused && { backgroundColor: colors.primaryMuted }]}>
           <Ionicons
             name={isFocused ? tab.iconFilled : tab.iconOutline}
-            size={22}
+            size={21}
             color={isFocused ? activeColor : inactiveColor}
           />
         </View>
@@ -152,13 +152,14 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
           },
         ]}
       >
-        {/* Docked / Floating Pill Bar with Enhanced Glowing Emerald Border Outline */}
+        {/* Material Design 3 Docked Pill Surface */}
         <View
           style={[
             styles.dockBar,
             {
-              backgroundColor: isDark ? '#0A1612' : '#FFFFFF',
-              borderColor: isDark ? '#00E676' : '#00A76F',
+              backgroundColor: colors.backgroundCard,
+              borderColor: colors.border,
+              shadowColor: isDark ? '#000000' : '#1C252E',
             },
           ]}
         >
@@ -166,8 +167,8 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
           <LinearGradient
             colors={
               isDark
-                ? ['rgba(105, 240, 174, 0.35)', 'rgba(0, 230, 118, 0.02)']
-                : ['rgba(0, 167, 111, 0.18)', 'rgba(0, 167, 111, 0.0)']
+                ? ['rgba(91, 228, 155, 0.14)', 'rgba(0, 167, 111, 0.0)']
+                : ['rgba(0, 167, 111, 0.08)', 'rgba(0, 167, 111, 0.0)']
             }
             style={styles.topRimGlow}
             pointerEvents="none"
@@ -177,11 +178,9 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
           {renderTab(TABS[0])}
           {renderTab(TABS[1])}
 
-          {/* Center Raised Big Circular Action Button: Post */}
+          {/* Center Raised Material 3 FAB: Post */}
           <View style={styles.fabWrapper}>
-            {/* Diffuse green radial glow aura underneath the raised button */}
             <View style={styles.fabGlowHalo} pointerEvents="none" />
-            <View style={styles.fabUnderGlow} pointerEvents="none" />
 
             <MaterialRipple
               borderless
@@ -189,19 +188,19 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
               style={[
                 styles.fabOuterRing,
                 {
-                  borderColor: isDark ? '#00E676' : '#00A76F',
-                  backgroundColor: isDark ? '#0A1612' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(91, 228, 155, 0.45)' : 'rgba(0, 167, 111, 0.35)',
+                  backgroundColor: colors.backgroundCard,
                 },
               ]}
               onPress={() => setSpeedDialOpen(true)}
             >
               <LinearGradient
-                colors={['#69F0AE', '#00E676', '#00A76F']}
+                colors={['#5BE49B', '#00A76F', '#007867']}
                 start={{ x: 0.15, y: 0 }}
                 end={{ x: 0.85, y: 1 }}
                 style={styles.fabGradient}
               >
-                <Ionicons name="add" size={24} color="#04180F" style={styles.fabIcon} />
+                <Ionicons name="add" size={24} color="#FFFFFF" style={styles.fabIcon} />
                 <Text style={styles.fabText}>Post</Text>
               </LinearGradient>
             </MaterialRipple>
@@ -226,13 +225,13 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
               style={[
                 styles.speedDialSheet,
                 {
-                  backgroundColor: isDark ? '#0F1A15' : '#FFFFFF',
-                  borderColor: isDark ? '#00E676' : '#00A76F',
+                  backgroundColor: colors.backgroundCard,
+                  borderColor: colors.border,
                   paddingBottom: Math.max(insets.bottom, 24),
                 },
               ]}
             >
-              <View style={styles.speedDialDragHandle} />
+              <View style={[styles.speedDialDragHandle, { backgroundColor: colors.primary }]} />
 
               <Text style={[styles.speedDialTitle, { color: colors.textSecondary }]}>
                 CREATE & SHARE
@@ -243,8 +242,8 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 style={[
                   styles.speedDialItem,
                   {
-                    backgroundColor: isDark ? '#15251F' : '#F2F8F5',
-                    borderColor: isDark ? 'rgba(0, 230, 118, 0.28)' : 'rgba(0, 167, 111, 0.25)',
+                    backgroundColor: colors.backgroundElevated,
+                    borderColor: colors.border,
                   },
                 ]}
                 onPress={() => {
@@ -255,10 +254,10 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 }}
               >
                 <LinearGradient
-                  colors={THEME.gradients.primaryLight}
+                  colors={THEME.gradients.primary}
                   style={styles.speedDialIconBox}
                 >
-                  <Ionicons name="create-outline" size={22} color="#051A10" />
+                  <Ionicons name="create-outline" size={22} color="#FFFFFF" />
                 </LinearGradient>
                 <View style={styles.speedDialTextBox}>
                   <Text style={[styles.speedDialActionTitle, { color: colors.text }]}>
@@ -276,8 +275,8 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 style={[
                   styles.speedDialItem,
                   {
-                    backgroundColor: isDark ? '#15251F' : '#F2F8F5',
-                    borderColor: isDark ? 'rgba(0, 230, 118, 0.28)' : 'rgba(0, 167, 111, 0.25)',
+                    backgroundColor: colors.backgroundElevated,
+                    borderColor: colors.border,
                   },
                 ]}
                 onPress={() => {
@@ -290,10 +289,10 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 <View
                   style={[
                     styles.speedDialIconBox,
-                    { backgroundColor: THEME.colors.primaryMuted },
+                    { backgroundColor: colors.primaryMuted },
                   ]}
                 >
-                  <Ionicons name="people" size={20} color={THEME.colors.primary} />
+                  <Ionicons name="people" size={20} color={colors.primary} />
                 </View>
                 <View style={styles.speedDialTextBox}>
                   <Text style={[styles.speedDialActionTitle, { color: colors.text }]}>
@@ -311,8 +310,8 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 style={[
                   styles.speedDialItem,
                   {
-                    backgroundColor: isDark ? '#15251F' : '#F2F8F5',
-                    borderColor: isDark ? 'rgba(0, 230, 118, 0.28)' : 'rgba(0, 167, 111, 0.25)',
+                    backgroundColor: colors.backgroundElevated,
+                    borderColor: colors.border,
                   },
                 ]}
                 onPress={() => {
@@ -325,10 +324,10 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 <View
                   style={[
                     styles.speedDialIconBox,
-                    { backgroundColor: THEME.colors.purpleMuted },
+                    { backgroundColor: colors.purpleMuted },
                   ]}
                 >
-                  <Ionicons name="speedometer" size={20} color={THEME.colors.purple} />
+                  <Ionicons name="speedometer" size={20} color={colors.purple} />
                 </View>
                 <View style={styles.speedDialTextBox}>
                   <Text style={[styles.speedDialActionTitle, { color: colors.text }]}>
@@ -341,13 +340,46 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </MaterialRipple>
 
-              {/* Action 4: Hardware Calculators */}
+              {/* Action 4: Squad Finder Lobbies */}
               <MaterialRipple
                 style={[
                   styles.speedDialItem,
                   {
-                    backgroundColor: isDark ? '#15251F' : '#F2F8F5',
-                    borderColor: isDark ? 'rgba(0, 230, 118, 0.28)' : 'rgba(0, 167, 111, 0.25)',
+                    backgroundColor: colors.backgroundElevated,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setSpeedDialOpen(false);
+                  router.push('/(tabs)/squads');
+                }}
+              >
+                <View
+                  style={[
+                    styles.speedDialIconBox,
+                    { backgroundColor: colors.infoMuted },
+                  ]}
+                >
+                  <Ionicons name="game-controller" size={20} color={colors.info} />
+                </View>
+                <View style={styles.speedDialTextBox}>
+                  <Text style={[styles.speedDialActionTitle, { color: colors.text }]}>
+                    Open Squad Finder
+                  </Text>
+                  <Text style={[styles.speedDialActionSub, { color: colors.textSecondary }]}>
+                    Browse active voice rooms & LFG playmates
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </MaterialRipple>
+
+              {/* Action 5: Hardware Calculators */}
+              <MaterialRipple
+                style={[
+                  styles.speedDialItem,
+                  {
+                    backgroundColor: colors.backgroundElevated,
+                    borderColor: colors.border,
                   },
                 ]}
                 onPress={() => {
@@ -358,10 +390,10 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
                 <View
                   style={[
                     styles.speedDialIconBox,
-                    { backgroundColor: THEME.colors.amberMuted },
+                    { backgroundColor: colors.amberMuted },
                   ]}
                 >
-                  <Ionicons name="calculator" size={20} color={THEME.colors.amber} />
+                  <Ionicons name="calculator" size={20} color={colors.amber} />
                 </View>
                 <View style={styles.speedDialTextBox}>
                   <Text style={[styles.speedDialActionTitle, { color: colors.text }]}>
@@ -383,7 +415,7 @@ export const MaterialBottomTabBar: React.FC<MaterialBottomTabBarProps> = ({
 
 const styles = StyleSheet.create({
   outerWrapper: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingTop: 4,
   },
   dockBar: {
@@ -391,24 +423,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     height: 64,
-    borderRadius: 28,
-    borderWidth: 1.8,
+    borderRadius: 24,
+    borderWidth: 1,
     paddingHorizontal: 6,
     position: 'relative',
-    shadowColor: '#00E676',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    elevation: 18,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    elevation: 10,
   },
   topRimGlow: {
     position: 'absolute',
     top: 0,
     left: 18,
     right: 18,
-    height: 10,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    height: 8,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
   tabItem: {
     flex: 1,
@@ -418,12 +449,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   iconWrap: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 12,
-  },
-  iconWrapActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 14,
   },
   tabLabel: {
     fontSize: 10,
@@ -446,45 +474,32 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   fabWrapper: {
-    width: 68,
+    width: 66,
     alignItems: 'center',
     justifyContent: 'center',
-    top: -18,
+    top: -16,
     zIndex: 10,
     position: 'relative',
   },
   fabGlowHalo: {
     position: 'absolute',
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    backgroundColor: 'rgba(0, 230, 118, 0.26)',
-    top: -5,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: 'rgba(0, 167, 111, 0.20)',
+    top: -2,
     alignSelf: 'center',
-    shadowColor: '#00E676',
+    shadowColor: '#00A76F',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.85,
-    shadowRadius: 16,
-    elevation: 14,
-  },
-  fabUnderGlow: {
-    position: 'absolute',
-    bottom: -8,
-    width: 46,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#00E676',
-    opacity: 0.85,
-    shadowColor: '#00E676',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 8,
   },
   fabOuterRing: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2.2,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 2,
     padding: 3,
     alignItems: 'center',
     justifyContent: 'center',
@@ -492,7 +507,7 @@ const styles = StyleSheet.create({
   fabGradient: {
     width: '100%',
     height: '100%',
-    borderRadius: 29,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 1,
@@ -503,22 +518,22 @@ const styles = StyleSheet.create({
   fabText: {
     fontSize: 9.5,
     fontWeight: '900',
-    color: '#04180F',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
     marginTop: -3,
     textTransform: 'uppercase',
   },
   speedDialOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(4, 10, 8, 0.8)',
+    backgroundColor: 'rgba(15, 20, 26, 0.72)',
     justifyContent: 'flex-end',
   },
   speedDialSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 12,
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     borderLeftWidth: 1,
     borderRightWidth: 1,
     ...THEME.shadows.dialog,
@@ -527,7 +542,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#00E676',
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -545,7 +559,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     marginBottom: 10,
-    borderWidth: 1.2,
+    borderWidth: 1,
   },
   speedDialIconBox: {
     width: 42,

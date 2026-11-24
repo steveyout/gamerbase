@@ -11,32 +11,68 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Chip as PaperChip, Searchbar } from 'react-native-paper';
 import { THEME } from '../../src/constants/theme';
 import { Badge } from '../../src/components/Badge';
 import { MaterialRipple } from '../../src/components/MaterialRipple';
 import { GameCard } from '../../src/components/GameCard';
+import { SearchOption, SearchSelectModal } from '../../src/components/SearchSelectModal';
 import { GameCardSkeleton } from '../../src/components/Skeleton';
 import { calculatorsApi, gamesApi } from '../../src/services/apiServices';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { useGameCatalogStore } from '../../src/store/useGameCatalogStore';
+import { useModerationStore } from '../../src/store/useModerationStore';
+import { estimateHardwareTier, useRigStore } from '../../src/store/useRigStore';
 import { useSquadStore } from '../../src/store/useSquadStore';
 import { useThemeStore } from '../../src/store/useThemeStore';
-import { Game } from '../../src/types';
+import { useWatchlistStore } from '../../src/store/useWatchlistStore';
+import { Game, GameReviewsResponse } from '../../src/types';
 
 const GENRE_FILTERS = ['All', 'Action', 'RPG', 'Shooter', 'Adventure', 'Strategy', 'Racing', 'Indie'];
 
 export default function CanIRunItScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const numColumns = width >= 720 ? 3 : 2;
+  const gridCardWidth = Math.max(136, Math.floor((width - 32 - (numColumns - 1) * 10) / numColumns));
   const { setFilterGame } = useSquadStore();
+  const {
+    pendingGame,
+    pendingTab,
+    pendingSearchQuery,
+    clearPendingGame,
+    setPendingSearchQuery,
+  } = useGameCatalogStore();
   const { colors, mode } = useThemeStore();
-  const { user, guestGamertag, requireAuth } = useAuthStore();
+  const { user, guestGamertag, isAuthenticated, requireAuth } = useAuthStore();
+  const watchlistItems = useWatchlistStore((s) => s.items);
+  const toggleWatchlist = useWatchlistStore((s) => s.toggleWatchlist);
+  const {
+    blockedUsers,
+    reportedKeys,
+    hydrateModeration,
+    blockUser,
+    reportContent,
+  } = useModerationStore();
 
   const [games, setGames] = useState<Game[]>([]);
+  const [recMode, setRecMode] = useState<'rig_optimal' | 'well_optimized' | 'all'>('rig_optimal');
+  const [recommendedGames, setRecommendedGames] = useState<
+    Array<Game & { matchReason?: string; matchPercent?: number; estimatedFps?: number }>
+  >([]);
+  const [topRatedGames, setTopRatedGames] = useState<Array<Game & { rank?: number }>>([]);
+  const [similarGames, setSimilarGames] = useState<
+    Array<Game & { similarityReason?: string; matchPercent?: number }>
+  >([]);
   const [totalGamesCount, setTotalGamesCount] = useState(0);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -48,21 +84,44 @@ export default function CanIRunItScreen() {
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [probeExpanded, setProbeExpanded] = useState(false);
 
-  // Hardware Catalog
+  // Hardware Catalog & Persistent User PC Rig Profile
   const [cpuCatalog, setCpuCatalog] = useState<Array<{ id: number; modelName: string; tierScore: number }>>([]);
   const [gpuCatalog, setGpuCatalog] = useState<Array<{ id: number; modelName: string; vramGb?: number; tierScore: number }>>([]);
 
-  // User's PC Selection for Instant Compatibility Check
-  const [selectedCpu, setSelectedCpu] = useState('AMD Ryzen 5 5600X');
-  const [selectedGpu, setSelectedGpu] = useState('NVIDIA GeForce RTX 3060');
-  const [ramGb, setRamGb] = useState(16);
+  const {
+    cpu: selectedCpu,
+    gpu: selectedGpu,
+    ramGb,
+    hydrateRig,
+    saveRig,
+  } = useRigStore();
 
-  // Selected Game for Detail / Cast / Trailers / Clearance Modal
+  const [hwPickerType, setHwPickerType] = useState<'cpu' | 'gpu' | null>(null);
+  const [customEditMode, setCustomEditMode] = useState(false);
+  const [customCpuDraft, setCustomCpuDraft] = useState('');
+  const [customGpuDraft, setCustomGpuDraft] = useState('');
+  const [customRamDraft, setCustomRamDraft] = useState('16');
+
+  // Selected Game for Detail / Cast / Trailers / Reviews / Clearance Modal
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
-  const [activeModalTab, setActiveModalTab] = useState<'OVERVIEW' | 'CLEARANCE' | 'SPECS' | 'FIXES'>('OVERVIEW');
+  const [activeModalTab, setActiveModalTab] = useState<'OVERVIEW' | 'REVIEWS' | 'CLEARANCE' | 'SPECS' | 'FIXES'>('OVERVIEW');
   const [copiedParam, setCopiedParam] = useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [isLoadingGameDetail, setIsLoadingGameDetail] = useState(false);
+
+  // User Reviews & 1-10 Star Ratings State
+  const [reviewsData, setReviewsData] = useState<GameReviewsResponse | null>(null);
+  const [isLoadingReviews, setIsLoadingReviews] = useState(false);
+  const [reviewSort, setReviewSort] = useState<'helpful' | 'recent' | 'highest' | 'lowest'>('helpful');
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(9);
+  const [reviewTitleInput, setReviewTitleInput] = useState('');
+  const [reviewContentInput, setReviewContentInput] = useState('');
+  const [reviewPlatformInput, setReviewPlatformInput] = useState('PC');
+  const [reviewHoursInput, setReviewHoursInput] = useState('');
+  const [reviewIsSpoiler, setReviewIsSpoiler] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [revealedSpoilers, setRevealedSpoilers] = useState<Record<number, boolean>>({});
 
   // Community Contribution Form State inside Overview Tab
   const [showContributeForm, setShowContributeForm] = useState(false);
@@ -82,7 +141,18 @@ export default function CanIRunItScreen() {
     gpuScore: number;
   } | null>(null);
 
-  // Load real CPUs & GPUs
+  // Hydrate saved PC rig and moderation settings
+  useEffect(() => {
+    hydrateRig();
+    hydrateModeration();
+  }, [hydrateRig, hydrateModeration]);
+
+  useEffect(() => {
+    setCustomCpuDraft(selectedCpu);
+    setCustomGpuDraft(selectedGpu);
+    setCustomRamDraft(String(ramGb));
+  }, [selectedCpu, selectedGpu, ramGb]);
+
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -96,7 +166,6 @@ export default function CanIRunItScreen() {
             tierScore: c.syntheticTier || 75,
           }));
           setCpuCatalog(mappedCpus);
-          setSelectedCpu(mappedCpus[Math.min(2, mappedCpus.length - 1)].modelName);
         }
         if (hw.gpus && hw.gpus.length > 0) {
           const mappedGpus = hw.gpus.map((g) => ({
@@ -106,7 +175,6 @@ export default function CanIRunItScreen() {
             tierScore: g.syntheticTier || 75,
           }));
           setGpuCatalog(mappedGpus);
-          setSelectedGpu(mappedGpus[Math.min(2, mappedGpus.length - 1)].modelName);
         }
       } catch {}
     })();
@@ -160,6 +228,42 @@ export default function CanIRunItScreen() {
     return () => clearTimeout(timer);
   }, [selectedGenre, search, fetchCatalog]);
 
+  // Load GamerBase Top Rated carousel once
+  useEffect(() => {
+    let mounted = true;
+    gamesApi
+      .getTopRatedGames(10)
+      .then((list) => {
+        if (mounted && list.length > 0) setTopRatedGames(list);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Load Personalized Rig Recommendations whenever Rig specs or mode changes
+  useEffect(() => {
+    let mounted = true;
+    const cpuTier = estimateHardwareTier(selectedCpu, 'cpu', cpuCatalog);
+    const gpuTier = estimateHardwareTier(selectedGpu, 'gpu', gpuCatalog);
+    gamesApi
+      .getRecommendations({
+        mode: recMode,
+        gpuTier,
+        cpuTier,
+        ramGb,
+        limit: 8,
+      })
+      .then((list) => {
+        if (mounted) setRecommendedGames(list);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [recMode, selectedCpu, selectedGpu, ramGb, cpuCatalog, gpuCatalog]);
+
   const handleLoadMore = () => {
     if (!isLoading && !isLoadingMore && page < lastPage) {
       fetchCatalog(page + 1, true);
@@ -182,8 +286,13 @@ export default function CanIRunItScreen() {
   ) => {
     setIsEvaluating(true);
     setIsLoadingGameDetail(true);
+    setIsLoadingReviews(true);
+    setSimilarGames([]);
+    setReviewsData(null);
+    setShowReviewForm(false);
+    setRevealedSpoilers({});
     try {
-      const [fullGame, apiRes, intelRes] = await Promise.all([
+      const [fullGame, apiRes, intelRes, simRes, revRes] = await Promise.all([
         gamesApi.getGame(game.slug).catch(() => null),
         gamesApi.checkCompatibility(game.slug, {
           cpu: cpuName,
@@ -191,7 +300,13 @@ export default function CanIRunItScreen() {
           ramGb: ram,
         }).catch(() => null),
         gamesApi.getOptimizationIntel(game.slug).catch(() => null),
+        gamesApi.getSimilarGames(game.slug, 8).catch(() => []),
+        gamesApi.getGameReviews(game.slug, reviewSort).catch(() => null),
       ]);
+
+      setSimilarGames(simRes || []);
+      if (revRes) setReviewsData(revRes);
+      setIsLoadingReviews(false);
 
       setSelectedGame((prev) => {
         if (!prev || prev.slug !== game.slug) return prev;
@@ -237,6 +352,95 @@ export default function CanIRunItScreen() {
     });
     setIsEvaluating(false);
     setIsLoadingGameDetail(false);
+    setIsLoadingReviews(false);
+  };
+
+  const handleChangeReviewSort = async (nextSort: 'helpful' | 'recent' | 'highest' | 'lowest') => {
+    setReviewSort(nextSort);
+    if (!selectedGame) return;
+    setIsLoadingReviews(true);
+    try {
+      const res = await gamesApi.getGameReviews(selectedGame.slug, nextSort);
+      setReviewsData(res);
+    } catch {
+    } finally {
+      setIsLoadingReviews(false);
+    }
+  };
+
+  const handleSubmitReview = async () => {
+    if (!selectedGame) return;
+    if (!reviewContentInput.trim()) {
+      Alert.alert('Review Needed', 'Please share a brief review before publishing.');
+      return;
+    }
+    try {
+      setIsSubmittingReview(true);
+      const parsedHours = parseInt(reviewHoursInput, 10);
+      const res = await gamesApi.submitGameReview(selectedGame.slug, {
+        rating: reviewRating,
+        title: reviewTitleInput.trim() || undefined,
+        content: reviewContentInput.trim(),
+        isSpoiler: reviewIsSpoiler,
+        platform: reviewPlatformInput,
+        hoursPlayed: !isNaN(parsedHours) && parsedHours >= 0 ? parsedHours : undefined,
+      });
+      const updatedReviews = await gamesApi.getGameReviews(selectedGame.slug, reviewSort).catch(() => null);
+      if (updatedReviews) setReviewsData(updatedReviews);
+      if (res?.newGameRating !== undefined) {
+        setSelectedGame((prev) =>
+          prev
+            ? {
+                ...prev,
+                userRating: Number(res.newGameRating),
+                ratingCount: Number(res.newRatingCount || prev.ratingCount || 1),
+              }
+            : prev
+        );
+      }
+      setShowReviewForm(false);
+      setReviewTitleInput('');
+      setReviewContentInput('');
+      setReviewHoursInput('');
+      setReviewIsSpoiler(false);
+      Alert.alert('Review Published', 'Your rating and review are now live!');
+    } catch (err: any) {
+      Alert.alert(
+        'Could Not Publish Review',
+        err?.response?.data?.error || err?.message || 'Please check your connection and try again.'
+      );
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const handleVoteReview = (reviewId: number, isHelpful: boolean) => {
+    requireAuth('Sign in to vote on user reviews.', async () => {
+      try {
+        const res = await gamesApi.voteGameReview(reviewId, isHelpful);
+        setReviewsData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            reviews: prev.reviews.map((r) =>
+              r.id === reviewId
+                ? {
+                    ...r,
+                    helpfulCount: res.helpfulCount,
+                    unhelpfulCount: res.unhelpfulCount,
+                    userVote: res.userVote,
+                  }
+                : r
+            ),
+          };
+        });
+      } catch (err: any) {
+        Alert.alert(
+          'Vote Not Counted',
+          err?.response?.data?.error || 'Could not record your vote.'
+        );
+      }
+    });
   };
 
   const handleScanClearance = (game: Game) => {
@@ -253,9 +457,25 @@ export default function CanIRunItScreen() {
     loadFullGameDetailsAndClearance(game);
   };
 
+  useEffect(() => {
+    if (!pendingGame) return;
+    setSelectedGame(pendingGame);
+    setShowContributeForm(false);
+    setActiveModalTab(pendingTab || 'OVERVIEW');
+    loadFullGameDetailsAndClearance(pendingGame);
+    clearPendingGame();
+  }, [pendingGame, pendingTab, clearPendingGame]);
+
+  useEffect(() => {
+    if (!pendingSearchQuery) return;
+    setSelectedGenre('All');
+    setSearch(pendingSearchQuery);
+    setPendingSearchQuery(null);
+  }, [pendingSearchQuery, setPendingSearchQuery]);
+
   const handleFindSquads = (game: Game) => {
     setFilterGame(game.title);
-    router.push('/(tabs)');
+    router.push('/(tabs)/squads');
   };
 
   const handleWatchTrailer = async (youtubeId: string, title?: string) => {
@@ -349,19 +569,19 @@ export default function CanIRunItScreen() {
           styles.heroBanner,
           {
             backgroundColor: colors.backgroundCard,
-            borderColor: mode === 'dark' ? 'rgba(0, 230, 118, 0.25)' : 'rgba(0, 167, 111, 0.28)',
+            borderColor: mode === 'dark' ? 'rgba(0, 167, 111, 0.25)' : 'rgba(0, 167, 111, 0.28)',
           },
         ]}>
         <LinearGradient
           colors={
             mode === 'dark'
-              ? ['rgba(0, 230, 118, 0.16)', 'rgba(0, 120, 103, 0.04)', 'rgba(20, 26, 33, 0)']
+              ? ['rgba(0, 167, 111, 0.16)', 'rgba(0, 120, 103, 0.04)', 'rgba(20, 26, 33, 0)']
               : ['rgba(0, 167, 111, 0.14)', 'rgba(0, 167, 111, 0.03)', 'rgba(255, 255, 255, 0)']
           }
           style={styles.heroGradient}>
           <View style={styles.heroTopRow}>
             <View style={styles.overlineRow}>
-              <Ionicons name="game-controller" size={14} color="#00E676" />
+              <Ionicons name="game-controller" size={14} color="#00A76F" />
               <Text style={styles.overlineText}>GAME CATALOG, CAST & PC CHECK</Text>
             </View>
             <View
@@ -369,14 +589,14 @@ export default function CanIRunItScreen() {
                 styles.apiStatusBadge,
                 {
                   borderColor: apiConnected
-                    ? 'rgba(0, 230, 118, 0.45)'
+                    ? 'rgba(0, 167, 111, 0.45)'
                     : 'rgba(255, 171, 0, 0.45)',
                 },
               ]}>
               <View
                 style={[
                   styles.apiStatusDot,
-                  { backgroundColor: apiConnected ? '#00E676' : '#FFAB00' },
+                  { backgroundColor: apiConnected ? '#00A76F' : '#FFAB00' },
                 ]}
               />
               <Text style={styles.apiStatusText}>
@@ -398,13 +618,13 @@ export default function CanIRunItScreen() {
               styles.probeToggleBtn,
               {
                 backgroundColor: colors.backgroundElevated,
-                borderColor: 'rgba(0, 230, 118, 0.32)',
+                borderColor: 'rgba(0, 167, 111, 0.32)',
               },
             ]}
             onPress={() => setProbeExpanded(!probeExpanded)}>
             <View style={styles.probeToggleLeft}>
               <View style={styles.probeIconCircle}>
-                <Ionicons name="hardware-chip" size={18} color="#051A10" />
+                <Ionicons name="hardware-chip" size={18} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.probeToggleTitle, { color: colors.text }]}>
@@ -422,7 +642,7 @@ export default function CanIRunItScreen() {
               <Ionicons
                 name={probeExpanded ? 'chevron-up' : 'chevron-down'}
                 size={15}
-                color="#00E676"
+                color="#00A76F"
               />
             </View>
           </MaterialRipple>
@@ -430,106 +650,320 @@ export default function CanIRunItScreen() {
           {/* Collapsible Hardware Selector */}
           {probeExpanded && (
             <View style={styles.probeExpandedBox}>
-              <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
-                SELECT PROCESSOR (CPU)
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.hwScrollRow}>
-                {(cpuCatalog.length > 0
-                  ? cpuCatalog.slice(0, 10)
-                  : [
-                      { id: 1, modelName: 'Intel Core i5-12400F', tierScore: 60 },
-                      { id: 2, modelName: 'AMD Ryzen 5 5600X', tierScore: 65 },
-                      { id: 3, modelName: 'AMD Ryzen 7 7800X3D', tierScore: 95 },
-                    ]
-                ).map((item) => {
-                  const active = selectedCpu === item.modelName;
-                  return (
-                    <MaterialRipple
-                      key={item.id}
-                      style={[
-                        styles.probeTierChip,
-                        { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                        active && styles.probeTierChipActive,
-                      ]}
-                      onPress={() => setSelectedCpu(item.modelName)}>
-                      <Text
-                        style={[
-                          styles.probeTierText,
-                          { color: colors.textSecondary },
-                          active && styles.probeTierTextActive,
-                        ]}>
-                        {item.modelName}
-                      </Text>
-                    </MaterialRipple>
-                  );
-                })}
-              </ScrollView>
-
-              <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
-                SELECT GRAPHICS CARD (GPU)
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.hwScrollRow}>
-                {(gpuCatalog.length > 0
-                  ? gpuCatalog.slice(0, 10)
-                  : [
-                      { id: 1, modelName: 'NVIDIA GeForce GTX 1650', tierScore: 35 },
-                      { id: 2, modelName: 'NVIDIA GeForce RTX 3060', tierScore: 65 },
-                      { id: 3, modelName: 'NVIDIA GeForce RTX 4070 Super', tierScore: 88 },
-                    ]
-                ).map((item) => {
-                  const active = selectedGpu === item.modelName;
-                  return (
-                    <MaterialRipple
-                      key={item.id}
-                      style={[
-                        styles.probeTierChip,
-                        { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                        active && styles.probeTierChipActive,
-                      ]}
-                      onPress={() => setSelectedGpu(item.modelName)}>
-                      <Text
-                        style={[
-                          styles.probeTierText,
-                          { color: colors.textSecondary },
-                          active && styles.probeTierTextActive,
-                        ]}>
-                        {item.modelName}
-                      </Text>
-                    </MaterialRipple>
-                  );
-                })}
-              </ScrollView>
-
-              <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
-                SYSTEM MEMORY (RAM)
-              </Text>
-              <View style={styles.probeRamRow}>
-                {[8, 16, 32, 64].map((gb) => (
-                  <MaterialRipple
-                    key={gb}
+              <View style={styles.probeModeHeaderRow}>
+                <Text style={[styles.probeSectionLabel, { color: colors.textSecondary, marginTop: 0, marginBottom: 0 }]}>
+                  CONFIGURE YOUR RIG
+                </Text>
+                <MaterialRipple
+                  style={[
+                    styles.customModeToggleBtn,
+                    {
+                      backgroundColor: customEditMode
+                        ? 'rgba(0, 167, 111, 0.16)'
+                        : colors.backgroundElevated,
+                      borderColor: customEditMode ? '#00A76F' : colors.border,
+                    },
+                  ]}
+                  onPress={() => setCustomEditMode(!customEditMode)}>
+                  <Ionicons
+                    name={customEditMode ? 'list-outline' : 'create-outline'}
+                    size={13}
+                    color={customEditMode ? '#00A76F' : colors.textSecondary}
+                  />
+                  <Text
                     style={[
-                      styles.probeRamChip,
-                      { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-                      ramGb === gb && styles.probeTierChipActive,
-                    ]}
-                    onPress={() => setRamGb(gb)}>
-                    <Text
-                      style={[
-                        styles.probeTierText,
-                        { color: colors.textSecondary },
-                        ramGb === gb && styles.probeTierTextActive,
-                      ]}>
-                      {gb} GB
-                    </Text>
-                  </MaterialRipple>
-                ))}
+                      styles.customModeToggleText,
+                      { color: customEditMode ? '#00A76F' : colors.textSecondary },
+                    ]}>
+                    {customEditMode ? 'Use Search / Presets' : 'Type Custom Specs'}
+                  </Text>
+                </MaterialRipple>
               </View>
+
+              {customEditMode ? (
+                <View style={styles.customRigForm}>
+                  <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                    CUSTOM PROCESSOR (CPU)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.customRigInput,
+                      {
+                        backgroundColor: colors.backgroundElevated,
+                        borderColor: colors.border,
+                        color: colors.text,
+                      },
+                    ]}
+                    placeholder="e.g. Intel Core i7-13700HX or Ryzen 5 7500F"
+                    placeholderTextColor={colors.textMuted}
+                    value={customCpuDraft}
+                    onChangeText={setCustomCpuDraft}
+                  />
+
+                  <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                    CUSTOM GRAPHICS CARD (GPU)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.customRigInput,
+                      {
+                        backgroundColor: colors.backgroundElevated,
+                        borderColor: colors.border,
+                        color: colors.text,
+                      },
+                    ]}
+                    placeholder="e.g. NVIDIA RTX 4060 Laptop or Intel Arc B580"
+                    placeholderTextColor={colors.textMuted}
+                    value={customGpuDraft}
+                    onChangeText={setCustomGpuDraft}
+                  />
+
+                  <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                    CUSTOM SYSTEM MEMORY (RAM IN GB)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.customRigInput,
+                      {
+                        backgroundColor: colors.backgroundElevated,
+                        borderColor: colors.border,
+                        color: colors.text,
+                      },
+                    ]}
+                    placeholder="e.g. 16, 24, 32, 48"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    value={customRamDraft}
+                    onChangeText={setCustomRamDraft}
+                  />
+
+                  <MaterialRipple
+                    style={styles.applyCustomRigBtn}
+                    onPress={() => {
+                      const parsedRam = parseInt(customRamDraft, 10);
+                      saveRig(
+                        {
+                          cpu: customCpuDraft.trim() || selectedCpu,
+                          gpu: customGpuDraft.trim() || selectedGpu,
+                          ramGb: !isNaN(parsedRam) && parsedRam > 0 ? parsedRam : ramGb,
+                        },
+                        isAuthenticated
+                      );
+                      setCustomEditMode(false);
+                    }}>
+                    <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                    <Text style={styles.applyCustomRigBtnText}>Apply & Save Custom PC</Text>
+                  </MaterialRipple>
+                </View>
+              ) : (
+                <>
+                  {/* Processor (CPU) Search + Quick Presets */}
+                  <View style={styles.probeFieldHeader}>
+                    <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                      PROCESSOR (CPU)
+                    </Text>
+                    <MaterialRipple
+                      style={styles.probeSearchLink}
+                      onPress={() => setHwPickerType('cpu')}>
+                      <Ionicons name="search" size={12} color="#00A76F" />
+                      <Text style={styles.probeSearchLinkText}>Search All / Custom</Text>
+                    </MaterialRipple>
+                  </View>
+
+                  <MaterialRipple
+                    style={[
+                      styles.hwInputSelectBar,
+                      {
+                        backgroundColor: colors.backgroundElevated,
+                        borderColor: 'rgba(0, 167, 111, 0.3)',
+                      },
+                    ]}
+                    onPress={() => setHwPickerType('cpu')}>
+                    <Ionicons name="hardware-chip-outline" size={15} color="#00A76F" />
+                    <Text style={[styles.hwInputSelectText, { color: colors.text }]} numberOfLines={1}>
+                      {selectedCpu}
+                    </Text>
+                    <Ionicons name="chevron-expand" size={15} color="#00A76F" />
+                  </MaterialRipple>
+
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.hwScrollRow}>
+                    {(() => {
+                      const presets =
+                        cpuCatalog.length > 0
+                          ? cpuCatalog.slice(0, 10)
+                          : [
+                              { id: 1, modelName: 'Intel Core i5-12400F', tierScore: 60 },
+                              { id: 2, modelName: 'AMD Ryzen 5 5600X', tierScore: 65 },
+                              { id: 3, modelName: 'AMD Ryzen 7 7800X3D', tierScore: 95 },
+                            ];
+                      const hasCurrent = presets.some((p) => p.modelName === selectedCpu);
+                      const list = hasCurrent
+                        ? presets
+                        : [{ id: -1, modelName: selectedCpu, tierScore: 65 }, ...presets];
+                      return list.map((item) => {
+                        const active = selectedCpu === item.modelName;
+                        return (
+                          <MaterialRipple
+                            key={String(item.id) + item.modelName}
+                            style={[
+                              styles.probeTierChip,
+                              { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                              active && styles.probeTierChipActive,
+                            ]}
+                            onPress={() => saveRig({ cpu: item.modelName }, isAuthenticated)}>
+                            <Text
+                              style={[
+                                styles.probeTierText,
+                                { color: colors.textSecondary },
+                                active && styles.probeTierTextActive,
+                              ]}>
+                              {item.id === -1 ? `★ ${item.modelName}` : item.modelName}
+                            </Text>
+                          </MaterialRipple>
+                        );
+                      });
+                    })()}
+                  </ScrollView>
+
+                  {/* Graphics Card (GPU) Search + Quick Presets */}
+                  <View style={styles.probeFieldHeader}>
+                    <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                      GRAPHICS CARD (GPU)
+                    </Text>
+                    <MaterialRipple
+                      style={styles.probeSearchLink}
+                      onPress={() => setHwPickerType('gpu')}>
+                      <Ionicons name="search" size={12} color="#00A76F" />
+                      <Text style={styles.probeSearchLinkText}>Search All / Custom</Text>
+                    </MaterialRipple>
+                  </View>
+
+                  <MaterialRipple
+                    style={[
+                      styles.hwInputSelectBar,
+                      {
+                        backgroundColor: colors.backgroundElevated,
+                        borderColor: 'rgba(0, 167, 111, 0.3)',
+                      },
+                    ]}
+                    onPress={() => setHwPickerType('gpu')}>
+                    <Ionicons name="tv-outline" size={15} color="#00A76F" />
+                    <Text style={[styles.hwInputSelectText, { color: colors.text }]} numberOfLines={1}>
+                      {selectedGpu}
+                    </Text>
+                    <Ionicons name="chevron-expand" size={15} color="#00A76F" />
+                  </MaterialRipple>
+
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.hwScrollRow}>
+                    {(() => {
+                      const presets =
+                        gpuCatalog.length > 0
+                          ? gpuCatalog.slice(0, 10)
+                          : [
+                              { id: 1, modelName: 'NVIDIA GeForce GTX 1650', tierScore: 35 },
+                              { id: 2, modelName: 'NVIDIA GeForce RTX 3060', tierScore: 65 },
+                              { id: 3, modelName: 'NVIDIA GeForce RTX 4070 Super', tierScore: 88 },
+                            ];
+                      const hasCurrent = presets.some((p) => p.modelName === selectedGpu);
+                      const list = hasCurrent
+                        ? presets
+                        : [{ id: -1, modelName: selectedGpu, tierScore: 65 }, ...presets];
+                      return list.map((item) => {
+                        const active = selectedGpu === item.modelName;
+                        return (
+                          <MaterialRipple
+                            key={String(item.id) + item.modelName}
+                            style={[
+                              styles.probeTierChip,
+                              { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                              active && styles.probeTierChipActive,
+                            ]}
+                            onPress={() => saveRig({ gpu: item.modelName }, isAuthenticated)}>
+                            <Text
+                              style={[
+                                styles.probeTierText,
+                                { color: colors.textSecondary },
+                                active && styles.probeTierTextActive,
+                              ]}>
+                              {item.id === -1 ? `★ ${item.modelName}` : item.modelName}
+                            </Text>
+                          </MaterialRipple>
+                        );
+                      });
+                    })()}
+                  </ScrollView>
+
+                  {/* System Memory (RAM) + Custom GB Input */}
+                  <Text style={[styles.probeSectionLabel, { color: colors.textSecondary }]}>
+                    SYSTEM MEMORY (RAM)
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.hwScrollRow}>
+                    {[8, 12, 16, 24, 32, 64].map((gb) => (
+                      <MaterialRipple
+                        key={gb}
+                        style={[
+                          styles.probeRamChipInline,
+                          { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
+                          ramGb === gb && styles.probeTierChipActive,
+                        ]}
+                        onPress={() => saveRig({ ramGb: gb }, isAuthenticated)}>
+                        <Text
+                          style={[
+                            styles.probeTierText,
+                            { color: colors.textSecondary },
+                            ramGb === gb && styles.probeTierTextActive,
+                          ]}>
+                          {gb} GB
+                        </Text>
+                      </MaterialRipple>
+                    ))}
+                    {![8, 12, 16, 24, 32, 64].includes(ramGb) && (
+                      <View style={[styles.probeRamChipInline, styles.probeTierChipActive]}>
+                        <Text style={[styles.probeTierText, styles.probeTierTextActive]}>
+                          ★ {ramGb} GB
+                        </Text>
+                      </View>
+                    )}
+                  </ScrollView>
+
+                  <View style={styles.inlineCustomRamRow}>
+                    <TextInput
+                      style={[
+                        styles.inlineCustomRamInput,
+                        {
+                          backgroundColor: colors.backgroundElevated,
+                          borderColor: colors.border,
+                          color: colors.text,
+                        },
+                      ]}
+                      placeholder="Custom GB (e.g. 48)"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      value={customRamDraft}
+                      onChangeText={setCustomRamDraft}
+                    />
+                    <MaterialRipple
+                      style={styles.inlineCustomRamBtn}
+                      onPress={() => {
+                        const parsed = parseInt(customRamDraft, 10);
+                        if (!isNaN(parsed) && parsed > 0) {
+                          saveRig({ ramGb: parsed }, isAuthenticated);
+                        }
+                      }}>
+                      <Text style={styles.inlineCustomRamBtnText}>Set RAM</Text>
+                    </MaterialRipple>
+                  </View>
+                </>
+              )}
             </View>
           )}
         </LinearGradient>
@@ -548,10 +982,10 @@ export default function CanIRunItScreen() {
         <View
           style={[
             styles.metricPaper,
-            { backgroundColor: colors.backgroundCard, borderColor: 'rgba(0, 230, 118, 0.35)' },
+            { backgroundColor: colors.backgroundCard, borderColor: 'rgba(0, 167, 111, 0.35)' },
           ]}>
-          <Text style={[styles.metricValue, { color: '#00E676' }]}>{metrics.deckVerified}</Text>
-          <Text style={[styles.metricCaption, { color: '#00E676' }]}>🟢 DECK READY</Text>
+          <Text style={[styles.metricValue, { color: '#00A76F' }]}>{metrics.deckVerified}</Text>
+          <Text style={[styles.metricCaption, { color: '#00A76F' }]}>🟢 DECK READY</Text>
         </View>
         <View
           style={[
@@ -571,31 +1005,20 @@ export default function CanIRunItScreen() {
         </View>
       </View>
 
-      {/* 3. Search & Genre Filter Bar */}
+      {/* 3. Search & Genre Filter Bar (React Native Paper) */}
       <View style={styles.searchSection}>
-        <View
-          style={[
-            styles.searchInputBar,
-            { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-          ]}>
-          <Ionicons name="search" size={18} color="#00E676" />
-          <TextInput
-            style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Search games, studios, or genres..."
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-            returnKeyType="search"
-          />
-          {search.length > 0 && (
-            <MaterialRipple
-              borderless
-              onPress={() => setSearch('')}
-              style={{ padding: 4 }}>
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-            </MaterialRipple>
-          )}
-        </View>
+        <Searchbar
+          placeholder="Search games, studios, or genres..."
+          value={search}
+          onChangeText={setSearch}
+          style={{
+            backgroundColor: colors.backgroundCard,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+          inputStyle={{ color: colors.text, fontSize: 14 }}
+        />
 
         <ScrollView
           horizontal
@@ -604,26 +1027,135 @@ export default function CanIRunItScreen() {
           {GENRE_FILTERS.map((genre) => {
             const active = selectedGenre === genre;
             return (
-              <MaterialRipple
+              <PaperChip
                 key={genre}
-                style={[
-                  styles.genrePill,
-                  { backgroundColor: colors.backgroundCard, borderColor: colors.border },
-                  active && styles.genrePillActive,
-                ]}
-                onPress={() => setSelectedGenre(genre)}>
-                <Text
-                  style={[
-                    styles.genrePillText,
-                    { color: colors.textSecondary },
-                    active && styles.genrePillTextActive,
-                  ]}>
-                  {genre}
-                </Text>
-              </MaterialRipple>
+                mode={active ? 'flat' : 'outlined'}
+                selected={active}
+                onPress={() => setSelectedGenre(genre)}
+                style={active ? { backgroundColor: colors.primary } : undefined}
+                textStyle={active ? { color: '#FFFFFF', fontWeight: '800' } : undefined}>
+                {genre}
+              </PaperChip>
             );
           })}
         </ScrollView>
+      </View>
+
+      {/* GamerBase Carousels: Personalized Rig Picks & GamerBase Top Rated */}
+      {!search.trim() && selectedGenre === 'All' && (
+        <>
+          {(recommendedGames.length > 0 || games.length > 0) && (
+            <View style={styles.carouselSection}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={styles.sectionHeaderLeft}>
+                  <Ionicons name="sparkles-outline" size={16} color="#00A76F" />
+                  <Text style={[styles.sectionHeaderTitle, { color: colors.text }]}>
+                    Recommended For Your Rig
+                  </Text>
+                </View>
+                <Text style={[styles.sectionHeaderMeta, { color: colors.textSecondary }]}>
+                  Swipe →
+                </Text>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.recModeRow}>
+                {(
+                  [
+                    { key: 'rig_optimal', label: 'For Your Rig' },
+                    { key: 'well_optimized', label: 'Well-Optimized' },
+                    { key: 'all', label: 'All Picks' },
+                  ] as const
+                ).map((chip) => {
+                  const active = recMode === chip.key;
+                  return (
+                    <PaperChip
+                      key={chip.key}
+                      compact
+                      mode={active ? 'flat' : 'outlined'}
+                      selected={active}
+                      onPress={() => setRecMode(chip.key)}
+                      style={active ? { backgroundColor: colors.primaryMuted } : undefined}
+                      textStyle={active ? { color: colors.primary, fontWeight: '800' } : undefined}>
+                      {chip.label}
+                    </PaperChip>
+                  );
+                })}
+              </ScrollView>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.carouselScrollContent}>
+                {(recommendedGames.length > 0 ? recommendedGames : games.slice(0, 8)).map(
+                  (g: any, idx) => (
+                    <GameCard
+                      key={`rec-carousel-${g.id || g.slug}`}
+                      game={g}
+                      index={idx}
+                      variant="carousel"
+                      matchTag={
+                        g.matchPercent
+                          ? `${g.matchPercent}% Match`
+                          : g.estimatedFps
+                            ? `${g.estimatedFps} FPS`
+                            : undefined
+                      }
+                      onScanClearance={handleScanClearance}
+                      onViewDetails={handleViewDetails}
+                    />
+                  )
+                )}
+              </ScrollView>
+            </View>
+          )}
+
+          {(topRatedGames.length > 0 || games.length > 0) && (
+            <View style={styles.carouselSection}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={styles.sectionHeaderLeft}>
+                  <Ionicons name="trophy-outline" size={16} color="#FFAB00" />
+                  <Text style={[styles.sectionHeaderTitle, { color: colors.text }]}>
+                    GamerBase Top Rated
+                  </Text>
+                </View>
+                <Text style={[styles.sectionHeaderMeta, { color: colors.textSecondary }]}>
+                  Top 10
+                </Text>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.carouselScrollContent}>
+                {(topRatedGames.length > 0 ? topRatedGames : games.slice(0, 10)).map(
+                  (g: any, idx) => (
+                    <GameCard
+                      key={`top-carousel-${g.id || g.slug}`}
+                      game={g}
+                      index={idx}
+                      variant="carousel"
+                      rank={g.rank || idx + 1}
+                      onScanClearance={handleScanClearance}
+                      onViewDetails={handleViewDetails}
+                    />
+                  )
+                )}
+              </ScrollView>
+            </View>
+          )}
+        </>
+      )}
+
+      {/* Grid Section Header */}
+      <View style={styles.gridSectionHeader}>
+        <Text style={[styles.sectionHeaderTitle, { color: colors.text }]}>
+          {selectedGenre === 'All' ? 'Browse PC Catalog' : `${selectedGenre} Games`}
+        </Text>
+        <Text style={[styles.sectionHeaderMeta, { color: colors.textSecondary }]}>
+          {metrics.total || games.length} titles
+        </Text>
       </View>
     </View>
   );
@@ -631,10 +1163,13 @@ export default function CanIRunItScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
+        key={`catalog-grid-${numColumns}`}
         data={isLoading ? [] : games}
+        numColumns={numColumns}
         keyExtractor={(item) => String(item.id || item.slug)}
         ListHeaderComponent={renderListHeader}
         contentContainerStyle={styles.listContent}
+        columnWrapperStyle={styles.gridColumnWrapper}
         showsVerticalScrollIndicator={false}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.4}
@@ -642,29 +1177,38 @@ export default function CanIRunItScreen() {
           <RefreshControl
             refreshing={isLoading && games.length > 0}
             onRefresh={() => fetchCatalog(1, false)}
-            tintColor="#00E676"
-            colors={['#00E676']}
+            tintColor="#00A76F"
+            colors={['#00A76F']}
           />
         }
         renderItem={({ item, index }) => (
-          <GameCard
-            game={item}
-            index={index}
-            onScanClearance={handleScanClearance}
-            onViewDetails={handleViewDetails}
-            onFindSquads={handleFindSquads}
-          />
+          <View style={{ width: gridCardWidth }}>
+            <GameCard
+              game={item}
+              index={index}
+              variant="grid"
+              onScanClearance={handleScanClearance}
+              onViewDetails={handleViewDetails}
+              onFindSquads={handleFindSquads}
+            />
+          </View>
         )}
         ListFooterComponent={
           isLoading ? (
-            <View>
-              <GameCardSkeleton />
-              <GameCardSkeleton />
-              <GameCardSkeleton />
+            <View style={{ gap: 10 }}>
+              <View style={styles.skeletonGridRow}>
+                <GameCardSkeleton compact />
+                <GameCardSkeleton compact />
+              </View>
+              <View style={styles.skeletonGridRow}>
+                <GameCardSkeleton compact />
+                <GameCardSkeleton compact />
+              </View>
             </View>
           ) : isLoadingMore ? (
-            <View style={{ paddingVertical: 16 }}>
-              <GameCardSkeleton />
+            <View style={styles.skeletonGridRow}>
+              <GameCardSkeleton compact />
+              <GameCardSkeleton compact />
             </View>
           ) : undefined
         }
@@ -683,41 +1227,87 @@ export default function CanIRunItScreen() {
         }
       />
 
-      {/* Material UI Game Detail, Cast, YouTube Trailers, Specs & Clearance Modal */}
+      {/* Full-Screen Material UI Game Detail, Reviews, Cast, Trailers, Specs & Clearance Modal */}
       <Modal
         visible={!!selectedGame}
         animationType="slide"
-        transparent
+        transparent={false}
+        statusBarTranslucent
         onRequestClose={() => setSelectedGame(null)}>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalSheet, { backgroundColor: colors.background }]}>
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.background, paddingBottom: insets.bottom },
+            ]}>
             {selectedGame && (
               <>
-                {/* Modal Cover Header */}
-                <View style={styles.modalCoverHeader}>
-                  <Image
-                    source={{
-                      uri:
-                        selectedGame.coverUrl ||
-                        'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
-                    }}
-                    style={styles.modalCoverImage}
-                  />
+                {/* Modal Cover Header (Full-Screen Edge-to-Edge with SafeArea) */}
+                <View
+                  style={[
+                    styles.modalCoverHeader,
+                    { paddingTop: Math.max(insets.top, 16) + 52 },
+                  ]}>
+                  {selectedGame.coverUrl ? (
+                    <Image
+                      source={{ uri: selectedGame.coverUrl }}
+                      style={styles.modalCoverImage}
+                    />
+                  ) : (
+                    <LinearGradient
+                      colors={['#141A21', '#1C252E', '#004B50']}
+                      style={styles.modalCoverImage}
+                    />
+                  )}
                   <LinearGradient
-                    colors={['rgba(14,23,20,0.35)', 'rgba(20,26,33,0.98)']}
+                    colors={['rgba(20,26,33,0.35)', 'rgba(20,26,33,0.98)']}
                     style={styles.fullOverlay}
                   />
-                  <View style={styles.modalDragBar} />
+
+                  <MaterialRipple
+                    style={[
+                      styles.modalWatchlistBtn,
+                      { top: Math.max(insets.top, 12) + 4 },
+                      watchlistItems.some((i) => i.game.slug === selectedGame.slug) &&
+                        styles.modalWatchlistBtnSaved,
+                    ]}
+                    onPress={() => toggleWatchlist(selectedGame, isAuthenticated)}>
+                    <Ionicons
+                      name={
+                        watchlistItems.some((i) => i.game.slug === selectedGame.slug)
+                          ? 'bookmark'
+                          : 'bookmark-outline'
+                      }
+                      size={15}
+                      color="#FFFFFF"
+                    />
+                    <Text style={styles.modalWatchlistBtnText}>
+                      {watchlistItems.some((i) => i.game.slug === selectedGame.slug)
+                        ? 'In Watchlist'
+                        : '+ Watchlist'}
+                    </Text>
+                  </MaterialRipple>
 
                   <MaterialRipple
                     borderless
-                    style={styles.modalCloseBtn}
+                    style={[
+                      styles.modalCloseBtn,
+                      { top: Math.max(insets.top, 12) + 4 },
+                    ]}
                     onPress={() => setSelectedGame(null)}>
                     <Ionicons name="close" size={22} color="#FFFFFF" />
                   </MaterialRipple>
 
                   <View style={styles.modalTitleOverlay}>
                     <View style={styles.modalBadgesRow}>
+                      <Badge
+                        label={`★ ${(
+                          reviewsData?.stats?.averageRating ||
+                          selectedGame.userRating ||
+                          8.8
+                        ).toFixed(1)}/10`}
+                        variant="amber"
+                      />
                       <Badge
                         label={`${selectedGame.metacriticScore || 88} METACRITIC`}
                         variant="green"
@@ -730,51 +1320,63 @@ export default function CanIRunItScreen() {
                         <Badge label={String(selectedGame.releaseYear)} variant="muted" />
                       ) : null}
                     </View>
-                    <Text style={styles.modalGameTitle}>{selectedGame.title}</Text>
-                    <Text style={styles.modalGameSub}>
+                    <Text style={styles.modalGameTitle} numberOfLines={2}>
+                      {selectedGame.title}
+                    </Text>
+                    <Text style={styles.modalGameSub} numberOfLines={2}>
                       {selectedGame.developer || 'Official Studio'} •{' '}
                       {(selectedGame.genres || []).join(' / ')}
                     </Text>
                   </View>
                 </View>
 
-                {/* Modal 4-Tab Switcher: Overview & Cast | Can I Run It | Specs | Fixes */}
+                {/* Modal 5-Tab Switcher: Overview | Reviews | Can I Run | Specs | Tips */}
                 <View
                   style={[
                     styles.modalTabsBar,
                     { backgroundColor: colors.backgroundCard, borderColor: colors.border },
                   ]}>
-                  {(
-                    [
-                      { id: 'OVERVIEW', label: 'Cast & Trailers', icon: 'film-outline' },
-                      { id: 'CLEARANCE', label: 'Can I Run It', icon: 'speedometer-outline' },
-                      { id: 'SPECS', label: 'Specs', icon: 'hardware-chip-outline' },
-                      { id: 'FIXES', label: 'Tips', icon: 'construct-outline' },
-                    ] as const
-                  ).map((tab) => {
-                    const active = activeModalTab === tab.id;
-                    return (
-                      <MaterialRipple
-                        key={tab.id}
-                        style={[styles.modalTabBtn, active && styles.modalTabBtnActive]}
-                        onPress={() => setActiveModalTab(tab.id)}>
-                        <Ionicons
-                          name={tab.icon}
-                          size={14}
-                          color={active ? '#00E676' : colors.textSecondary}
-                        />
-                        <Text
-                          style={[
-                            styles.modalTabText,
-                            { color: colors.textSecondary },
-                            active && styles.modalTabTextActive,
-                          ]}
-                          numberOfLines={1}>
-                          {tab.label}
-                        </Text>
-                      </MaterialRipple>
-                    );
-                  })}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.modalTabsContent}>
+                    {(
+                      [
+                        { id: 'OVERVIEW', label: 'Overview', icon: 'film-outline' },
+                        {
+                          id: 'REVIEWS',
+                          label: `Reviews (${reviewsData?.reviews?.length ?? 0})`,
+                          icon: 'star-outline',
+                        },
+                        { id: 'CLEARANCE', label: 'Can I Run', icon: 'speedometer-outline' },
+                        { id: 'SPECS', label: 'Specs', icon: 'hardware-chip-outline' },
+                        { id: 'FIXES', label: 'Tips', icon: 'construct-outline' },
+                      ] as const
+                    ).map((tab) => {
+                      const active = activeModalTab === tab.id;
+                      return (
+                        <MaterialRipple
+                          key={tab.id}
+                          style={[styles.modalTabBtn, active && styles.modalTabBtnActive]}
+                          onPress={() => setActiveModalTab(tab.id)}>
+                          <Ionicons
+                            name={tab.icon}
+                            size={14}
+                            color={active ? '#00A76F' : colors.textSecondary}
+                          />
+                          <Text
+                            style={[
+                              styles.modalTabText,
+                              { color: colors.textSecondary },
+                              active && styles.modalTabTextActive,
+                            ]}
+                            numberOfLines={1}>
+                            {tab.label}
+                          </Text>
+                        </MaterialRipple>
+                      );
+                    })}
+                  </ScrollView>
                 </View>
 
                 <ScrollView
@@ -791,8 +1393,13 @@ export default function CanIRunItScreen() {
                           { backgroundColor: colors.backgroundCard, borderColor: colors.border },
                         ]}>
                         <View style={styles.sectionHeaderWithAction}>
-                          <Text style={[styles.specSectionHeader, { color: '#00E676', marginBottom: 0 }]}>
-                            📖 GAME OVERVIEW & STORYLINE
+                          <Text
+                            style={[
+                              styles.specSectionHeader,
+                              { color: '#00A76F', marginBottom: 0, flex: 1, minWidth: 0 },
+                            ]}
+                            numberOfLines={1}>
+                            📖 GAME OVERVIEW
                           </Text>
                           <MaterialRipple
                             style={styles.findSquadMiniBtn}
@@ -801,7 +1408,7 @@ export default function CanIRunItScreen() {
                               setSelectedGame(null);
                               handleFindSquads(gameToFilter);
                             }}>
-                            <Ionicons name="people" size={12} color="#051A10" />
+                            <Ionicons name="people" size={12} color="#FFFFFF" />
                             <Text style={styles.findSquadMiniBtnText}>Find Squad</Text>
                           </MaterialRipple>
                         </View>
@@ -844,7 +1451,7 @@ export default function CanIRunItScreen() {
                             <Text style={[styles.studioMetaLabel, { color: colors.textMuted }]}>
                               PLATFORMS
                             </Text>
-                            <Text style={[styles.studioMetaValue, { color: '#00E676' }]} numberOfLines={1}>
+                            <Text style={[styles.studioMetaValue, { color: '#00A76F' }]} numberOfLines={1}>
                               {(selectedGame.platforms || ['PC', 'PS5', 'Xbox']).join(', ')}
                             </Text>
                           </View>
@@ -858,14 +1465,19 @@ export default function CanIRunItScreen() {
                           { backgroundColor: colors.backgroundCard, borderColor: colors.border },
                         ]}>
                         <View style={styles.sectionHeaderWithAction}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
                             <Ionicons name="logo-youtube" size={16} color="#FF5630" />
-                            <Text style={[styles.specSectionHeader, { color: colors.text, marginBottom: 0 }]}>
-                              OFFICIAL YOUTUBE TRAILERS & GAMEPLAY
+                            <Text
+                              style={[
+                                styles.specSectionHeader,
+                                { color: colors.text, marginBottom: 0, flex: 1, minWidth: 0 },
+                              ]}
+                              numberOfLines={1}>
+                              OFFICIAL TRAILERS & GAMEPLAY
                             </Text>
                           </View>
                           {isLoadingGameDetail && (
-                            <ActivityIndicator size="small" color="#00E676" />
+                            <ActivityIndicator size="small" color="#00A76F" />
                           )}
                         </View>
 
@@ -920,7 +1532,9 @@ export default function CanIRunItScreen() {
                                   </Text>
                                   <View style={styles.trailerMetaRow}>
                                     <Ionicons name="logo-youtube" size={13} color="#FF5630" />
-                                    <Text style={[styles.trailerTypeText, { color: colors.textSecondary }]}>
+                                    <Text
+                                      style={[styles.trailerTypeText, { color: colors.textSecondary }]}
+                                      numberOfLines={1}>
                                       {trailer.type || 'Official Trailer'} • Tap to Watch on YouTube
                                     </Text>
                                   </View>
@@ -938,8 +1552,13 @@ export default function CanIRunItScreen() {
                           { backgroundColor: colors.backgroundCard, borderColor: colors.border },
                         ]}>
                         <View style={styles.sectionHeaderWithAction}>
-                          <Text style={[styles.specSectionHeader, { color: '#00E676', marginBottom: 0 }]}>
-                            🎭 VOICE CAST & FEATURED CHARACTERS
+                          <Text
+                            style={[
+                              styles.specSectionHeader,
+                              { color: '#00A76F', marginBottom: 0, flex: 1, minWidth: 0 },
+                            ]}
+                            numberOfLines={1}>
+                            🎭 VOICE CAST & CHARACTERS
                           </Text>
                           <MaterialRipple
                             style={styles.contributeSmallBtn}
@@ -949,9 +1568,9 @@ export default function CanIRunItScreen() {
                                 () => setShowContributeForm(!showContributeForm)
                               )
                             }>
-                            <Ionicons name="add-circle-outline" size={14} color="#00E676" />
+                            <Ionicons name="add-circle-outline" size={14} color="#00A76F" />
                             <Text style={styles.contributeSmallBtnText}>
-                              {showContributeForm ? 'Close' : '+ Add Cast / Trailer'}
+                              {showContributeForm ? 'Close' : '+ Contribute'}
                             </Text>
                           </MaterialRipple>
                         </View>
@@ -963,7 +1582,7 @@ export default function CanIRunItScreen() {
                               styles.contribFormBox,
                               {
                                 backgroundColor: colors.backgroundElevated,
-                                borderColor: 'rgba(0, 230, 118, 0.35)',
+                                borderColor: 'rgba(0, 167, 111, 0.35)',
                               },
                             ]}>
                             <View style={styles.contribTypeTabs}>
@@ -977,9 +1596,10 @@ export default function CanIRunItScreen() {
                                   style={[
                                     styles.contribTypeText,
                                     { color: colors.textSecondary },
-                                    contribType === 'trailer' && { color: '#00E676', fontWeight: '800' },
-                                  ]}>
-                                  🎬 Add YouTube Trailer
+                                    contribType === 'trailer' && { color: '#00A76F', fontWeight: '800' },
+                                  ]}
+                                  numberOfLines={1}>
+                                  🎬 Add Trailer
                                 </Text>
                               </MaterialRipple>
                               <MaterialRipple
@@ -992,8 +1612,9 @@ export default function CanIRunItScreen() {
                                   style={[
                                     styles.contribTypeText,
                                     { color: colors.textSecondary },
-                                    contribType === 'voice_cast' && { color: '#00E676', fontWeight: '800' },
-                                  ]}>
+                                    contribType === 'voice_cast' && { color: '#00A76F', fontWeight: '800' },
+                                  ]}
+                                  numberOfLines={1}>
                                   🎙️ Add Voice Actor
                                 </Text>
                               </MaterialRipple>
@@ -1110,9 +1731,11 @@ export default function CanIRunItScreen() {
                                 }}
                                 style={styles.castAvatar}
                               />
-                              <View style={{ flex: 1 }}>
+                              <View style={{ flex: 1, minWidth: 0 }}>
                                 <View style={styles.castNameRow}>
-                                  <Text style={[styles.castActorName, { color: colors.text }]}>
+                                  <Text
+                                    style={[styles.castActorName, { color: colors.text }]}
+                                    numberOfLines={1}>
                                     {member.actorName}
                                   </Text>
                                   <Badge
@@ -1122,7 +1745,7 @@ export default function CanIRunItScreen() {
                                     }
                                   />
                                 </View>
-                                <Text style={styles.castCharacterName}>
+                                <Text style={styles.castCharacterName} numberOfLines={1}>
                                   as {member.characterName}
                                 </Text>
                                 {member.notableWorks ? (
@@ -1137,15 +1760,651 @@ export default function CanIRunItScreen() {
                           ))}
                         </View>
                       </View>
+
+                      {/* Quick User Reviews & Ratings Preview Card in Overview */}
+                      <View
+                        style={[
+                          styles.specSectionCard,
+                          { backgroundColor: colors.backgroundCard, borderColor: colors.border },
+                        ]}>
+                        <View style={styles.sectionHeaderWithAction}>
+                          <Text
+                            style={[
+                              styles.specSectionHeader,
+                              { color: '#FFAB00', marginBottom: 0, flex: 1, minWidth: 0 },
+                            ]}
+                            numberOfLines={1}>
+                            ★ USER RATINGS & REVIEWS
+                          </Text>
+                          <MaterialRipple
+                            style={styles.contributeSmallBtn}
+                            onPress={() => setActiveModalTab('REVIEWS')}>
+                            <Ionicons name="star" size={13} color="#00A76F" />
+                            <Text style={styles.contributeSmallBtnText}>
+                              Read & Rate ({reviewsData?.reviews?.length ?? 0})
+                            </Text>
+                          </MaterialRipple>
+                        </View>
+                        <View style={styles.overviewRatingPreviewRow}>
+                          <View style={styles.overviewScoreBadge}>
+                            <Ionicons name="star" size={18} color="#FFAB00" />
+                            <Text style={[styles.overviewScoreNum, { color: colors.text }]}>
+                              {(
+                                reviewsData?.stats?.averageRating ||
+                                selectedGame.userRating ||
+                                8.8
+                              ).toFixed(1)}
+                            </Text>
+                            <Text style={[styles.overviewScoreMax, { color: colors.textSecondary }]}>
+                              / 10
+                            </Text>
+                          </View>
+                          <Text
+                            style={[styles.overviewRatingDesc, { color: colors.textSecondary }]}
+                            numberOfLines={2}>
+                            {reviewsData?.stats?.totalRatings || selectedGame.ratingCount || 0} community ratings • Tap to view reviews or add yours
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* More Like This Horizontal Poster Carousel */}
+                      {similarGames.length > 0 && (
+                        <View
+                          style={[
+                            styles.specSectionCard,
+                            { backgroundColor: colors.backgroundCard, borderColor: colors.border },
+                          ]}>
+                          <View style={styles.sectionHeaderRow}>
+                            <View style={styles.sectionHeaderLeft}>
+                              <Ionicons name="albums-outline" size={15} color="#00A76F" />
+                              <Text style={[styles.specSectionHeader, { color: '#00A76F', marginBottom: 0 }]}>
+                                MORE LIKE THIS
+                              </Text>
+                            </View>
+                            <Text style={[styles.sectionHeaderMeta, { color: colors.textSecondary }]}>
+                              Swipe →
+                            </Text>
+                          </View>
+                          <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.carouselScrollContent}>
+                            {similarGames.map((sim, idx) => (
+                              <GameCard
+                                key={`sim-${sim.id || sim.slug}`}
+                                game={sim}
+                                index={idx}
+                                variant="carousel"
+                                matchTag={sim.similarityReason || (sim.matchPercent ? `${sim.matchPercent}% Match` : undefined)}
+                                onScanClearance={handleScanClearance}
+                                onViewDetails={handleViewDetails}
+                              />
+                            ))}
+                          </ScrollView>
+                        </View>
+                      )}
                     </View>
                   )}
 
-                  {/* TAB 2: CAN I RUN IT (CLEARANCE) */}
+                  {/* TAB 2: USER REVIEWS & 1-10 STAR RATINGS */}
+                  {activeModalTab === 'REVIEWS' && (
+                    <View>
+                      {/* Rating Summary & 1-10 Star Distribution Histogram */}
+                      <View
+                        style={[
+                          styles.specSectionCard,
+                          { backgroundColor: colors.backgroundCard, borderColor: colors.border },
+                        ]}>
+                        <View style={styles.sectionHeaderWithAction}>
+                          <Text
+                            style={[
+                              styles.specSectionHeader,
+                              { color: '#FFAB00', marginBottom: 0, flex: 1, minWidth: 0 },
+                            ]}
+                            numberOfLines={1}>
+                            ★ GAMERBASE USER RATINGS
+                          </Text>
+                          <MaterialRipple
+                            style={styles.findSquadMiniBtn}
+                            onPress={() =>
+                              requireAuth(
+                                'Sign in to rate and write a review for this game.',
+                                () => setShowReviewForm(!showReviewForm)
+                              )
+                            }>
+                            <Ionicons
+                              name={showReviewForm ? 'close' : 'star'}
+                              size={12}
+                              color="#FFFFFF"
+                            />
+                            <Text style={styles.findSquadMiniBtnText}>
+                              {showReviewForm ? 'Close' : '+ Rate & Review'}
+                            </Text>
+                          </MaterialRipple>
+                        </View>
+
+                        <View style={styles.ratingHeroRow}>
+                          <View
+                            style={[
+                              styles.ratingBigBox,
+                              {
+                                backgroundColor: colors.backgroundElevated,
+                                borderColor: colors.border,
+                              },
+                            ]}>
+                            <Ionicons name="star" size={26} color="#FFAB00" />
+                            <Text style={[styles.ratingBigNum, { color: colors.text }]}>
+                              {(
+                                reviewsData?.stats?.averageRating ||
+                                selectedGame.userRating ||
+                                8.8
+                              ).toFixed(1)}
+                            </Text>
+                            <Text style={[styles.ratingBigSub, { color: colors.textSecondary }]}>
+                              out of 10 ({reviewsData?.stats?.totalRatings || selectedGame.ratingCount || 0})
+                            </Text>
+                          </View>
+
+                          <View style={styles.histogramCol}>
+                            {(reviewsData?.histogram?.distribution || []).slice(0, 6).map((row) => (
+                              <View key={row.star} style={styles.histRow}>
+                                <Text style={[styles.histStarText, { color: colors.textSecondary }]}>
+                                  {row.star}★
+                                </Text>
+                                <View style={styles.histTrack}>
+                                  <View
+                                    style={[
+                                      styles.histFill,
+                                      { width: `${Math.min(100, Math.max(0, row.percentage))}%` },
+                                    ]}
+                                  />
+                                </View>
+                                <Text style={[styles.histPctText, { color: colors.textMuted }]}>
+                                  {row.count}
+                                </Text>
+                              </View>
+                            ))}
+                            {(!reviewsData?.histogram?.distribution ||
+                              reviewsData.histogram.distribution.length === 0) && (
+                              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                                Be the first to rate {selectedGame.title} on a 1–10 scale!
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+
+                        {/* Interactive 1-10 Star Review Composer */}
+                        {showReviewForm && (
+                          <View
+                            style={[
+                              styles.contribFormBox,
+                              {
+                                marginTop: 14,
+                                marginBottom: 0,
+                                backgroundColor: colors.backgroundElevated,
+                                borderColor: 'rgba(0, 167, 111, 0.35)',
+                              },
+                            ]}>
+                            <Text style={[styles.probeSectionLabel, { color: colors.textSecondary, marginTop: 0 }]}>
+                              YOUR RATING: ★ {reviewRating} / 10
+                            </Text>
+                            <ScrollView
+                              horizontal
+                              showsHorizontalScrollIndicator={false}
+                              contentContainerStyle={{ gap: 6, paddingBottom: 4 }}>
+                              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => {
+                                const selected = reviewRating === star;
+                                return (
+                                  <MaterialRipple
+                                    key={star}
+                                    style={[
+                                      styles.starSelectPill,
+                                      {
+                                        backgroundColor: selected
+                                          ? '#00A76F'
+                                          : colors.backgroundCard,
+                                        borderColor: selected ? '#5BE49B' : colors.border,
+                                      },
+                                    ]}
+                                    onPress={() => setReviewRating(star)}>
+                                    <Ionicons
+                                      name="star"
+                                      size={11}
+                                      color={selected ? '#FFFFFF' : '#FFAB00'}
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.starSelectText,
+                                        { color: selected ? '#FFFFFF' : colors.text },
+                                      ]}>
+                                      {star}
+                                    </Text>
+                                  </MaterialRipple>
+                                );
+                              })}
+                            </ScrollView>
+
+                            <TextInput
+                              style={[
+                                styles.contribInput,
+                                {
+                                  backgroundColor: colors.backgroundCard,
+                                  borderColor: colors.border,
+                                  color: colors.text,
+                                },
+                              ]}
+                              placeholder="Review Headline (optional)"
+                              placeholderTextColor={colors.textMuted}
+                              value={reviewTitleInput}
+                              onChangeText={setReviewTitleInput}
+                            />
+
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+                                style={{ flex: 1 }}>
+                                {['PC', 'Steam Deck', 'PS5', 'Xbox'].map((plat) => (
+                                  <MaterialRipple
+                                    key={plat}
+                                    style={[
+                                      styles.platformSmallChip,
+                                      {
+                                        backgroundColor:
+                                          reviewPlatformInput === plat
+                                            ? 'rgba(0, 167, 111, 0.16)'
+                                            : colors.backgroundCard,
+                                        borderColor:
+                                          reviewPlatformInput === plat ? '#00A76F' : colors.border,
+                                      },
+                                    ]}
+                                    onPress={() => setReviewPlatformInput(plat)}>
+                                    <Text
+                                      style={{
+                                        fontSize: 11,
+                                        fontWeight: '700',
+                                        color:
+                                          reviewPlatformInput === plat
+                                            ? '#00A76F'
+                                            : colors.textSecondary,
+                                      }}>
+                                      {plat}
+                                    </Text>
+                                  </MaterialRipple>
+                                ))}
+                              </ScrollView>
+                              <TextInput
+                                style={[
+                                  styles.contribInput,
+                                  {
+                                    width: 82,
+                                    backgroundColor: colors.backgroundCard,
+                                    borderColor: colors.border,
+                                    color: colors.text,
+                                    textAlign: 'center',
+                                  },
+                                ]}
+                                placeholder="Hours"
+                                placeholderTextColor={colors.textMuted}
+                                keyboardType="number-pad"
+                                value={reviewHoursInput}
+                                onChangeText={setReviewHoursInput}
+                              />
+                            </View>
+
+                            <TextInput
+                              style={[
+                                styles.contribInput,
+                                {
+                                  backgroundColor: colors.backgroundCard,
+                                  borderColor: colors.border,
+                                  color: colors.text,
+                                  minHeight: 86,
+                                  textAlignVertical: 'top',
+                                },
+                              ]}
+                              multiline
+                              placeholder="Share how it runs on your PC, gameplay impressions, and optimization notes..."
+                              placeholderTextColor={colors.textMuted}
+                              value={reviewContentInput}
+                              onChangeText={setReviewContentInput}
+                            />
+
+                            <MaterialRipple
+                              style={styles.spoilerCheckRow}
+                              onPress={() => setReviewIsSpoiler(!reviewIsSpoiler)}>
+                              <Ionicons
+                                name={reviewIsSpoiler ? 'checkbox' : 'square-outline'}
+                                size={18}
+                                color={reviewIsSpoiler ? '#FFAB00' : colors.textSecondary}
+                              />
+                              <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
+                                Contains story spoilers
+                              </Text>
+                            </MaterialRipple>
+
+                            <MaterialRipple
+                              style={styles.contribSubmitBtn}
+                              onPress={handleSubmitReview}
+                              disabled={isSubmittingReview}>
+                              <Text style={styles.contribSubmitText}>
+                                {isSubmittingReview ? 'Publishing...' : 'Publish Review'}
+                              </Text>
+                            </MaterialRipple>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Sort Pills */}
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={{ gap: 8, marginBottom: 12 }}>
+                        {(
+                          [
+                            { id: 'helpful', label: 'Most Helpful' },
+                            { id: 'recent', label: 'Recent' },
+                            { id: 'highest', label: 'Highest Rated' },
+                            { id: 'lowest', label: 'Lowest Rated' },
+                          ] as const
+                        ).map((opt) => {
+                          const active = reviewSort === opt.id;
+                          return (
+                            <MaterialRipple
+                              key={opt.id}
+                              style={[
+                                styles.recModeChip,
+                                { backgroundColor: colors.backgroundCard, borderColor: colors.border },
+                                active && styles.recModeChipActive,
+                              ]}
+                              onPress={() => handleChangeReviewSort(opt.id)}>
+                              <Text
+                                style={[
+                                  styles.recModeText,
+                                  { color: colors.textSecondary },
+                                  active && styles.recModeTextActive,
+                                ]}>
+                                {opt.label}
+                              </Text>
+                            </MaterialRipple>
+                          );
+                        })}
+                      </ScrollView>
+
+                      {/* Reviews List */}
+                      {isLoadingReviews ? (
+                        <View style={{ paddingVertical: 28, alignItems: 'center', gap: 8 }}>
+                          <ActivityIndicator size="small" color="#00A76F" />
+                          <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                            Loading community reviews...
+                          </Text>
+                        </View>
+                      ) : !reviewsData?.reviews || reviewsData.reviews.length === 0 ? (
+                        <View
+                          style={[
+                            styles.specSectionCard,
+                            {
+                              backgroundColor: colors.backgroundCard,
+                              borderColor: colors.border,
+                              alignItems: 'center',
+                              paddingVertical: 26,
+                            },
+                          ]}>
+                          <Ionicons name="chatbubble-ellipses-outline" size={30} color={colors.textMuted} />
+                          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 8 }}>
+                            No Reviews Yet
+                          </Text>
+                          <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4, textAlign: 'center' }}>
+                            Be the first PC gamer to rate and review {selectedGame.title}.
+                          </Text>
+                        </View>
+                      ) : (
+                        (() => {
+                          const visibleReviews = reviewsData.reviews.filter((rev) => {
+                            const authorKey = (
+                              rev.user?.fullName ||
+                              rev.user?.username ||
+                              `user-${rev.userId}`
+                            )
+                              .trim()
+                              .toLowerCase();
+                            return (
+                              !blockedUsers.includes(authorKey) &&
+                              !reportedKeys.includes(`review:${rev.id}`)
+                            );
+                          });
+                          if (visibleReviews.length === 0) {
+                            return (
+                              <View
+                                style={[
+                                  styles.specSectionCard,
+                                  {
+                                    backgroundColor: colors.backgroundCard,
+                                    borderColor: colors.border,
+                                    alignItems: 'center',
+                                    paddingVertical: 26,
+                                  },
+                                ]}>
+                                <Ionicons name="shield-checkmark-outline" size={28} color="#00A76F" />
+                                <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 8 }}>
+                                  No Visible Reviews
+                                </Text>
+                                <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4, textAlign: 'center' }}>
+                                  Reported or blocked content has been hidden from your feed.
+                                </Text>
+                              </View>
+                            );
+                          }
+                          return visibleReviews.map((rev) => {
+                            const authorName = rev.user?.fullName || rev.user?.username || 'GamerBase Member';
+                            const authorKey = (rev.user?.fullName || rev.user?.username || `user-${rev.userId}`)
+                              .trim()
+                              .toLowerCase();
+                            const spoilerHidden = Boolean(rev.isSpoiler && !revealedSpoilers[rev.id]);
+                            return (
+                            <View
+                              key={rev.id}
+                              style={[
+                                styles.specSectionCard,
+                                { backgroundColor: colors.backgroundCard, borderColor: colors.border },
+                              ]}>
+                              <View style={styles.reviewCardHeader}>
+                                <View style={styles.reviewAuthorRow}>
+                                  {rev.user?.avatarUrl ? (
+                                    <Image
+                                      source={{ uri: rev.user.avatarUrl }}
+                                      style={[styles.reviewAvatar, { backgroundColor: colors.backgroundElevated }]}
+                                    />
+                                  ) : (
+                                    <View style={styles.reviewAvatarFallback}>
+                                      <Text style={styles.reviewAvatarFallbackText}>
+                                        {authorName.charAt(0).toUpperCase()}
+                                      </Text>
+                                    </View>
+                                  )}
+                                  <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text style={[styles.reviewAuthorName, { color: colors.text }]} numberOfLines={1}>
+                                      {authorName}
+                                    </Text>
+                                    <Text style={[styles.reviewMetaSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                                      {rev.platform || 'PC'}
+                                      {rev.hoursPlayed ? ` • ${rev.hoursPlayed}h played` : ''}
+                                      {rev.createdAt ? ` • ${String(rev.createdAt).slice(0, 10)}` : ''}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <View style={styles.reviewScorePill}>
+                                  <Ionicons name="star" size={12} color="#FFAB00" />
+                                  <Text style={styles.reviewScorePillText}>{rev.rating}/10</Text>
+                                </View>
+                              </View>
+
+                              {rev.title ? (
+                                <Text style={[styles.reviewHeadline, { color: colors.text }]}>
+                                  {rev.title}
+                                </Text>
+                              ) : null}
+
+                              {spoilerHidden ? (
+                                <MaterialRipple
+                                  style={[
+                                    styles.spoilerRevealBox,
+                                    { backgroundColor: colors.backgroundElevated, borderColor: 'rgba(255, 171, 0, 0.35)' },
+                                  ]}
+                                  onPress={() =>
+                                    setRevealedSpoilers((prev) => ({ ...prev, [rev.id]: true }))
+                                  }>
+                                  <Ionicons name="warning-outline" size={15} color="#FFAB00" />
+                                  <Text style={{ color: '#FFAB00', fontSize: 12, fontWeight: '800' }}>
+                                    Contains spoilers — Tap to reveal review
+                                  </Text>
+                                </MaterialRipple>
+                              ) : (
+                                <Text style={[styles.reviewBodyText, { color: colors.textSecondary }]}>
+                                  {rev.content}
+                                </Text>
+                              )}
+
+                              <View style={styles.reviewVoteRow}>
+                                <MaterialRipple
+                                  style={[
+                                    styles.reviewVoteBtn,
+                                    {
+                                      backgroundColor:
+                                        rev.userVote === 'helpful'
+                                          ? 'rgba(0, 167, 111, 0.16)'
+                                          : colors.backgroundElevated,
+                                      borderColor:
+                                        rev.userVote === 'helpful' ? '#00A76F' : colors.border,
+                                    },
+                                  ]}
+                                  onPress={() => handleVoteReview(rev.id, true)}>
+                                  <Ionicons
+                                    name="thumbs-up-outline"
+                                    size={13}
+                                    color={rev.userVote === 'helpful' ? '#00A76F' : colors.textSecondary}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.reviewVoteText,
+                                      {
+                                        color:
+                                          rev.userVote === 'helpful'
+                                            ? '#00A76F'
+                                            : colors.textSecondary,
+                                      },
+                                    ]}>
+                                    Helpful ({rev.helpfulCount || 0})
+                                  </Text>
+                                </MaterialRipple>
+
+                                <MaterialRipple
+                                  style={[
+                                    styles.reviewVoteBtn,
+                                    {
+                                      backgroundColor:
+                                        rev.userVote === 'unhelpful'
+                                          ? 'rgba(255, 86, 48, 0.14)'
+                                          : colors.backgroundElevated,
+                                      borderColor:
+                                        rev.userVote === 'unhelpful' ? '#FF5630' : colors.border,
+                                    },
+                                  ]}
+                                  onPress={() => handleVoteReview(rev.id, false)}>
+                                  <Ionicons
+                                    name="thumbs-down-outline"
+                                    size={13}
+                                    color={rev.userVote === 'unhelpful' ? '#FF5630' : colors.textSecondary}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.reviewVoteText,
+                                      {
+                                        color:
+                                          rev.userVote === 'unhelpful'
+                                            ? '#FF5630'
+                                            : colors.textSecondary,
+                                      },
+                                    ]}>
+                                    {rev.unhelpfulCount || 0}
+                                  </Text>
+                                </MaterialRipple>
+
+                                <View style={{ flex: 1 }} />
+
+                                <MaterialRipple
+                                  style={[
+                                    styles.reviewVoteBtn,
+                                    {
+                                      backgroundColor: colors.backgroundElevated,
+                                      borderColor: colors.border,
+                                    },
+                                  ]}
+                                  onPress={() =>
+                                    Alert.alert(
+                                      'Moderate Review',
+                                      `Manage content by ${authorName}:`,
+                                      [
+                                        {
+                                          text: 'Report Spam / Abuse',
+                                          onPress: async () => {
+                                            await reportContent('review', rev.id, 'spam_abuse');
+                                            Alert.alert(
+                                              'Report Submitted',
+                                              'Thank you. This review has been hidden and flagged for review.'
+                                            );
+                                          },
+                                        },
+                                        {
+                                          text: 'Report Inappropriate Content',
+                                          onPress: async () => {
+                                            await reportContent('review', rev.id, 'inappropriate');
+                                            Alert.alert(
+                                              'Report Submitted',
+                                              'Thank you. This review has been hidden and flagged for review.'
+                                            );
+                                          },
+                                        },
+                                        {
+                                          text: `Block ${authorName}`,
+                                          style: 'destructive',
+                                          onPress: async () => {
+                                            await blockUser(authorKey);
+                                            Alert.alert(
+                                              'User Blocked',
+                                              `Reviews and posts from ${authorName} will be hidden.`
+                                            );
+                                          },
+                                        },
+                                        { text: 'Cancel', style: 'cancel' },
+                                      ]
+                                    )
+                                  }>
+                                  <Ionicons
+                                    name="flag-outline"
+                                    size={13}
+                                    color={colors.textSecondary}
+                                  />
+                                  <Text style={[styles.reviewVoteText, { color: colors.textSecondary }]}>
+                                    Report
+                                  </Text>
+                                </MaterialRipple>
+                              </View>
+                            </View>
+                          );
+                        });
+                        })()
+                      )}
+                    </View>
+                  )}
+
+                  {/* TAB 3: CAN I RUN IT (CLEARANCE) */}
                   {activeModalTab === 'CLEARANCE' && (
                     <View>
                       {isEvaluating || !evalResult ? (
                         <View style={{ paddingVertical: 30, alignItems: 'center', gap: 10 }}>
-                          <ActivityIndicator size="large" color="#00E676" />
+                          <ActivityIndicator size="large" color="#00A76F" />
                           <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>
                             Checking your PC hardware compatibility...
                           </Text>
@@ -1158,7 +2417,7 @@ export default function CanIRunItScreen() {
                               backgroundColor: colors.backgroundCard,
                               borderColor:
                                 evalResult.canRun === 'RECOMMENDED'
-                                  ? '#00E676'
+                                  ? '#00A76F'
                                   : evalResult.canRun === 'MINIMUM'
                                     ? '#FFAB00'
                                     : '#FF5630',
@@ -1176,7 +2435,7 @@ export default function CanIRunItScreen() {
                               size={28}
                               color={
                                 evalResult.canRun === 'RECOMMENDED'
-                                  ? '#00E676'
+                                  ? '#00A76F'
                                   : evalResult.canRun === 'MINIMUM'
                                     ? '#FFAB00'
                                     : '#FF5630'
@@ -1203,7 +2462,9 @@ export default function CanIRunItScreen() {
                           <View style={styles.scoreBarsBox}>
                             <View style={styles.scoreBarItem}>
                               <View style={styles.scoreBarLabelRow}>
-                                <Text style={[styles.scoreBarLabel, { color: colors.textSecondary }]}>
+                                <Text
+                                  style={[styles.scoreBarLabel, { color: colors.textSecondary }]}
+                                  numberOfLines={1}>
                                   Processor Score ({selectedCpu})
                                 </Text>
                                 <Text style={[styles.scoreBarValue, { color: colors.text }]}>
@@ -1216,7 +2477,7 @@ export default function CanIRunItScreen() {
                                     styles.scoreFill,
                                     {
                                       width: `${Math.min(evalResult.cpuScore, 100)}%`,
-                                      backgroundColor: '#00E676',
+                                      backgroundColor: '#00A76F',
                                     },
                                   ]}
                                 />
@@ -1225,7 +2486,9 @@ export default function CanIRunItScreen() {
 
                             <View style={styles.scoreBarItem}>
                               <View style={styles.scoreBarLabelRow}>
-                                <Text style={[styles.scoreBarLabel, { color: colors.textSecondary }]}>
+                                <Text
+                                  style={[styles.scoreBarLabel, { color: colors.textSecondary }]}
+                                  numberOfLines={1}>
                                   Graphics Score ({selectedGpu})
                                 </Text>
                                 <Text style={[styles.scoreBarValue, { color: colors.text }]}>
@@ -1267,7 +2530,7 @@ export default function CanIRunItScreen() {
                           </View>
                           <View style={styles.specRowItem}>
                             <Text style={styles.specKey}>Upscaling / Frame Gen</Text>
-                            <Text style={[styles.specVal, { color: '#00E676' }]}>
+                            <Text style={[styles.specVal, { color: '#00A76F' }]}>
                               {selectedGame.optimizationIntel.recommendedSettings.dlssFsr ||
                                 'DLSS Quality'}
                             </Text>
@@ -1293,10 +2556,10 @@ export default function CanIRunItScreen() {
                             styles.specSectionCard,
                             {
                               backgroundColor: colors.backgroundCard,
-                              borderColor: 'rgba(0, 230, 118, 0.35)',
+                              borderColor: 'rgba(0, 167, 111, 0.35)',
                             },
                           ]}>
-                          <Text style={[styles.specSectionHeader, { color: '#00E676' }]}>
+                          <Text style={[styles.specSectionHeader, { color: '#00A76F' }]}>
                             🟢 RECOMMENDED SYSTEM REQUIREMENTS
                           </Text>
                           <View style={styles.specRowItem}>
@@ -1375,7 +2638,7 @@ export default function CanIRunItScreen() {
                           </Text>
                           <View style={styles.specRowItem}>
                             <Text style={styles.specKey}>Steam Deck OLED</Text>
-                            <Text style={[styles.specVal, { color: '#00E676' }]}>
+                            <Text style={[styles.specVal, { color: '#00A76F' }]}>
                               {selectedGame.intel.handheldIndex.steamDeckPreset || '800p Medium • 60 FPS'} (
                               {selectedGame.intel.handheldIndex.batteryLifeHours || '2.8 hrs'})
                             </Text>
@@ -1399,7 +2662,7 @@ export default function CanIRunItScreen() {
                           styles.specSectionCard,
                           { backgroundColor: colors.backgroundCard, borderColor: colors.border },
                         ]}>
-                        <Text style={[styles.specSectionHeader, { color: '#00E676' }]}>
+                        <Text style={[styles.specSectionHeader, { color: '#00A76F' }]}>
                           🛠️ PERFORMANCE & SMOOTHNESS TIPS
                         </Text>
                         {(selectedGame.optimizationIntel?.stutterFixTips || []).map(
@@ -1440,7 +2703,7 @@ export default function CanIRunItScreen() {
                                       : 'copy-outline'
                                   }
                                   size={14}
-                                  color="#00E676"
+                                  color="#00A76F"
                                 />
                               </MaterialRipple>
                             ))}
@@ -1455,6 +2718,67 @@ export default function CanIRunItScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Searchable CPU / GPU Picker Modal with Custom Free-Text Entry */}
+      <SearchSelectModal
+        visible={hwPickerType !== null}
+        title={hwPickerType === 'cpu' ? 'Select or Enter CPU' : 'Select or Enter GPU'}
+        searchPlaceholder={
+          hwPickerType === 'cpu'
+            ? 'Search CPU or type yours (e.g. i5-13400F, 7500F)...'
+            : 'Search GPU or type yours (e.g. Arc B580, RTX 4060)...'
+        }
+        allowCustomInput
+        customInputLabel={hwPickerType === 'cpu' ? 'Use Custom CPU' : 'Use Custom GPU'}
+        selectedId={hwPickerType === 'cpu' ? selectedCpu : selectedGpu}
+        options={
+          hwPickerType === 'cpu'
+            ? cpuCatalog.map((c) => ({
+                id: c.modelName,
+                label: c.modelName,
+                sublabel: `Tier Score ${c.tierScore}`,
+                icon: 'hardware-chip-outline',
+              }))
+            : gpuCatalog.map((g) => ({
+                id: g.modelName,
+                label: g.modelName,
+                sublabel: `${g.vramGb || 8}GB VRAM • Tier ${g.tierScore}`,
+                icon: 'tv-outline',
+              }))
+        }
+        onSearchAsync={async (q) => {
+          if (!hwPickerType) return [];
+          const res = await calculatorsApi.searchHardware(q, hwPickerType);
+          if (hwPickerType === 'cpu') {
+            return (res.cpus || []).map((c): SearchOption => {
+              const name = `${c.brand ? c.brand + ' ' : ''}${c.model}`.trim();
+              return {
+                id: name,
+                label: name,
+                sublabel: `Tier Score ${c.syntheticTier || 75}`,
+                icon: 'hardware-chip-outline',
+              };
+            });
+          }
+          return (res.gpus || []).map((g): SearchOption => {
+            const name = `${g.brand ? g.brand + ' ' : ''}${g.model}`.trim();
+            return {
+              id: name,
+              label: name,
+              sublabel: `${g.vramMb ? Math.round(g.vramMb / 1024) : 8}GB VRAM • Tier ${g.syntheticTier || 75}`,
+              icon: 'tv-outline',
+            };
+          });
+        }}
+        onSelect={(option) => {
+          if (hwPickerType === 'cpu') {
+            saveRig({ cpu: option.label }, isAuthenticated);
+          } else if (hwPickerType === 'gpu') {
+            saveRig({ gpu: option.label }, isAuthenticated);
+          }
+        }}
+        onClose={() => setHwPickerType(null)}
+      />
     </View>
   );
 }
@@ -1494,7 +2818,7 @@ const styles = StyleSheet.create({
   overlineText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 1.1,
   },
   apiStatusBadge: {
@@ -1547,7 +2871,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1565,7 +2889,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
@@ -1573,13 +2897,125 @@ const styles = StyleSheet.create({
   probeConfigureText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   probeExpandedBox: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: 'rgba(145, 158, 171, 0.16)',
+  },
+  probeModeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 8,
+  },
+  customModeToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  customModeToggleText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  customRigForm: {
+    gap: 4,
+  },
+  customRigInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  applyCustomRigBtn: {
+    marginTop: 10,
+    backgroundColor: '#00A76F',
+    borderRadius: 10,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  applyCustomRigBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '900',
+  },
+  probeFieldHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  probeSearchLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  probeSearchLinkText: {
+    color: '#00A76F',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  hwInputSelectBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  hwInputSelectText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  probeRamChipInline: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  inlineCustomRamRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  inlineCustomRamInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  inlineCustomRamBtn: {
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderWidth: 1,
+    borderColor: '#00A76F',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  inlineCustomRamBtnText: {
+    color: '#00A76F',
+    fontSize: 12,
+    fontWeight: '800',
   },
   probeSectionLabel: {
     fontSize: 10,
@@ -1599,15 +3035,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   probeTierChipActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   probeTierText: {
     fontSize: 12,
     fontWeight: '700',
   },
   probeTierTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   probeRamRow: {
@@ -1673,16 +3109,80 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   genrePillActive: {
-    backgroundColor: '#00E676',
-    borderColor: '#00E676',
+    backgroundColor: '#00A76F',
+    borderColor: '#00A76F',
   },
   genrePillText: {
     fontSize: 12,
     fontWeight: '700',
   },
   genrePillTextActive: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontWeight: '900',
+  },
+  carouselSection: {
+    marginTop: 14,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sectionHeaderTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: -0.2,
+  },
+  sectionHeaderMeta: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  carouselScrollContent: {
+    paddingRight: 8,
+    paddingBottom: 4,
+  },
+  recModeRow: {
+    gap: 8,
+    paddingBottom: 10,
+  },
+  recModeChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  recModeChipActive: {
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
+  },
+  recModeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  recModeTextActive: {
+    color: '#00A76F',
+    fontWeight: '800',
+  },
+  gridSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    marginBottom: 10,
+  },
+  gridColumnWrapper: {
+    gap: 10,
+    justifyContent: 'flex-start',
+  },
+  skeletonGridRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
   emptyBox: {
     alignItems: 'center',
@@ -1699,23 +3199,24 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(5, 8, 12, 0.82)',
-    justifyContent: 'flex-end',
+    backgroundColor: '#141A21',
   },
   modalSheet: {
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    maxHeight: '92%',
-    borderTopWidth: 1.5,
-    borderTopColor: 'rgba(0, 230, 118, 0.35)',
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    borderRadius: 0,
+    maxHeight: '100%',
+    borderTopWidth: 0,
     overflow: 'hidden',
   },
   modalCoverHeader: {
-    height: 175,
+    minHeight: 204,
     width: '100%',
     position: 'relative',
     justifyContent: 'flex-end',
-    padding: 18,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
   },
   modalCoverImage: {
     position: 'absolute',
@@ -1742,6 +3243,29 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: 'rgba(255,255,255,0.4)',
   },
+  modalWatchlistBtn: {
+    position: 'absolute',
+    top: 14,
+    right: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(14, 23, 20, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  modalWatchlistBtnSaved: {
+    backgroundColor: '#00A76F',
+    borderColor: '#5BE49B',
+  },
+  modalWatchlistBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
   modalCloseBtn: {
     position: 'absolute',
     top: 14,
@@ -1760,11 +3284,13 @@ const styles = StyleSheet.create({
   },
   modalBadgesRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 6,
     marginBottom: 4,
   },
   modalGameTitle: {
-    fontSize: 22,
+    fontSize: 20,
+    lineHeight: 25,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: -0.4,
@@ -1775,35 +3301,39 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   modalTabsBar: {
-    flexDirection: 'row',
     padding: 5,
     marginHorizontal: 14,
     marginTop: 12,
     borderRadius: 14,
     borderWidth: 1,
+  },
+  modalTabsContent: {
+    flexDirection: 'row',
+    flexGrow: 1,
     gap: 4,
   },
   modalTabBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingHorizontal: 10,
     borderRadius: 10,
   },
   modalTabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
+    borderColor: 'rgba(0, 167, 111, 0.35)',
   },
   modalTabText: {
     fontSize: 10.5,
     fontWeight: '700',
   },
   modalTabTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   modalBodyScroll: {
@@ -1814,13 +3344,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
     marginBottom: 10,
   },
   findSquadMiniBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
@@ -1828,7 +3361,7 @@ const styles = StyleSheet.create({
   findSquadMiniBtnText: {
     fontSize: 10.5,
     fontWeight: '900',
-    color: '#051A10',
+    color: '#FFFFFF',
   },
   overviewDescription: {
     fontSize: 13,
@@ -1841,6 +3374,7 @@ const styles = StyleSheet.create({
   },
   studioMetaCell: {
     flex: 1,
+    minWidth: 0,
     padding: 9,
     borderRadius: 10,
   },
@@ -1904,13 +3438,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     left: 8,
-    backgroundColor: 'rgba(0, 230, 118, 0.88)',
+    backgroundColor: 'rgba(0, 167, 111, 0.88)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   resolutionPillText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '900',
   },
@@ -1928,24 +3462,26 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   trailerTypeText: {
+    flex: 1,
     fontSize: 11,
     fontWeight: '600',
   },
   contributeSmallBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
+    borderColor: 'rgba(0, 167, 111, 0.35)',
   },
   contributeSmallBtnText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   contribFormBox: {
     padding: 12,
@@ -1962,14 +3498,15 @@ const styles = StyleSheet.create({
   contribTypeBtn: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 6,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(145, 158, 171, 0.25)',
   },
   contribTypeBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   contribTypeText: {
     fontSize: 11,
@@ -1983,13 +3520,13 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   contribSubmitBtn: {
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     paddingVertical: 10,
     borderRadius: 9,
     alignItems: 'center',
   },
   contribSubmitText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -2008,9 +3545,9 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(0, 230, 118, 0.15)',
+    backgroundColor: 'rgba(0, 167, 111, 0.15)',
     borderWidth: 1.5,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
   },
   castNameRow: {
     flexDirection: 'row',
@@ -2019,13 +3556,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   castActorName: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: 13.5,
     fontWeight: '800',
   },
   castCharacterName: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E676',
+    color: '#00A76F',
     marginTop: 1,
   },
   castNotableText: {
@@ -2052,7 +3591,7 @@ const styles = StyleSheet.create({
   verdictFpsEst: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00E676',
+    color: '#00A76F',
     marginTop: 2,
   },
   verdictSummary: {
@@ -2071,9 +3610,12 @@ const styles = StyleSheet.create({
   },
   scoreBarLabelRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   scoreBarLabel: {
+    flex: 1,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -2129,7 +3671,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: 'rgba(0, 230, 118, 0.18)',
+    backgroundColor: 'rgba(0, 167, 111, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -2137,7 +3679,7 @@ const styles = StyleSheet.create({
   tipNumberText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#00E676',
+    color: '#00A76F',
   },
   tipText: {
     flex: 1,
@@ -2157,11 +3699,208 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.3)',
+    borderColor: 'rgba(0, 167, 111, 0.3)',
   },
   launchParamCode: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
+  },
+  overviewRatingPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  overviewScoreBadge: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  overviewScoreNum: {
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  overviewScoreMax: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  overviewRatingDesc: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  ratingHeroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  ratingBigBox: {
+    width: 112,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  ratingBigNum: {
+    fontSize: 24,
+    fontWeight: '900',
+    marginTop: 2,
+  },
+  ratingBigSub: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  histogramCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  histRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  histStarText: {
+    width: 24,
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+  histTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(145, 158, 171, 0.2)',
+    overflow: 'hidden',
+  },
+  histFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: '#FFAB00',
+  },
+  histPctText: {
+    width: 22,
+    fontSize: 10,
+    fontWeight: '700',
+    textAlign: 'right',
+  },
+  starSelectPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  starSelectText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  platformSmallChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  spoilerCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  reviewCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 8,
+  },
+  reviewAuthorRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  reviewAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+  },
+  reviewAvatarFallback: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(0, 167, 111, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewAvatarFallbackText: {
+    color: '#00A76F',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  reviewAuthorName: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  reviewMetaSub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  reviewScorePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 171, 0, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 171, 0, 0.35)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  reviewScorePillText: {
+    color: '#FFAB00',
+    fontSize: 11.5,
+    fontWeight: '900',
+  },
+  reviewHeadline: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  reviewBodyText: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  spoilerRevealBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  reviewVoteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  reviewVoteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  reviewVoteText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

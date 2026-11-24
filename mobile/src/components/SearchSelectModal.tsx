@@ -38,6 +38,8 @@ interface SearchSelectModalProps {
   onSearchAsync?: (query: string) => Promise<SearchOption[]> | void;
   allowClear?: boolean;
   clearLabel?: string;
+  allowCustomInput?: boolean;
+  customInputLabel?: string;
 }
 
 export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
@@ -51,6 +53,8 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
   onSearchAsync,
   allowClear = false,
   clearLabel = 'None / Clear Selection',
+  allowCustomInput = false,
+  customInputLabel = 'Use Custom',
 }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useThemeStore();
@@ -112,7 +116,7 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
             styles.sheet,
             {
               backgroundColor: isDark ? '#0A130E' : '#FFFFFF',
-              borderColor: isDark ? '#00E676' : '#00A76F',
+              borderColor: isDark ? '#00A76F' : '#00A76F',
               paddingBottom: Math.max(insets.bottom + 10, 20),
             },
           ]}>
@@ -121,7 +125,7 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
             <View style={styles.dragHandle} />
             <View style={styles.headerRow}>
               <View style={styles.titleWrap}>
-                <Ionicons name="search" size={17} color="#00E676" />
+                <Ionicons name="search" size={17} color="#00A76F" />
                 <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
               </View>
               <MaterialRipple borderless onPress={onClose} style={styles.closeBtn}>
@@ -146,7 +150,7 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
                 autoCapitalize="none"
                 clearButtonMode="while-editing"
               />
-              {isSearching && <ActivityIndicator size="small" color="#00E676" />}
+              {isSearching && <ActivityIndicator size="small" color="#00A76F" />}
               {searchQuery.length > 0 && !isSearching && (
                 <MaterialRipple borderless onPress={() => setSearchQuery('')}>
                   <Ionicons name="close-circle" size={16} color={colors.textMuted} />
@@ -168,6 +172,36 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
               }}>
               <Ionicons name="remove-circle-outline" size={15} color="#FF5630" />
               <Text style={styles.clearText}>{clearLabel}</Text>
+            </MaterialRipple>
+          )}
+
+          {/* Custom Free-Text Option when user types any model */}
+          {allowCustomInput && searchQuery.trim().length > 0 && (
+            <MaterialRipple
+              style={[
+                styles.customPill,
+                {
+                  backgroundColor: 'rgba(0, 167, 111, 0.14)',
+                  borderColor: 'rgba(0, 167, 111, 0.45)',
+                },
+              ]}
+              onPress={() => {
+                const customVal = searchQuery.trim();
+                onSelect({ id: customVal, label: customVal, badge: 'CUSTOM' });
+                onClose();
+              }}>
+              <Ionicons name="create-outline" size={16} color="#00A76F" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.customPillTitle} numberOfLines={1}>
+                  {customInputLabel}: "{searchQuery.trim()}"
+                </Text>
+                <Text style={[styles.customPillSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                  Apply exact custom hardware model to your PC profile
+                </Text>
+              </View>
+              <View style={styles.badgePill}>
+                <Text style={styles.badgeText}>CUSTOM</Text>
+              </View>
             </MaterialRipple>
           )}
 
@@ -193,9 +227,9 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
                     styles.optionItem,
                     {
                       backgroundColor: isSelected
-                        ? 'rgba(0, 230, 118, 0.14)'
+                        ? 'rgba(0, 167, 111, 0.14)'
                         : colors.backgroundCard,
-                      borderColor: isSelected ? '#00E676' : colors.border,
+                      borderColor: isSelected ? '#00A76F' : colors.border,
                     },
                   ]}
                   onPress={() => {
@@ -210,14 +244,14 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
                         styles.iconBox,
                         {
                           backgroundColor: isSelected
-                            ? 'rgba(0, 230, 118, 0.22)'
+                            ? 'rgba(0, 167, 111, 0.22)'
                             : colors.backgroundElevated,
                         },
                       ]}>
                       <Ionicons
                         name={item.icon}
                         size={18}
-                        color={isSelected ? '#00E676' : colors.textSecondary}
+                        color={isSelected ? '#00A76F' : colors.textSecondary}
                       />
                     </View>
                   ) : (
@@ -257,7 +291,7 @@ export const SearchSelectModal: React.FC<SearchSelectModalProps> = ({
                     <Ionicons
                       name={isSelected ? 'checkmark-circle' : 'chevron-forward'}
                       size={18}
-                      color={isSelected ? '#00E676' : colors.textMuted}
+                      color={isSelected ? '#00A76F' : colors.textMuted}
                     />
                   </View>
                 </MaterialRipple>
@@ -287,7 +321,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(0, 230, 118, 0.45)',
+    backgroundColor: 'rgba(0, 167, 111, 0.45)',
     alignSelf: 'center',
     marginTop: 8,
     marginBottom: 8,
@@ -348,6 +382,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  customPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1.2,
+    gap: 10,
+  },
+  customPillTitle: {
+    color: '#00A76F',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  customPillSub: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    marginTop: 1,
+  },
   listContent: {
     padding: 16,
     paddingTop: 8,
@@ -365,7 +421,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 48,
     borderRadius: 6,
-    backgroundColor: 'rgba(0, 230, 118, 0.1)',
+    backgroundColor: 'rgba(0, 167, 111, 0.1)',
   },
   iconBox: {
     width: 38,
@@ -378,12 +434,12 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   defaultAvatarText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '900',
     fontSize: 12,
   },
@@ -396,7 +452,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   itemLabelActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '900',
   },
   itemSublabel: {
@@ -404,13 +460,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   badgePill: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 6,
   },
   badgeText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 10,
     fontWeight: '800',
   },

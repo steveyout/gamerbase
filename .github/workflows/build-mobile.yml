@@ -1,4 +1,4 @@
-name: Build Mobile App (Android APK)
+name: Build Mobile App (Android Production AAB & APK)
 
 on:
   push:
@@ -11,11 +11,11 @@ on:
       build_variant:
         description: 'Build Variant'
         required: true
-        default: 'debug'
+        default: 'release'
         type: choice
         options:
+          - 'release'
           - 'debug'
-          - 'both'
 
 env:
   EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://api.gamerbase.co/api/v1' }}
@@ -24,7 +24,7 @@ env:
 
 jobs:
   build-android:
-    name: Build Android APK
+    name: Build Android Production AAB & APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -56,20 +56,86 @@ jobs:
         run: |
           pnpm install --frozen-lockfile=false
 
+      - name: TypeScript Typecheck (Mobile)
+        run: |
+          pnpm --filter mobile exec tsc --noEmit
+
       - name: Expo Prebuild (Generate Android Project)
         working-directory: mobile
         run: |
           npx expo prebuild --platform android --clean
 
-      - name: Build Android APK (Installable APK)
+      - name: Configure Production Upload Keystore (If Secret Present)
+        if: ${{ inputs.build_variant != 'debug' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/upload-keystore.jks
+          {
+            echo ""
+            echo "GAMERBASE_UPLOAD_STORE_FILE=upload-keystore.jks"
+            echo "GAMERBASE_UPLOAD_KEY_ALIAS=${ANDROID_KEY_ALIAS}"
+            echo "GAMERBASE_UPLOAD_STORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "GAMERBASE_UPLOAD_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
+          } >> gradle.properties
+          node -e '
+            const fs = require("fs");
+            const p = "app/build.gradle";
+            let g = fs.readFileSync(p, "utf8");
+            if (!g.includes("signingConfigs.release")) {
+              const releaseSigning = `
+        release {
+            if (project.hasProperty("GAMERBASE_UPLOAD_STORE_FILE")) {
+                storeFile file(GAMERBASE_UPLOAD_STORE_FILE)
+                storePassword GAMERBASE_UPLOAD_STORE_PASSWORD
+                keyAlias GAMERBASE_UPLOAD_KEY_ALIAS
+                keyPassword GAMERBASE_UPLOAD_KEY_PASSWORD
+            }
+        }`;
+              g = g.replace(/signingConfigs\s*\{/, "signingConfigs {" + releaseSigning);
+              g = g.replace(/(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/, "$1signingConfig signingConfigs.release");
+              fs.writeFileSync(p, g, "utf8");
+            }
+          '
+
+      - name: Build Production Android App Bundle & Release APK
+        if: ${{ inputs.build_variant != 'debug' }}
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease --no-daemon
+
+      - name: Build Debug Android APK (Manual Dispatch)
+        if: ${{ inputs.build_variant == 'debug' }}
         working-directory: mobile/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK Artifact
+      - name: Upload Production AAB Artifact (Google Play)
+        if: ${{ inputs.build_variant != 'debug' }}
         uses: actions/upload-artifact@v4
         with:
-          name: gamerbase-mobile-apk
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          name: gamerbase-mobile-production-aab
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      - name: Upload Production Release APK Artifact
+        if: ${{ inputs.build_variant != 'debug' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamerbase-mobile-production-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+
+      - name: Upload Debug APK Artifact
+        if: ${{ inputs.build_variant == 'debug' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamerbase-mobile-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

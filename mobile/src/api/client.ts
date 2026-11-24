@@ -8,8 +8,18 @@ import { Platform } from 'react-native';
 
 const STORAGE_KEY_TOKEN = '@gamerbase_auth_token';
 const STORAGE_KEY_API_URL = '@gamerbase_api_url';
+const PRODUCTION_API_URL = 'https://api.gamerbase.co/api/v1';
 
 function detectInitialBaseUrl(): string {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '');
+  }
+
+  // Production / Store builds must always default to GamerBase Production Cloud
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    return PRODUCTION_API_URL;
+  }
+
   // 1. Extract Metro bundler host IP if running on Expo Go / Dev Client over LAN
   const hostUri =
     Constants.expoConfig?.hostUri ||
@@ -25,20 +35,28 @@ function detectInitialBaseUrl(): string {
 
   // 2. Web environment
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
+    if (window.location.hostname.includes('gamerbase.co')) {
+      return PRODUCTION_API_URL;
+    }
     return `http://${window.location.hostname}:3333/api/v1`;
   }
 
-  // 3. Default LAN IP / Emulator fallback
+  // 3. Default LAN IP / Emulator / Production fallback
   return Platform.OS === 'android'
-    ? 'http://192.168.100.214:3333/api/v1'
+    ? 'http://10.0.2.2:3333/api/v1'
     : 'http://localhost:3333/api/v1';
 }
 
 export function getCandidateBaseUrls(): string[] {
   const candidates = new Set<string>();
+  const isDev = typeof __DEV__ !== 'undefined' && __DEV__;
+  if (!isDev) {
+    candidates.add(PRODUCTION_API_URL);
+    return Array.from(candidates);
+  }
   const detected = detectInitialBaseUrl();
   candidates.add(detected);
-  candidates.add('http://192.168.100.214:3333/api/v1');
+  candidates.add(PRODUCTION_API_URL);
   candidates.add('http://10.0.2.2:3333/api/v1');
   candidates.add('http://localhost:3333/api/v1');
   candidates.add('http://127.0.0.1:3333/api/v1');

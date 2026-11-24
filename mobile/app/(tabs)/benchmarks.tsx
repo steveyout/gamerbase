@@ -78,7 +78,7 @@ export default function BenchmarksScreen() {
             styles.searchBar,
             { backgroundColor: colors.backgroundCard, borderColor: colors.border },
           ]}>
-          <Ionicons name="search" size={16} color="#00E676" />
+          <Ionicons name="search" size={16} color="#00A76F" />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
             placeholder="Search GPU, CPU, or game FPS..."
@@ -102,11 +102,11 @@ export default function BenchmarksScreen() {
             })
           }>
           <LinearGradient
-            colors={['#00E676', '#00A76F']}
+            colors={['#00A76F', '#007867']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.submitBtn}>
-            <Ionicons name="add-circle" size={18} color="#051A10" />
+            <Ionicons name="add-circle" size={18} color="#FFFFFF" />
             <Text style={styles.submitBtnText}>Submit FPS</Text>
           </LinearGradient>
         </MaterialRipple>
@@ -122,7 +122,7 @@ export default function BenchmarksScreen() {
               { backgroundColor: colors.backgroundCard, borderColor: colors.border },
               resolutionFilter === res && styles.resChipActive,
             ]}
-            rippleColor="rgba(0, 230, 118, 0.25)"
+            rippleColor="rgba(0, 167, 111, 0.25)"
             onPress={() => setResolutionFilter(res)}>
             <Text
               style={[
@@ -153,8 +153,8 @@ export default function BenchmarksScreen() {
           <RefreshControl
             refreshing={isLoading && benchmarks.length > 0}
             onRefresh={fetchBenchmarks}
-            tintColor="#00E676"
-            colors={['#00E676']}
+            tintColor="#00A76F"
+            colors={['#00A76F']}
           />
         }
         ListHeaderComponent={
@@ -199,7 +199,7 @@ export default function BenchmarksScreen() {
                   </Text>
                   <Text style={[styles.presetText, { color: colors.textSecondary }]}>
                     Preset:{' '}
-                    <Text style={{ color: '#00E676', fontWeight: '800' }}>{item.preset}</Text>
+                    <Text style={{ color: '#00A76F', fontWeight: '800' }}>{item.preset}</Text>
                   </Text>
                 </View>
 
@@ -213,7 +213,7 @@ export default function BenchmarksScreen() {
                   { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
                 ]}>
                 <View style={styles.hwItem}>
-                  <Ionicons name="hardware-chip" size={14} color="#00E676" />
+                  <Ionicons name="hardware-chip" size={14} color="#00A76F" />
                   <Text style={[styles.hwText, { color: colors.text }]} numberOfLines={1}>
                     {item.gpu}
                   </Text>
@@ -234,14 +234,14 @@ export default function BenchmarksScreen() {
                 ]}>
                 <View style={styles.metricBox}>
                   <Text style={[styles.metricLabel, { color: colors.textMuted }]}>AVG FPS</Text>
-                  <Text style={[styles.metricValue, { color: '#00E676' }]}>
+                  <Text style={[styles.metricValue, { color: '#00A76F' }]}>
                     {item.avgFps}
                   </Text>
                   <View style={styles.barTrack}>
                     <View
                       style={[
                         styles.barFill,
-                        { width: `${avgBarPct}%`, backgroundColor: '#00E676' },
+                        { width: `${avgBarPct}%`, backgroundColor: '#00A76F' },
                       ]}
                     />
                   </View>
@@ -281,7 +281,7 @@ export default function BenchmarksScreen() {
               {/* Verified Samples Count */}
               <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
                 <View style={styles.footerLeft}>
-                  <Ionicons name="shield-checkmark" size={13} color="#00E676" />
+                  <Ionicons name="shield-checkmark" size={13} color="#00A76F" />
                   <Text style={[styles.samplesText, { color: colors.textSecondary }]}>
                     Verified across {item.samplesCount} community PC runs
                   </Text>
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   submitBtnText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -354,15 +354,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   resChipActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   resChipText: {
     fontSize: 11,
     fontWeight: '700',
   },
   resChipTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   calcShortcutChip: {

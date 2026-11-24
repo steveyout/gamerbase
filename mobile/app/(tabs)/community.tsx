@@ -5,6 +5,7 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   RefreshControl,
@@ -15,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,11 +24,14 @@ import { THEME } from '../../src/constants/theme';
 import { Card } from '../../src/components/Card';
 import { Badge } from '../../src/components/Badge';
 import { MaterialRipple } from '../../src/components/MaterialRipple';
+import { SearchOption, SearchSelectModal } from '../../src/components/SearchSelectModal';
 import { PostCardSkeleton } from '../../src/components/Skeleton';
-import { communityApi, profileApi } from '../../src/services/apiServices';
+import { calculatorsApi, communityApi, profileApi } from '../../src/services/apiServices';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { PostItem, useCommunityStore } from '../../src/store/useCommunityStore';
+import { useModerationStore } from '../../src/store/useModerationStore';
 import { useNotificationStore } from '../../src/store/useNotificationStore';
+import { useRigStore } from '../../src/store/useRigStore';
 import { useSquadStore } from '../../src/store/useSquadStore';
 import { useThemeStore } from '../../src/store/useThemeStore';
 import { playNotificationSound } from '../../src/utils/notificationSound';
@@ -79,6 +84,14 @@ export default function CommunityAndProfileScreen() {
   } = useCommunityStore();
 
   const {
+    blockedUsers,
+    reportedKeys,
+    hydrateModeration,
+    blockUser,
+    reportContent,
+  } = useModerationStore();
+
+  const {
     soundEnabled,
     toggleSound,
     unreadCount,
@@ -113,6 +126,22 @@ export default function CommunityAndProfileScreen() {
   const [myBenchmarks, setMyBenchmarks] = useState<BenchmarkReport[]>([]);
   const [myDiscussions, setMyDiscussions] = useState<CommunityPost[]>([]);
   const [isLoadingProfileData, setIsLoadingProfileData] = useState(false);
+  const {
+    cpu: savedCpu,
+    gpu: savedGpu,
+    ramGb: savedRamGb,
+    displayResolution: savedResolution,
+    refreshRateHz: savedRefreshHz,
+    hydrateRig,
+    saveRig,
+  } = useRigStore();
+  const [editingRig, setEditingRig] = useState(false);
+  const [rigGpuInput, setRigGpuInput] = useState('');
+  const [rigCpuInput, setRigCpuInput] = useState('');
+  const [rigRamInput, setRigRamInput] = useState('16');
+  const [rigResInput, setRigResInput] = useState('1920x1080');
+  const [rigHzInput, setRigHzInput] = useState('144');
+  const [rigSearchType, setRigSearchType] = useState<'cpu' | 'gpu' | null>(null);
 
   const {
     user,
@@ -146,6 +175,19 @@ export default function CommunityAndProfileScreen() {
   }, [fetchBoards, fetchPosts, fetchLeaderboard, fetchRooms, fetchPlaymates]);
 
   useEffect(() => {
+    hydrateRig();
+    hydrateModeration();
+  }, [hydrateRig, hydrateModeration]);
+
+  useEffect(() => {
+    setRigGpuInput(savedGpu);
+    setRigCpuInput(savedCpu);
+    setRigRamInput(String(savedRamGb));
+    setRigResInput(savedResolution);
+    setRigHzInput(String(savedRefreshHz));
+  }, [savedGpu, savedCpu, savedRamGb, savedResolution, savedRefreshHz]);
+
+  useEffect(() => {
     setGamertagInput(guestGamertag);
     setDiscordInput(guestDiscordTag);
   }, [guestGamertag, guestDiscordTag]);
@@ -162,7 +204,18 @@ export default function CommunityAndProfileScreen() {
           profileApi.getMyBenchmarks(),
           profileApi.getMyDiscussions(),
         ]);
-        if (ov) setPortalOverview(ov);
+        if (ov) {
+          setPortalOverview(ov);
+          if (ov.rig?.cpu || ov.rig?.gpu) {
+            saveRig({
+              cpu: ov.rig.cpu,
+              gpu: ov.rig.gpu,
+              ramGb: ov.rig.ramGb,
+              displayResolution: ov.rig.displayResolution,
+              refreshRateHz: ov.rig.refreshRateHz,
+            });
+          }
+        }
         setSubscribedThreads(subs);
         setMyBenchmarks(benches);
         setMyDiscussions(discs);
@@ -422,7 +475,15 @@ export default function CommunityAndProfileScreen() {
       {activeSegment === 'FEED' && (
         <View style={styles.feedContainer}>
           <FlatList
-            data={isLoadingPosts && posts.length === 0 ? [] : posts}
+            data={
+              isLoadingPosts && posts.length === 0
+                ? []
+                : posts.filter(
+                    (p) =>
+                      !blockedUsers.includes((p.author?.username || '').trim().toLowerCase()) &&
+                      !reportedKeys.includes(`post:${p.id}`)
+                  )
+            }
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={styles.postsList}
             showsVerticalScrollIndicator={false}
@@ -433,8 +494,8 @@ export default function CommunityAndProfileScreen() {
                   reloadFeed();
                   fetchLeaderboard();
                 }}
-                tintColor="#00E676"
-                colors={['#00E676']}
+                tintColor="#00A76F"
+                colors={['#00A76F']}
               />
             }
             ListHeaderComponent={
@@ -450,7 +511,7 @@ export default function CommunityAndProfileScreen() {
                       style={styles.addStoryItem}
                       onPress={handleCreatePostPress}>
                       <View style={styles.addStoryCircle}>
-                        <Ionicons name="add" size={24} color="#00E676" />
+                        <Ionicons name="add" size={24} color="#00A76F" />
                       </View>
                       <Text style={[styles.addStoryText, { color: colors.textSecondary }]}>
                         New Post
@@ -602,7 +663,7 @@ export default function CommunityAndProfileScreen() {
                             <Ionicons
                               name={opt.icon}
                               size={13}
-                              color={active ? '#051A10' : colors.textSecondary}
+                              color={active ? '#FFFFFF' : colors.textSecondary}
                             />
                             <Text
                               style={[
@@ -623,9 +684,9 @@ export default function CommunityAndProfileScreen() {
                         styles.soundQuickPill,
                         {
                           backgroundColor: soundEnabled
-                            ? 'rgba(0, 230, 118, 0.14)'
+                            ? 'rgba(0, 167, 111, 0.14)'
                             : colors.backgroundCard,
-                          borderColor: soundEnabled ? '#00E676' : colors.border,
+                          borderColor: soundEnabled ? '#00A76F' : colors.border,
                         },
                       ]}
                       onPress={() => {
@@ -637,13 +698,13 @@ export default function CommunityAndProfileScreen() {
                       <Ionicons
                         name={soundEnabled ? 'volume-high' : 'volume-mute'}
                         size={14}
-                        color={soundEnabled ? '#00E676' : colors.textMuted}
+                        color={soundEnabled ? '#00A76F' : colors.textMuted}
                       />
                       <Text
                         style={{
                           fontSize: 10.5,
                           fontWeight: '800',
-                          color: soundEnabled ? '#00E676' : colors.textMuted,
+                          color: soundEnabled ? '#00A76F' : colors.textMuted,
                         }}>
                         {soundEnabled ? 'SFX On' : 'Muted'}
                       </Text>
@@ -670,7 +731,7 @@ export default function CommunityAndProfileScreen() {
                         <Ionicons
                           name={cat.icon}
                           size={13}
-                          color={active ? '#00E676' : colors.textSecondary}
+                          color={active ? '#00A76F' : colors.textSecondary}
                         />
                         <Text
                           style={[
@@ -840,7 +901,7 @@ export default function CommunityAndProfileScreen() {
                     <View style={styles.tagsWrapRow}>
                       {item.gameTag ? (
                         <View style={styles.tagChipEmerald}>
-                          <Ionicons name="pricetag-outline" size={11} color="#00E676" />
+                          <Ionicons name="pricetag-outline" size={11} color="#00A76F" />
                           <Text style={styles.tagChipEmeraldText} numberOfLines={1}>
                             {item.gameTag}
                           </Text>
@@ -902,7 +963,7 @@ export default function CommunityAndProfileScreen() {
                                 color: isFire
                                   ? '#FF5722'
                                   : isIce
-                                    ? '#00F0FF'
+                                    ? '#00B8D9'
                                     : colors.text,
                               },
                             ]}>
@@ -918,7 +979,7 @@ export default function CommunityAndProfileScreen() {
                           <Ionicons
                             name={isIce ? 'snow' : 'snow-outline'}
                             size={16}
-                            color={isIce ? '#00F0FF' : colors.textSecondary}
+                            color={isIce ? '#00B8D9' : colors.textSecondary}
                           />
                         </MaterialRipple>
                       </View>
@@ -934,12 +995,12 @@ export default function CommunityAndProfileScreen() {
                         <Ionicons
                           name={item.isHelpfulMarked ? 'bulb' : 'bulb-outline'}
                           size={14}
-                          color={item.isHelpfulMarked ? '#00E676' : colors.textSecondary}
+                          color={item.isHelpfulMarked ? '#00A76F' : colors.textSecondary}
                         />
                         <Text
                           style={[
                             styles.actionBtnText,
-                            { color: item.isHelpfulMarked ? '#00E676' : colors.textSecondary },
+                            { color: item.isHelpfulMarked ? '#00A76F' : colors.textSecondary },
                           ]}>
                           Useful
                           {item.helpfulReactionsCount ? ` (${item.helpfulReactionsCount})` : ''}
@@ -964,17 +1025,58 @@ export default function CommunityAndProfileScreen() {
                       </MaterialRipple>
                     </View>
 
-                    {/* Bookmark Button */}
-                    <MaterialRipple
-                      style={styles.bookmarkBtn}
-                      borderless
-                      onPress={() => handleToggleBookmark(item.id)}>
-                      <Ionicons
-                        name={item.isBookmarked ? 'bookmark' : 'bookmark-outline'}
-                        size={18}
-                        color={item.isBookmarked ? '#00E676' : colors.textMuted}
-                      />
-                    </MaterialRipple>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {/* Report / Block User Moderation Button */}
+                      <MaterialRipple
+                        style={styles.bookmarkBtn}
+                        borderless
+                        onPress={() => {
+                          const authorName = item.author?.username || 'GamerBase Member';
+                          Alert.alert(
+                            'Moderate Content',
+                            `Manage post by ${authorName}:`,
+                            [
+                              {
+                                text: 'Report Spam / Abuse',
+                                onPress: async () => {
+                                  await reportContent('post', item.id, 'spam_abuse');
+                                  Alert.alert('Report Submitted', 'This post has been hidden and flagged for moderation.');
+                                },
+                              },
+                              {
+                                text: 'Report Inappropriate Content',
+                                onPress: async () => {
+                                  await reportContent('post', item.id, 'inappropriate');
+                                  Alert.alert('Report Submitted', 'This post has been hidden and flagged for moderation.');
+                                },
+                              },
+                              {
+                                text: `Block ${authorName}`,
+                                style: 'destructive',
+                                onPress: async () => {
+                                  await blockUser(authorName);
+                                  Alert.alert('User Blocked', `Posts from ${authorName} will be hidden.`);
+                                },
+                              },
+                              { text: 'Cancel', style: 'cancel' },
+                            ]
+                          );
+                        }}>
+                        <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
+                      </MaterialRipple>
+
+                      {/* Bookmark Button */}
+                      <MaterialRipple
+                        style={styles.bookmarkBtn}
+                        borderless
+                        onPress={() => handleToggleBookmark(item.id)}>
+                        <Ionicons
+                          name={item.isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                          size={18}
+                          color={item.isBookmarked ? '#00A76F' : colors.textMuted}
+                        />
+                      </MaterialRipple>
+                    </View>
                   </View>
                 </Card>
               );
@@ -1092,7 +1194,7 @@ export default function CommunityAndProfileScreen() {
                       style={{ width: 52, height: 52, borderRadius: 26 }}
                     />
                   ) : (
-                    <Ionicons name="game-controller" size={28} color="#00E676" />
+                    <Ionicons name="game-controller" size={28} color="#00A76F" />
                   )}
                 </View>
               </LinearGradient>
@@ -1115,15 +1217,48 @@ export default function CommunityAndProfileScreen() {
               </View>
 
               {isAuthenticated && (
-                <MaterialRipple
-                  style={styles.logoutPill}
-                  onPress={() => {
-                    logout();
-                    Alert.alert('Signed Out', 'You are now browsing in Guest Mode.');
-                  }}>
-                  <Ionicons name="log-out-outline" size={15} color="#FF5630" />
-                  <Text style={styles.logoutText}>Sign Out</Text>
-                </MaterialRipple>
+                <View style={{ gap: 6, alignItems: 'flex-end' }}>
+                  <MaterialRipple
+                    style={styles.logoutPill}
+                    onPress={() => {
+                      logout();
+                      Alert.alert('Signed Out', 'You are now browsing in Guest Mode.');
+                    }}>
+                    <Ionicons name="log-out-outline" size={15} color="#FF5630" />
+                    <Text style={styles.logoutText}>Sign Out</Text>
+                  </MaterialRipple>
+                  <MaterialRipple
+                    style={styles.deleteAccountPill}
+                    onPress={() => {
+                      Alert.alert(
+                        'Delete Account & Data',
+                        'This will sign you out, clear your local rig/watchlist cache, and open our account deletion request portal.',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Delete Account',
+                            style: 'destructive',
+                            onPress: async () => {
+                              try {
+                                await logout();
+                                await AsyncStorage.multiRemove([
+                                  '@gamerbase_my_pc_rig',
+                                  '@gamerbase_watchlist_v1',
+                                  '@gamerbase_moderation',
+                                ]);
+                              } catch {}
+                              Linking.openURL(
+                                'https://gamerbase.co/contact-us?subject=Account%20Deletion%20Request'
+                              ).catch(() => {});
+                            },
+                          },
+                        ]
+                      );
+                    }}>
+                    <Ionicons name="trash-outline" size={13} color="#FF5630" />
+                    <Text style={styles.deleteAccountText}>Delete Account</Text>
+                  </MaterialRipple>
+                </View>
               )}
             </View>
 
@@ -1137,7 +1272,7 @@ export default function CommunityAndProfileScreen() {
                 <Ionicons
                   name={mode === 'dark' ? 'moon' : 'sunny'}
                   size={20}
-                  color={mode === 'dark' ? '#00E676' : '#FFAB00'}
+                  color={mode === 'dark' ? '#00A76F' : '#FFAB00'}
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>
@@ -1168,7 +1303,7 @@ export default function CommunityAndProfileScreen() {
                 <Ionicons
                   name={soundEnabled ? 'volume-high' : 'volume-mute'}
                   size={20}
-                  color={soundEnabled ? '#00E676' : colors.textMuted}
+                  color={soundEnabled ? '#00A76F' : colors.textMuted}
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>
@@ -1189,8 +1324,8 @@ export default function CommunityAndProfileScreen() {
                     { borderColor: colors.border, backgroundColor: colors.backgroundCard },
                   ]}
                   onPress={() => playNotificationSound('alert', true)}>
-                  <Ionicons name="musical-notes-outline" size={13} color="#00E676" />
-                  <Text style={{ color: '#00E676', fontSize: 11, fontWeight: '800' }}>Test</Text>
+                  <Ionicons name="musical-notes-outline" size={13} color="#00A76F" />
+                  <Text style={{ color: '#00A76F', fontSize: 11, fontWeight: '800' }}>Test</Text>
                 </MaterialRipple>
 
                 <MaterialRipple
@@ -1215,15 +1350,40 @@ export default function CommunityAndProfileScreen() {
               </View>
             </View>
 
+            {/* App Overview, Privacy Policy & Support Shortcut */}
+            <MaterialRipple
+              style={[
+                styles.themeRow,
+                {
+                  backgroundColor: colors.backgroundElevated,
+                  borderColor: colors.border,
+                  marginTop: 8,
+                },
+              ]}
+              onPress={() => router.push('/modal')}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <Ionicons name="shield-checkmark-outline" size={20} color="#00A76F" />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>
+                    Overview, Privacy & Support
+                  </Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 11 }}>
+                    Privacy policy, terms of service & account support
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </MaterialRipple>
+
             {/* Open Live Notifications Inbox Button */}
             <MaterialRipple
               style={[
                 styles.inboxShortcutBtn,
-                { backgroundColor: 'rgba(0, 230, 118, 0.12)', borderColor: 'rgba(0, 230, 118, 0.35)' },
+                { backgroundColor: 'rgba(0, 167, 111, 0.12)', borderColor: 'rgba(0, 167, 111, 0.35)' },
               ]}
               onPress={() => setDrawerOpen(true)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Ionicons name="notifications" size={16} color="#00E676" />
+                <Ionicons name="notifications" size={16} color="#00A76F" />
                 <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '800' }}>
                   Open Live Notifications Center
                 </Text>
@@ -1272,20 +1432,6 @@ export default function CommunityAndProfileScreen() {
                     </Text>
                   </MaterialRipple>
                 </View>
-
-                {authMode === 'LOGIN' && (
-                  <MaterialRipple
-                    style={styles.demoFillBtn}
-                    onPress={() => {
-                      setEmailInput('admin@gamerbase.co');
-                      setPasswordInput('AdminPassword2026!');
-                    }}>
-                    <Ionicons name="sparkles" size={14} color="#00E676" />
-                    <Text style={styles.demoFillBtnText}>
-                      Tap to Fill Demo Account (admin@gamerbase.co)
-                    </Text>
-                  </MaterialRipple>
-                )}
 
                 {authMode === 'REGISTER' && (
                   <TextInput
@@ -1401,12 +1547,12 @@ export default function CommunityAndProfileScreen() {
               <Ionicons
                 name="hardware-chip-outline"
                 size={14}
-                color={profileSubTab === 'RIG' ? '#00E676' : colors.textSecondary}
+                color={profileSubTab === 'RIG' ? '#00A76F' : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.portalSubTabText,
-                  { color: profileSubTab === 'RIG' ? '#00E676' : colors.textSecondary },
+                  { color: profileSubTab === 'RIG' ? '#00A76F' : colors.textSecondary },
                 ]}>
                 Rig & Radar
               </Text>
@@ -1422,12 +1568,12 @@ export default function CommunityAndProfileScreen() {
               <Ionicons
                 name="bookmark-outline"
                 size={14}
-                color={profileSubTab === 'SUBSCRIBED' ? '#00E676' : colors.textSecondary}
+                color={profileSubTab === 'SUBSCRIBED' ? '#00A76F' : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.portalSubTabText,
-                  { color: profileSubTab === 'SUBSCRIBED' ? '#00E676' : colors.textSecondary },
+                  { color: profileSubTab === 'SUBSCRIBED' ? '#00A76F' : colors.textSecondary },
                 ]}>
                 Subscribed ({subscribedThreads.length})
               </Text>
@@ -1443,12 +1589,12 @@ export default function CommunityAndProfileScreen() {
               <Ionicons
                 name="layers-outline"
                 size={14}
-                color={profileSubTab === 'CONTENT' ? '#00E676' : colors.textSecondary}
+                color={profileSubTab === 'CONTENT' ? '#00A76F' : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.portalSubTabText,
-                  { color: profileSubTab === 'CONTENT' ? '#00E676' : colors.textSecondary },
+                  { color: profileSubTab === 'CONTENT' ? '#00A76F' : colors.textSecondary },
                 ]}>
                 My Content ({myBenchmarks.length + myDiscussions.length})
               </Text>
@@ -1464,9 +1610,9 @@ export default function CommunityAndProfileScreen() {
                   <View
                     style={[
                       styles.radarBox,
-                      { backgroundColor: 'rgba(0, 230, 118, 0.1)', borderColor: 'rgba(0, 230, 118, 0.3)' },
+                      { backgroundColor: 'rgba(0, 167, 111, 0.1)', borderColor: 'rgba(0, 167, 111, 0.3)' },
                     ]}>
-                    <Text style={[styles.radarCount, { color: '#00E676' }]}>
+                    <Text style={[styles.radarCount, { color: '#00A76F' }]}>
                       {(portalOverview?.compatibilityRadar ? portalOverview.compatibilityRadar.filter(r => r.tier === 'OPTIMAL' || r.clearance >= 75).length : 18)}
                     </Text>
                     <Text style={[styles.radarLabel, { color: colors.textSecondary }]}>
@@ -1502,62 +1648,237 @@ export default function CommunityAndProfileScreen() {
                 </View>
               </Card>
 
-              {/* System Rig Specifications */}
-              <Text style={styles.hudSectionTitle}>MY PC HARDWARE SPECS</Text>
+              {/* System Rig Specifications (Editable + Synced) */}
+              <View style={styles.rigHeaderRow}>
+                <Text style={[styles.hudSectionTitle, { marginTop: 0, marginBottom: 0 }]}>
+                  MY PC HARDWARE SPECS
+                </Text>
+                <MaterialRipple
+                  style={styles.rigEditToggleBtn}
+                  onPress={() => setEditingRig(!editingRig)}>
+                  <Ionicons
+                    name={editingRig ? 'close-outline' : 'create-outline'}
+                    size={13}
+                    color="#00A76F"
+                  />
+                  <Text style={styles.rigEditToggleText}>
+                    {editingRig ? 'Cancel' : 'Edit Rig'}
+                  </Text>
+                </MaterialRipple>
+              </View>
               <Card style={styles.rigCard}>
-                <View style={styles.rigRow}>
-                  <View style={styles.rigIconCol}>
-                    <Ionicons name="hardware-chip" size={18} color="#00E676" />
-                  </View>
-                  <View style={styles.rigDetailCol}>
-                    <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
-                      GRAPHICS CARD (GPU)
-                    </Text>
-                    <Text style={[styles.rigValue, { color: colors.text }]}>
-                      {portalOverview?.rig?.gpu ||
-                        user?.rigProfile?.gpu ||
-                        'NVIDIA GeForce RTX 4070 Super 12GB'}
-                    </Text>
-                  </View>
-                </View>
+                {editingRig ? (
+                  <View style={{ gap: 10 }}>
+                    <View style={styles.rigEditFieldHeader}>
+                      <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
+                        GRAPHICS CARD (GPU)
+                      </Text>
+                      <MaterialRipple onPress={() => setRigSearchType('gpu')}>
+                        <Text style={styles.rigSearchHelperText}>Search DB</Text>
+                      </MaterialRipple>
+                    </View>
+                    <TextInput
+                      style={[
+                        styles.authInput,
+                        {
+                          backgroundColor: colors.backgroundElevated,
+                          borderColor: colors.border,
+                          color: colors.text,
+                          marginBottom: 0,
+                        },
+                      ]}
+                      placeholder="e.g. NVIDIA RTX 4060 or Intel Arc B580"
+                      placeholderTextColor={colors.textMuted}
+                      value={rigGpuInput}
+                      onChangeText={setRigGpuInput}
+                    />
 
-                <View style={[styles.rigDivider, { backgroundColor: colors.border }]} />
+                    <View style={styles.rigEditFieldHeader}>
+                      <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
+                        PROCESSOR (CPU)
+                      </Text>
+                      <MaterialRipple onPress={() => setRigSearchType('cpu')}>
+                        <Text style={styles.rigSearchHelperText}>Search DB</Text>
+                      </MaterialRipple>
+                    </View>
+                    <TextInput
+                      style={[
+                        styles.authInput,
+                        {
+                          backgroundColor: colors.backgroundElevated,
+                          borderColor: colors.border,
+                          color: colors.text,
+                          marginBottom: 0,
+                        },
+                      ]}
+                      placeholder="e.g. Intel Core i5-13400F or Ryzen 5 7500F"
+                      placeholderTextColor={colors.textMuted}
+                      value={rigCpuInput}
+                      onChangeText={setRigCpuInput}
+                    />
 
-                <View style={styles.rigRow}>
-                  <View style={styles.rigIconCol}>
-                    <Ionicons name="speedometer-outline" size={18} color="#5BE49B" />
-                  </View>
-                  <View style={styles.rigDetailCol}>
-                    <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
-                      PROCESSOR (CPU)
-                    </Text>
-                    <Text style={[styles.rigValue, { color: colors.text }]}>
-                      {portalOverview?.rig?.cpu ||
-                        user?.rigProfile?.cpu ||
-                        'AMD Ryzen 7 7800X3D (8-Core, 16-Thread)'}
-                    </Text>
-                  </View>
-                </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted, marginBottom: 4 }]}>
+                          RAM (GB)
+                        </Text>
+                        <TextInput
+                          style={[
+                            styles.authInput,
+                            {
+                              backgroundColor: colors.backgroundElevated,
+                              borderColor: colors.border,
+                              color: colors.text,
+                              marginBottom: 0,
+                            },
+                          ]}
+                          keyboardType="number-pad"
+                          placeholder="16"
+                          placeholderTextColor={colors.textMuted}
+                          value={rigRamInput}
+                          onChangeText={setRigRamInput}
+                        />
+                      </View>
+                      <View style={{ flex: 1.4 }}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted, marginBottom: 4 }]}>
+                          RESOLUTION
+                        </Text>
+                        <TextInput
+                          style={[
+                            styles.authInput,
+                            {
+                              backgroundColor: colors.backgroundElevated,
+                              borderColor: colors.border,
+                              color: colors.text,
+                              marginBottom: 0,
+                            },
+                          ]}
+                          placeholder="1920x1080"
+                          placeholderTextColor={colors.textMuted}
+                          value={rigResInput}
+                          onChangeText={setRigResInput}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted, marginBottom: 4 }]}>
+                          HZ
+                        </Text>
+                        <TextInput
+                          style={[
+                            styles.authInput,
+                            {
+                              backgroundColor: colors.backgroundElevated,
+                              borderColor: colors.border,
+                              color: colors.text,
+                              marginBottom: 0,
+                            },
+                          ]}
+                          keyboardType="number-pad"
+                          placeholder="144"
+                          placeholderTextColor={colors.textMuted}
+                          value={rigHzInput}
+                          onChangeText={setRigHzInput}
+                        />
+                      </View>
+                    </View>
 
-                <View style={[styles.rigDivider, { backgroundColor: colors.border }]} />
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        {['1920x1080', '2560x1440', '3840x2160'].map((resPreset) => (
+                          <MaterialRipple
+                            key={resPreset}
+                            style={[
+                              styles.resPresetChip,
+                              {
+                                backgroundColor: colors.backgroundElevated,
+                                borderColor: rigResInput === resPreset ? '#00A76F' : colors.border,
+                              },
+                            ]}
+                            onPress={() => setRigResInput(resPreset)}>
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                fontWeight: '700',
+                                color: rigResInput === resPreset ? '#00A76F' : colors.textSecondary,
+                              }}>
+                              {resPreset}
+                            </Text>
+                          </MaterialRipple>
+                        ))}
+                      </View>
+                    </ScrollView>
 
-                <View style={styles.rigRow}>
-                  <View style={styles.rigIconCol}>
-                    <Ionicons name="grid-outline" size={18} color="#00B8D9" />
+                    <MaterialRipple
+                      style={styles.rigSaveBtn}
+                      onPress={async () => {
+                        const parsedRam = parseInt(rigRamInput, 10);
+                        const parsedHz = parseInt(rigHzInput, 10);
+                        await saveRig(
+                          {
+                            gpu: rigGpuInput.trim() || savedGpu,
+                            cpu: rigCpuInput.trim() || savedCpu,
+                            ramGb: !isNaN(parsedRam) && parsedRam > 0 ? parsedRam : savedRamGb,
+                            displayResolution: rigResInput.trim() || savedResolution,
+                            refreshRateHz: !isNaN(parsedHz) && parsedHz > 0 ? parsedHz : savedRefreshHz,
+                          },
+                          isAuthenticated
+                        );
+                        setEditingRig(false);
+                        Alert.alert('PC Specs Saved', 'Your custom PC hardware profile has been updated.');
+                      }}>
+                      <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                      <Text style={styles.rigSaveBtnText}>Save My PC Specs</Text>
+                    </MaterialRipple>
                   </View>
-                  <View style={styles.rigDetailCol}>
-                    <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
-                      MEMORY & DISPLAY
-                    </Text>
-                    <Text style={[styles.rigValue, { color: colors.text }]}>
-                      {portalOverview?.rig?.ramGb || user?.rigProfile?.ramGb || 32}GB DDR5 •{' '}
-                      {portalOverview?.rig?.displayResolution ||
-                        user?.rigProfile?.displayResolution ||
-                        '2560x1440'}{' '}
-                      @ {user?.rigProfile?.refreshRateHz || 240}Hz
-                    </Text>
-                  </View>
-                </View>
+                ) : (
+                  <>
+                    <View style={styles.rigRow}>
+                      <View style={styles.rigIconCol}>
+                        <Ionicons name="hardware-chip" size={18} color="#00A76F" />
+                      </View>
+                      <View style={styles.rigDetailCol}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
+                          GRAPHICS CARD (GPU)
+                        </Text>
+                        <Text style={[styles.rigValue, { color: colors.text }]}>
+                          {savedGpu}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.rigDivider, { backgroundColor: colors.border }]} />
+
+                    <View style={styles.rigRow}>
+                      <View style={styles.rigIconCol}>
+                        <Ionicons name="speedometer-outline" size={18} color="#5BE49B" />
+                      </View>
+                      <View style={styles.rigDetailCol}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
+                          PROCESSOR (CPU)
+                        </Text>
+                        <Text style={[styles.rigValue, { color: colors.text }]}>
+                          {savedCpu}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.rigDivider, { backgroundColor: colors.border }]} />
+
+                    <View style={styles.rigRow}>
+                      <View style={styles.rigIconCol}>
+                        <Ionicons name="grid-outline" size={18} color="#00A76F" />
+                      </View>
+                      <View style={styles.rigDetailCol}>
+                        <Text style={[styles.rigLabel, { color: colors.textMuted }]}>
+                          MEMORY & DISPLAY
+                        </Text>
+                        <Text style={[styles.rigValue, { color: colors.text }]}>
+                          {savedRamGb}GB RAM • {savedResolution} @ {savedRefreshHz}Hz
+                        </Text>
+                      </View>
+                    </View>
+                  </>
+                )}
               </Card>
 
               {/* Preset Gamer Avatars Picker (Web Parity) */}
@@ -1575,15 +1896,35 @@ export default function CommunityAndProfileScreen() {
                               styles.avatarPickItem,
                               {
                                 backgroundColor: colors.backgroundElevated,
-                                borderColor: isSelected ? '#00E676' : colors.border,
+                                borderColor: isSelected ? '#00A76F' : colors.border,
                               },
                             ]}
                             onPress={() => handleSelectAvatar(av.url)}>
-                            <Image source={{ uri: av.url }} style={styles.avatarPickImg} />
+                            {av.url ? (
+                              <Image
+                                source={{ uri: av.url }}
+                                style={[
+                                  styles.avatarPickImg,
+                                  { backgroundColor: colors.backgroundCard },
+                                ]}
+                              />
+                            ) : (
+                              <View
+                                style={[
+                                  styles.avatarPickImg,
+                                  {
+                                    backgroundColor: colors.backgroundCard,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  },
+                                ]}>
+                                <Ionicons name="person-circle-outline" size={26} color="#00A76F" />
+                              </View>
+                            )}
                             <Text
                               style={[
                                 styles.avatarPickLabel,
-                                { color: isSelected ? '#00E676' : colors.textSecondary },
+                                { color: isSelected ? '#00A76F' : colors.textSecondary },
                               ]}
                               numberOfLines={1}>
                               {av.label}
@@ -1604,7 +1945,7 @@ export default function CommunityAndProfileScreen() {
                 SUBSCRIBED THREADS ({subscribedThreads.length})
               </Text>
               {isLoadingProfileData ? (
-                <ActivityIndicator size="small" color="#00E676" style={{ marginVertical: 16 }} />
+                <ActivityIndicator size="small" color="#00A76F" style={{ marginVertical: 16 }} />
               ) : subscribedThreads.length === 0 ? (
                 <Text style={{ color: colors.textMuted, fontSize: 12.5, paddingVertical: 12 }}>
                   You haven&apos;t followed any threads yet. Open any discussion and tap &quot;Follow&quot; to get instant alerts!
@@ -1684,7 +2025,7 @@ export default function CommunityAndProfileScreen() {
               styles.threadModalSheet,
               {
                 backgroundColor: colors.background,
-                borderColor: 'rgba(0, 230, 118, 0.35)',
+                borderColor: 'rgba(0, 167, 111, 0.35)',
               },
             ]}>
             {activePostDetail && (
@@ -1715,12 +2056,12 @@ export default function CommunityAndProfileScreen() {
                     <Ionicons
                       name={isSubscribedThread ? 'notifications' : 'notifications-outline'}
                       size={14}
-                      color={isSubscribedThread ? '#051A10' : '#00E676'}
+                      color={isSubscribedThread ? '#FFFFFF' : '#00A76F'}
                     />
                     <Text
                       style={[
                         styles.subscribePillText,
-                        isSubscribedThread && { color: '#051A10' },
+                        isSubscribedThread && { color: '#FFFFFF' },
                       ]}>
                       {isSubscribedThread ? 'Following' : 'Follow'}
                     </Text>
@@ -1808,7 +2149,7 @@ export default function CommunityAndProfileScreen() {
                                     activePostDetail.post.userVote === 1
                                       ? '#FF5722'
                                       : activePostDetail.post.userVote === -1
-                                        ? '#00F0FF'
+                                        ? '#00B8D9'
                                         : colors.text,
                                 },
                               ]}>
@@ -1828,7 +2169,7 @@ export default function CommunityAndProfileScreen() {
                             <Ionicons
                               name={activePostDetail.post.userVote === -1 ? 'snow' : 'snow-outline'}
                               size={17}
-                              color={activePostDetail.post.userVote === -1 ? '#00F0FF' : colors.textSecondary}
+                              color={activePostDetail.post.userVote === -1 ? '#00B8D9' : colors.textSecondary}
                             />
                           </MaterialRipple>
                         </View>
@@ -1845,7 +2186,7 @@ export default function CommunityAndProfileScreen() {
                             size={14}
                             color={
                               activePostDetail.post.isHelpfulMarked
-                                ? '#00E676'
+                                ? '#00A76F'
                                 : colors.textSecondary
                             }
                           />
@@ -1854,7 +2195,7 @@ export default function CommunityAndProfileScreen() {
                               styles.actionBtnText,
                               {
                                 color: activePostDetail.post.isHelpfulMarked
-                                  ? '#00E676'
+                                  ? '#00A76F'
                                   : colors.textSecondary,
                               },
                             ]}>
@@ -1871,7 +2212,7 @@ export default function CommunityAndProfileScreen() {
                       REPLIES & DISCUSSION ({activePostDetail.comments.length})
                     </Text>
                     {isLoadingPostDetail && (
-                      <ActivityIndicator size="small" color="#00E676" />
+                      <ActivityIndicator size="small" color="#00A76F" />
                     )}
                   </View>
 
@@ -1907,10 +2248,10 @@ export default function CommunityAndProfileScreen() {
                             styles.commentCard,
                             {
                               backgroundColor: colors.backgroundCard,
-                              borderColor: isChild ? 'rgba(0, 230, 118, 0.35)' : colors.border,
+                              borderColor: isChild ? 'rgba(0, 167, 111, 0.35)' : colors.border,
                               marginLeft: isChild ? depth * 14 : 0,
                               borderLeftWidth: isChild ? 3 : 1,
-                              borderLeftColor: isChild ? '#00E676' : colors.border,
+                              borderLeftColor: isChild ? '#00A76F' : colors.border,
                             },
                           ]}>
                           <View style={styles.commentTopRow}>
@@ -1923,7 +2264,7 @@ export default function CommunityAndProfileScreen() {
                               <View style={{ flex: 1 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                   <Text
-                                    style={[styles.commentAuthor, { color: '#00E676' }]}
+                                    style={[styles.commentAuthor, { color: '#00A76F' }]}
                                     numberOfLines={1}>
                                     {c.author.username}
                                   </Text>
@@ -1935,9 +2276,9 @@ export default function CommunityAndProfileScreen() {
                                 </View>
                                 {replyingToUser && (
                                   <View style={styles.replyContextRow}>
-                                    <Ionicons name="return-down-forward" size={11} color="#00E676" />
+                                    <Ionicons name="return-down-forward" size={11} color="#00A76F" />
                                     <Text style={[styles.replyContextText, { color: colors.textSecondary }]}>
-                                      replying to <Text style={{ color: '#00E676', fontWeight: '700' }}>@{replyingToUser}</Text>
+                                      replying to <Text style={{ color: '#00A76F', fontWeight: '700' }}>@{replyingToUser}</Text>
                                     </Text>
                                   </View>
                                 )}
@@ -1978,7 +2319,7 @@ export default function CommunityAndProfileScreen() {
                                       color: cFire
                                         ? '#FF5722'
                                         : cIce
-                                          ? '#00F0FF'
+                                          ? '#00B8D9'
                                           : colors.textSecondary,
                                     },
                                   ]}>
@@ -1993,7 +2334,7 @@ export default function CommunityAndProfileScreen() {
                                 <Ionicons
                                   name={cIce ? 'snow' : 'snow-outline'}
                                   size={12}
-                                  color={cIce ? '#00F0FF' : colors.textSecondary}
+                                  color={cIce ? '#00B8D9' : colors.textSecondary}
                                 />
                               </MaterialRipple>
                             </View>
@@ -2023,9 +2364,9 @@ export default function CommunityAndProfileScreen() {
                       { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
                     ]}>
                     <View style={styles.replyBannerLeft}>
-                      <Ionicons name="return-down-forward" size={13} color="#00E676" />
+                      <Ionicons name="return-down-forward" size={13} color="#00A76F" />
                       <Text style={[styles.replyBannerText, { color: colors.textSecondary }]}>
-                        Replying to <Text style={{ color: '#00E676', fontWeight: '800' }}>@{replyingToComment.username}</Text>
+                        Replying to <Text style={{ color: '#00A76F', fontWeight: '800' }}>@{replyingToComment.username}</Text>
                       </Text>
                     </View>
                     <MaterialRipple
@@ -2075,9 +2416,9 @@ export default function CommunityAndProfileScreen() {
                     onPress={handleSendComment}
                     disabled={!commentInput.trim() || isSendingComment}>
                     {isSendingComment ? (
-                      <ActivityIndicator size="small" color="#051A10" />
+                      <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Ionicons name="send" size={16} color="#051A10" />
+                      <Ionicons name="send" size={16} color="#FFFFFF" />
                     )}
                   </MaterialRipple>
                 </View>
@@ -2086,6 +2427,49 @@ export default function CommunityAndProfileScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <SearchSelectModal
+        visible={rigSearchType !== null}
+        title={rigSearchType === 'cpu' ? 'Search or Enter CPU' : 'Search or Enter GPU'}
+        searchPlaceholder={
+          rigSearchType === 'cpu'
+            ? 'Search CPU or type custom model...'
+            : 'Search GPU or type custom model...'
+        }
+        allowCustomInput
+        customInputLabel={rigSearchType === 'cpu' ? 'Use Custom CPU' : 'Use Custom GPU'}
+        selectedId={rigSearchType === 'cpu' ? rigCpuInput : rigGpuInput}
+        options={[]}
+        onSearchAsync={async (q) => {
+          if (!rigSearchType) return [];
+          const res = await calculatorsApi.searchHardware(q, rigSearchType);
+          if (rigSearchType === 'cpu') {
+            return (res.cpus || []).map((c): SearchOption => {
+              const name = `${c.brand ? c.brand + ' ' : ''}${c.model}`.trim();
+              return {
+                id: name,
+                label: name,
+                sublabel: `Tier Score ${c.syntheticTier || 75}`,
+                icon: 'hardware-chip-outline',
+              };
+            });
+          }
+          return (res.gpus || []).map((g): SearchOption => {
+            const name = `${g.brand ? g.brand + ' ' : ''}${g.model}`.trim();
+            return {
+              id: name,
+              label: name,
+              sublabel: `${g.vramMb ? Math.round(g.vramMb / 1024) : 8}GB VRAM • Tier ${g.syntheticTier || 75}`,
+              icon: 'tv-outline',
+            };
+          });
+        }}
+        onSelect={(opt) => {
+          if (rigSearchType === 'cpu') setRigCpuInput(opt.label);
+          else if (rigSearchType === 'gpu') setRigGpuInput(opt.label);
+        }}
+        onClose={() => setRigSearchType(null)}
+      />
     </View>
   );
 }
@@ -2160,8 +2544,8 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#00E676',
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    borderColor: '#00A76F',
+    backgroundColor: 'rgba(0, 167, 111, 0.12)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
@@ -2228,15 +2612,15 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
   composerAvatarText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -2289,15 +2673,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sortPillActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   sortPillText: {
     fontSize: 11,
     fontWeight: '700',
   },
   sortPillTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   soundQuickPill: {
@@ -2324,15 +2708,15 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   categoryChipActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
+    borderColor: '#00A76F',
   },
   categoryChipText: {
     fontSize: 11,
     fontWeight: '700',
   },
   categoryChipTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   leaderboardBar: {
@@ -2373,7 +2757,7 @@ const styles = StyleSheet.create({
   leaderKarma: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   boardsScroll: {
     paddingVertical: 4,
@@ -2388,15 +2772,15 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   boardPillActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   boardPillText: {
     fontSize: 11,
     fontWeight: '700',
   },
   boardPillTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
   },
   postsList: {
@@ -2421,13 +2805,13 @@ const styles = StyleSheet.create({
   },
   emptyCreateBtn: {
     marginTop: 8,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 999,
   },
   emptyCreateBtnText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -2449,10 +2833,10 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginRight: 10,
     borderWidth: 1.5,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
   },
   authorAvatarText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -2460,7 +2844,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     position: 'absolute',
     bottom: -1,
     right: -1,
@@ -2502,13 +2886,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    backgroundColor: 'rgba(0, 167, 111, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.3)',
+    borderColor: 'rgba(0, 167, 111, 0.3)',
     maxWidth: '100%',
   },
   tagChipEmeraldText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 10.5,
     fontWeight: '800',
     flexShrink: 1,
@@ -2606,8 +2990,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   votePillActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   actionBtnText: {
     fontSize: 11,
@@ -2647,7 +3031,7 @@ const styles = StyleSheet.create({
   commsSectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
   },
   chatThreadCard: {
@@ -2677,7 +3061,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chatAvatarText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -2703,7 +3087,7 @@ const styles = StyleSheet.create({
   },
   chatGameStatus: {
     fontSize: 10.5,
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '700',
     marginTop: 2,
   },
@@ -2718,7 +3102,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
@@ -2774,6 +3158,22 @@ const styles = StyleSheet.create({
     gap: 6,
     flexWrap: 'wrap',
   },
+  deleteAccountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 86, 48, 0.35)',
+    backgroundColor: 'rgba(255, 86, 48, 0.08)',
+  },
+  deleteAccountText: {
+    color: '#FF5630',
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
   logoutPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2800,13 +3200,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   themeToggleBtn: {
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
   },
   themeToggleBtnText: {
-    color: '#051A10',
+    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '900',
   },
@@ -2847,8 +3247,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   portalSubTabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
+    borderColor: '#00A76F',
   },
   portalSubTabText: {
     fontSize: 11,
@@ -2906,7 +3306,7 @@ const styles = StyleSheet.create({
   hudSectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.6,
     marginTop: THEME.spacing.md,
     marginBottom: THEME.spacing.sm,
@@ -2925,33 +3325,16 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(145, 158, 171, 0.2)',
   },
   authTabBtnActive: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
-    borderColor: '#00E676',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
+    borderColor: '#00A76F',
   },
   authTabText: {
     fontSize: 12,
     fontWeight: '700',
   },
   authTabTextActive: {
-    color: '#00E676',
+    color: '#00A76F',
     fontWeight: '800',
-  },
-  demoFillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.3)',
-    marginBottom: 10,
-  },
-  demoFillBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    color: '#00E676',
   },
   authInput: {
     borderWidth: 1,
@@ -2974,17 +3357,71 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   guestSaveBtn: {
-    backgroundColor: 'rgba(0, 230, 118, 0.16)',
+    backgroundColor: 'rgba(0, 167, 111, 0.16)',
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
     paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
   },
   guestSaveText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 12,
     fontWeight: '800',
+  },
+  rigHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    marginBottom: 8,
+  },
+  rigEditToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 167, 111, 0.35)',
+  },
+  rigEditToggleText: {
+    color: '#00A76F',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  rigEditFieldHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rigSearchHelperText: {
+    color: '#00A76F',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  resPresetChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  rigSaveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#00A76F',
+    paddingVertical: 11,
+    borderRadius: 10,
+    marginTop: 2,
+  },
+  rigSaveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '900',
   },
   rigCard: {
     padding: THEME.spacing.md,
@@ -2998,9 +3435,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: THEME.borderRadius.sm,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.3)',
+    borderColor: 'rgba(0, 167, 111, 0.3)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3045,7 +3482,7 @@ const styles = StyleSheet.create({
   threadBoardLabel: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
   },
   threadHeaderTitle: {
@@ -3060,16 +3497,16 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#00E676',
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    borderColor: '#00A76F',
+    backgroundColor: 'rgba(0, 167, 111, 0.12)',
   },
   subscribePillActive: {
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
   },
   subscribePillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   threadFullTitle: {
     fontSize: 17,
@@ -3090,7 +3527,7 @@ const styles = StyleSheet.create({
   commentsHeaderTitle: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#00E676',
+    color: '#00A76F',
     letterSpacing: 0.8,
   },
   noCommentsBox: {
@@ -3169,7 +3606,7 @@ const styles = StyleSheet.create({
   commentAvatarInitial: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   replyContextRow: {
     flexDirection: 'row',
@@ -3247,7 +3684,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#00E676',
+    backgroundColor: '#00A76F',
     alignItems: 'center',
     justifyContent: 'center',
   },

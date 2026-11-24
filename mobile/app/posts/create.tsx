@@ -195,8 +195,8 @@ export default function CreatePostModal() {
           {selectedGame?.coverUrl ? (
             <Image source={{ uri: selectedGame.coverUrl }} style={styles.selectedGameCover} />
           ) : (
-            <View style={[styles.gameIconBox, { backgroundColor: 'rgba(0, 230, 118, 0.14)' }]}>
-              <Ionicons name="game-controller" size={20} color="#00E676" />
+            <View style={[styles.gameIconBox, { backgroundColor: 'rgba(0, 167, 111, 0.14)' }]}>
+              <Ionicons name="game-controller" size={20} color="#00A76F" />
             </View>
           )}
 
@@ -210,7 +210,7 @@ export default function CreatePostModal() {
           </View>
 
           <View style={styles.changeActionPill}>
-            <Ionicons name="search" size={13} color="#00E676" />
+            <Ionicons name="search" size={13} color="#00A76F" />
             <Text style={styles.changeActionText}>Search</Text>
           </View>
         </MaterialRipple>
@@ -248,7 +248,7 @@ export default function CreatePostModal() {
           style={styles.selectorRow}
           onPress={() => setCategoryModalVisible(true)}>
           <View style={[styles.gameIconBox, { backgroundColor: 'rgba(0, 240, 255, 0.14)' }]}>
-            <Ionicons name={currentCategory.icon} size={18} color="#00F0FF" />
+            <Ionicons name={currentCategory.icon} size={18} color="#00B8D9" />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.selectorValue, { color: colors.text }]} numberOfLines={1}>
@@ -286,10 +286,10 @@ export default function CreatePostModal() {
           onPress={handleAiPolish}
           disabled={isPolishing}>
           {isPolishing ? (
-            <ActivityIndicator size="small" color="#00E676" />
+            <ActivityIndicator size="small" color="#00A76F" />
           ) : (
             <>
-              <Ionicons name="sparkles" size={13} color="#00E676" />
+              <Ionicons name="sparkles" size={13} color="#00A76F" />
               <Text style={styles.aiPolishBtnText}>AI Polish & Format</Text>
             </>
           )}
@@ -311,7 +311,7 @@ export default function CreatePostModal() {
 
       {polishFeedback && (
         <View style={styles.polishBanner}>
-          <Ionicons name="checkmark-circle" size={16} color="#00E676" />
+          <Ionicons name="checkmark-circle" size={16} color="#00A76F" />
           <Text style={styles.polishBannerText}>{polishFeedback}</Text>
         </View>
       )}
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 48,
     borderRadius: 6,
-    backgroundColor: 'rgba(0, 230, 118, 0.1)',
+    backgroundColor: 'rgba(0, 167, 111, 0.1)',
   },
   gameIconBox: {
     width: 38,
@@ -442,15 +442,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: '#00A76F',
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 8,
   },
   changeActionText: {
-    color: '#00E676',
+    color: '#00A76F',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -468,14 +468,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: 'rgba(0, 167, 111, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
+    borderColor: 'rgba(0, 167, 111, 0.35)',
   },
   aiPolishBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#00A76F',
   },
   polishBanner: {
     flexDirection: 'row',
@@ -484,15 +484,15 @@ const styles = StyleSheet.create({
     marginTop: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    backgroundColor: 'rgba(0, 167, 111, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
+    borderColor: 'rgba(0, 167, 111, 0.35)',
   },
   polishBannerText: {
     flex: 1,
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#00E676',
+    color: '#00A76F',
   },
   inputCard: {
     padding: 12,

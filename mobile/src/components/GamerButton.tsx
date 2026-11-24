@@ -8,7 +8,9 @@ import {
   PressableProps,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Button } from 'react-native-paper';
 import { THEME } from '../constants/theme';
+import { useThemeStore } from '../store/useThemeStore';
 import { MaterialRipple } from './MaterialRipple';
 
 interface GamerButtonProps extends Omit<PressableProps, 'style'> {
@@ -28,13 +30,17 @@ export const GamerButton: React.FC<GamerButtonProps> = ({
   style,
   textStyle,
   disabled,
+  onPress,
   ...props
 }) => {
+  const { colors, isDark } = useThemeStore();
+
   if (variant === 'gradient') {
     return (
       <MaterialRipple
         rippleColor="rgba(255, 255, 255, 0.35)"
         disabled={disabled || loading}
+        onPress={onPress}
         style={[styles.touchable, disabled && styles.disabled, style]}
         {...props}>
         <LinearGradient
@@ -55,41 +61,24 @@ export const GamerButton: React.FC<GamerButtonProps> = ({
     );
   }
 
-  if (variant === 'outlined') {
-    return (
-      <MaterialRipple
-        rippleColor="rgba(0, 167, 111, 0.25)"
-        disabled={disabled || loading}
-        style={[styles.touchable, styles.outlinedContainer, disabled && styles.disabled, style]}
-        {...props}>
-        {loading ? (
-          <ActivityIndicator size="small" color={THEME.colors.primary} />
-        ) : (
-          <>
-            {icon}
-            <Text style={[styles.outlinedText, textStyle]}>{title}</Text>
-          </>
-        )}
-      </MaterialRipple>
-    );
-  }
-
-  // Tonal (soft background)
   return (
-    <MaterialRipple
-      rippleColor="rgba(0, 167, 111, 0.25)"
-      disabled={disabled || loading}
-      style={[styles.touchable, styles.tonalContainer, disabled && styles.disabled, style]}
-      {...props}>
-      {loading ? (
-        <ActivityIndicator size="small" color={THEME.colors.primary} />
-      ) : (
-        <>
-          {icon}
-          <Text style={[styles.tonalText, textStyle]}>{title}</Text>
-        </>
-      )}
-    </MaterialRipple>
+    <Button
+      mode={variant === 'outlined' ? 'outlined' : 'contained-tonal'}
+      loading={loading}
+      disabled={Boolean(disabled) || loading}
+      onPress={onPress as any}
+      icon={icon ? (() => icon as any) : undefined}
+      textColor={isDark ? colors.primaryLight : colors.primaryDark}
+      style={[
+        styles.paperBtn,
+        variant === 'outlined' && { borderColor: colors.primary },
+        style,
+      ]}
+      contentStyle={styles.paperBtnContent}
+      labelStyle={[styles.paperBtnLabel, textStyle]}
+    >
+      {title}
+    </Button>
   );
 };
 
@@ -110,39 +99,18 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
-  outlinedContainer: {
-    paddingVertical: 13,
-    paddingHorizontal: THEME.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1.5,
-    borderColor: THEME.colors.primary,
-    backgroundColor: 'transparent',
+  paperBtn: {
+    borderRadius: THEME.borderRadius.md,
   },
-  outlinedText: {
-    color: THEME.colors.primaryLight,
+  paperBtnContent: {
+    paddingVertical: 4,
+  },
+  paperBtnLabel: {
     fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  tonalContainer: {
-    paddingVertical: 13,
-    paddingHorizontal: THEME.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: THEME.colors.primaryMuted,
-  },
-  tonalText: {
-    color: THEME.colors.primaryLight,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   disabled: {
     opacity: 0.5,

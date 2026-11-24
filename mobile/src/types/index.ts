@@ -384,6 +384,49 @@ export interface PresetAvatar {
   id: string;
   label: string;
   url: string;
+  game?: string;
+  category?: string;
+  flair?: string;
+  badgeColor?: string;
+}
+
+export interface GameReviewUser {
+  id: number;
+  fullName?: string;
+  username?: string;
+  avatarUrl?: string;
+  karma?: number;
+}
+
+export interface GameReviewItem {
+  id: number;
+  userId: number;
+  gameId: number;
+  rating: number;
+  title?: string | null;
+  content: string;
+  isSpoiler?: boolean;
+  platform?: string | null;
+  hoursPlayed?: number | null;
+  helpfulCount: number;
+  unhelpfulCount: number;
+  userVote?: 'helpful' | 'unhelpful' | null;
+  createdAt: string;
+  updatedAt?: string;
+  user?: GameReviewUser;
+}
+
+export interface GameReviewsResponse {
+  stats: {
+    averageRating: number;
+    totalRatings: number;
+    metacriticScore: number | null;
+  };
+  histogram: {
+    distribution: Array<{ star: number; count: number; percentage: number }>;
+    totalVotes: number;
+  };
+  reviews: GameReviewItem[];
 }
 
 export interface UserPortalOverview {

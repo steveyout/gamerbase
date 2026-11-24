@@ -22,7 +22,7 @@ interface MaterialRippleProps extends Omit<PressableProps, 'style'> {
 
 export const MaterialRipple: React.FC<MaterialRippleProps> = ({
   children,
-  rippleColor = 'rgba(0, 230, 118, 0.22)',
+  rippleColor = 'rgba(0, 167, 111, 0.22)',
   borderless = false,
   scaleOnPress = true,
   scaleFactor = 0.975,

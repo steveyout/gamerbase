@@ -1,19 +1,24 @@
-// GamerBase Material UI Game Card
-// Mirrors Web Interface with high-res cover art, 5-star rating,
-// hardware compatibility summary rows, and native Animated transitions.
+// GamerBase Material Design 3 Game Poster Card
+// Compact portrait card with GamerBase Watchlist ribbon, rank/match badges,
+// and support for both multi-column grids ('grid') and horizontal carousels ('carousel').
 
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '../constants/theme';
+import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { useWatchlistStore } from '../store/useWatchlistStore';
 import { Game } from '../types';
 import { MaterialRipple } from './MaterialRipple';
 
 interface GameCardProps {
   game: Game;
   index?: number;
+  variant?: 'grid' | 'carousel';
+  rank?: number;
+  matchTag?: string;
   onScanClearance: (game: Game) => void;
   onViewDetails: (game: Game) => void;
   onFindSquads?: (game: Game) => void;
@@ -22,72 +27,61 @@ interface GameCardProps {
 export const GameCard: React.FC<GameCardProps> = ({
   game,
   index = 0,
+  variant = 'grid',
+  rank,
+  matchTag,
   onScanClearance,
   onViewDetails,
-  onFindSquads,
 }) => {
   const { colors, isDark } = useThemeStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isSaved = useWatchlistStore((s) => s.items.some((i) => i.game.slug === game.slug));
+  const toggleWatchlist = useWatchlistStore((s) => s.toggleWatchlist);
+
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(18)).current;
+  const slideAnim = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
-    const delay = Math.min(index * 45, 240);
+    const delay = Math.min(index * 30, 180);
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 280,
+        duration: 240,
         delay,
         useNativeDriver: true,
       }),
       Animated.spring(slideAnim, {
         toValue: 0,
         delay,
-        speed: 18,
-        bounciness: 5,
+        speed: 20,
+        bounciness: 4,
         useNativeDriver: true,
       }),
     ]).start();
   }, [index, fadeAnim, slideAnim]);
 
   const ratingOutOf10 = Number(game.userRating || 8.8);
-  const starsOutOf5 = ratingOutOf10 / 2;
   const metacritic = Number(game.metacriticScore || 88);
   const deckStatus = game.steamDeckStatus || 'Verified';
-  const shaderStatus = game.shaderStatus || 'Pre-cached';
-  const vramSafety = game.vramSafety || '8GB Safe';
+  const primaryGenre = (game.genres && game.genres[0]) || 'Action';
+  const shortGpu = (game.recSpecs?.gpu || 'RTX 3070')
+    .replace(/NVIDIA\s+GeForce\s+/i, '')
+    .replace(/AMD\s+Radeon\s+/i, '')
+    .split('/')[0]
+    .trim();
 
   const getMetacriticColor = (score: number) => {
-    if (score >= 85) return '#00E676';
-    if (score >= 70) return '#FFAB00';
-    return '#FF5630';
+    if (score >= 85) return colors.emerald;
+    if (score >= 70) return colors.amber;
+    return colors.crimson;
   };
 
-  const renderStars = () => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      const iconName =
-        starsOutOf5 >= i
-          ? 'star'
-          : starsOutOf5 >= i - 0.5
-            ? 'star-half'
-            : 'star-outline';
-      stars.push(
-        <Ionicons
-          key={i}
-          name={iconName}
-          size={14}
-          color="#FFAB00"
-          style={{ marginRight: 2 }}
-        />
-      );
-    }
-    return stars;
-  };
+  const isCarousel = variant === 'carousel';
 
   return (
     <Animated.View
       style={[
-        styles.cardWrapper,
+        isCarousel ? styles.carouselWrapper : styles.gridWrapper,
         {
           opacity: fadeAnim,
           transform: [{ translateY: slideAnim }],
@@ -103,253 +97,197 @@ export const GameCard: React.FC<GameCardProps> = ({
           },
         ]}
       >
-        {/* 1. High-Res Cover Media Header */}
+        {/* 1. Portrait Cover Art */}
         <MaterialRipple
           scaleOnPress={false}
-          rippleColor="rgba(0, 230, 118, 0.2)"
+          rippleColor="rgba(0, 167, 111, 0.2)"
           onPress={() => onViewDetails(game)}
-          style={styles.mediaContainer}
+          style={[
+            isCarousel ? styles.carouselMedia : styles.gridMedia,
+            { backgroundColor: colors.backgroundSubtle },
+          ]}
         >
-          <Image
-            source={{
-              uri:
-                game.coverUrl ||
-                'https://images.igdb.com/igdb/image/upload/t_cover_big/co2m37.jpg',
-            }}
-            style={styles.coverImage}
-            resizeMode="cover"
-          />
+          {game.coverUrl ? (
+            <Image
+              source={{ uri: game.coverUrl }}
+              style={styles.coverImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <LinearGradient
+              colors={['#141A21', '#1C252E', '#004B50']}
+              style={[styles.coverImage, styles.coverPlaceholder]}
+            >
+              <Ionicons name="game-controller-outline" size={26} color="#5BE49B" />
+              <Text style={styles.coverPlaceholderTitle} numberOfLines={2}>
+                {game.title}
+              </Text>
+            </LinearGradient>
+          )}
 
-          {/* Top-to-Bottom Vignette Scrim */}
+          {/* Top & Bottom Contrast Vignette */}
           <LinearGradient
             colors={[
-              'rgba(10, 18, 15, 0.45)',
-              'rgba(10, 18, 15, 0.05)',
-              'rgba(15, 22, 20, 0.96)',
+              'rgba(20, 26, 33, 0.56)',
+              'rgba(20, 26, 33, 0.04)',
+              'rgba(20, 26, 33, 0.94)',
             ]}
             locations={[0, 0.45, 1]}
             style={styles.mediaGradient}
           />
 
-          {/* Top-Left: Verified Specs & Metacritic Chip */}
-          <View style={styles.topLeftOverlay}>
+          {/* Top-Left: GamerBase Watchlist Ribbon */}
+          <MaterialRipple
+            borderless
+            rippleColor="rgba(255, 255, 255, 0.35)"
+            style={[
+              styles.watchlistRibbon,
+              isSaved ? styles.watchlistRibbonSaved : styles.watchlistRibbonUnsaved,
+            ]}
+            onPress={() => toggleWatchlist(game, isAuthenticated)}
+          >
+            <Ionicons
+              name={isSaved ? 'checkmark' : 'add'}
+              size={15}
+              color="#FFFFFF"
+            />
+          </MaterialRipple>
+
+          {/* Top-Right: Star Score + Metacritic Chip */}
+          <View style={styles.topRightBadges}>
+            <View style={styles.ratingPill}>
+              <Ionicons name="star" size={10.5} color="#FFAB00" />
+              <Text style={styles.ratingPillText}>{ratingOutOf10.toFixed(1)}</Text>
+            </View>
+
             <View
               style={[
-                styles.metacriticBadge,
+                styles.mcChip,
                 { borderColor: getMetacriticColor(metacritic) },
               ]}
             >
               <Text
                 style={[
-                  styles.metacriticScoreText,
+                  styles.mcText,
                   { color: getMetacriticColor(metacritic) },
                 ]}
               >
                 {metacritic}
               </Text>
-              <Text style={styles.metacriticLabel}>MC</Text>
-            </View>
-
-            <View style={styles.verifiedSpecsPill}>
-              <Ionicons name="checkmark-circle" size={13} color="#00E676" />
-              <Text style={styles.verifiedSpecsText}>Verified Specs</Text>
             </View>
           </View>
 
-          {/* Top-Right: Trailers & Cast Badge */}
-          <View style={styles.igdbLiveChip}>
-            <Ionicons name="film-outline" size={11} color="#00F0FF" />
-            <Text style={styles.igdbLiveText}>TRAILERS & CAST</Text>
-          </View>
-
-          {/* Bottom Overlay on Image: Genres & Studio */}
-          <View style={styles.mediaBottomRow}>
-            <View style={styles.genreChipsRow}>
-              {(game.genres || ['Action', 'RPG']).slice(0, 3).map((genre) => (
-                <View key={genre} style={styles.genreChip}>
-                  <Text style={styles.genreChipText}>{genre}</Text>
+          {/* Optional Rank Badge (#1, #2...) or Match Tag on Poster */}
+          {(rank !== undefined || matchTag) && (
+            <View style={styles.highlightBadgeWrap}>
+              {rank !== undefined ? (
+                <View
+                  style={[
+                    styles.rankBadge,
+                    rank <= 3 && styles.rankBadgeTop3,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.rankBadgeText,
+                      rank <= 3 && styles.rankBadgeTextTop3,
+                    ]}
+                  >
+                    #{rank}
+                  </Text>
                 </View>
-              ))}
+              ) : null}
+              {matchTag ? (
+                <View style={styles.matchTagPill}>
+                  <Text style={styles.matchTagText} numberOfLines={1}>
+                    {matchTag}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={styles.developerText} numberOfLines={1}>
-              {game.developer || 'Official Studio'} • {game.releaseYear || 2025}
-            </Text>
+          )}
+
+          {/* Bottom Overlay: Genre + Year */}
+          <View style={styles.mediaBottomOverlay}>
+            <View style={styles.genreBadge}>
+              <Text style={styles.genreBadgeText} numberOfLines={1}>
+                {primaryGenre}
+              </Text>
+            </View>
+            <Text style={styles.yearText}>{game.releaseYear || 2025}</Text>
           </View>
         </MaterialRipple>
 
-        {/* 2. Material UI Card Content */}
-        <View style={styles.cardContent}>
-          {/* Title & Rating Header */}
+        {/* 2. Compact Material 3 Footer */}
+        <View style={styles.cardBody}>
           <MaterialRipple
             scaleOnPress={false}
             onPress={() => onViewDetails(game)}
             style={styles.titleTouch}
           >
-            <Text style={[styles.gameTitle, { color: colors.text }]} numberOfLines={1}>
+            <Text
+              style={[styles.gameTitle, { color: colors.text }]}
+              numberOfLines={2}
+            >
               {game.title}
             </Text>
           </MaterialRipple>
 
-          {/* Material UI 5-Star Rating Bar */}
-          <View style={styles.ratingRow}>
-            <View style={styles.starsContainer}>{renderStars()}</View>
-            <Text style={[styles.ratingValueText, { color: colors.text }]}>
-              {ratingOutOf10.toFixed(1)}
+          {/* Compact 1-Line Spec & Deck Status */}
+          <View style={styles.metaLine}>
+            <View
+              style={[
+                styles.deckDot,
+                {
+                  backgroundColor:
+                    deckStatus === 'Verified' ? colors.primary : colors.amber,
+                },
+              ]}
+            />
+            <Text
+              style={[styles.metaLineText, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {deckStatus} • {shortGpu}
             </Text>
-            <Text style={[styles.ratingCountText, { color: colors.textSecondary }]}>
-              ({game.ratingCount || 420} reviews)
-            </Text>
-            <View style={styles.platformTagsRight}>
-              {(game.platforms || ['PC']).slice(0, 2).map((plat) => (
-                <View
-                  key={plat}
-                  style={[
-                    styles.platformMiniBadge,
-                    {
-                      backgroundColor: colors.backgroundElevated,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.platformMiniText, { color: colors.textSecondary }]}>
-                    {plat}
-                  </Text>
-                </View>
-              ))}
-            </View>
           </View>
 
-          {/* 3. Hardware & Performance Summary Rows */}
-          <View
-            style={[
-              styles.telemetryBox,
-              {
-                backgroundColor: colors.backgroundSubtle,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <View style={[styles.telemetryRow, { borderBottomColor: colors.border }]}>
-              <View style={styles.telemetryLabelGroup}>
-                <Ionicons name="hardware-chip-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.telemetryLabel, { color: colors.textSecondary }]}>
-                  Rec. GPU:
-                </Text>
-              </View>
-              <Text
-                style={[styles.telemetryValueHighlight, { color: colors.text }]}
-                numberOfLines={1}
-              >
-                {game.recSpecs?.gpu?.split('/')[0]?.trim() || 'GeForce RTX 3070'}
-              </Text>
-            </View>
-
-            <View style={[styles.telemetryRow, { borderBottomColor: colors.border }]}>
-              <View style={styles.telemetryLabelGroup}>
-                <Ionicons name="game-controller-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.telemetryLabel, { color: colors.textSecondary }]}>
-                  Handheld:
-                </Text>
-              </View>
-              <View style={styles.telemetryStatusBadge}>
-                <View
-                  style={[
-                    styles.statusDot,
-                    {
-                      backgroundColor:
-                        deckStatus === 'Verified' ? '#00E676' : '#FFAB00',
-                    },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.telemetryStatusText,
-                    {
-                      color:
-                        deckStatus === 'Verified'
-                          ? isDark
-                            ? '#00E676'
-                            : '#007867'
-                          : '#FFAB00',
-                    },
-                  ]}
-                >
-                  {deckStatus} (60 FPS)
-                </Text>
-              </View>
-            </View>
-
-            <View style={[styles.telemetryRow, { borderBottomColor: colors.border }]}>
-              <View style={styles.telemetryLabelGroup}>
-                <Ionicons name="pulse-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.telemetryLabel, { color: colors.textSecondary }]}>
-                  Frame Pacing:
-                </Text>
-              </View>
-              <Text
-                style={[
-                  styles.telemetryStatusText,
-                  {
-                    color:
-                      shaderStatus === 'Pre-cached' || shaderStatus === 'Smooth'
-                        ? '#10B981'
-                        : '#FFAB00',
-                  },
-                ]}
-              >
-                {shaderStatus}
-              </Text>
-            </View>
-
-            <View style={[styles.telemetryRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
-              <View style={styles.telemetryLabelGroup}>
-                <Ionicons name="speedometer-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.telemetryLabel, { color: colors.textSecondary }]}>
-                  Memory Fit:
-                </Text>
-              </View>
-              <Text style={[styles.telemetryStatusText, { color: '#00B8D9' }]}>
-                {vramSafety} • {game.recSpecs?.ram || '16 GB RAM'}
-              </Text>
-            </View>
-          </View>
-
-          {/* 4. Material Action Buttons Row */}
-          <View style={styles.actionsRow}>
+          {/* Compact Action Row */}
+          <View style={styles.footerActions}>
             <MaterialRipple
               rippleColor="rgba(255, 255, 255, 0.3)"
-              style={styles.primaryActionBtn}
+              style={styles.scanBtn}
               onPress={() => onScanClearance(game)}
             >
               <LinearGradient
-                colors={['#00E676', '#00A76F', '#007867']}
+                colors={['#00A76F', '#007867']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={styles.primaryBtnGradient}
+                style={styles.scanBtnGradient}
               >
-                <Ionicons name="speedometer" size={16} color="#051A10" />
-                <Text style={styles.primaryBtnText}>Can I Run It</Text>
+                <Ionicons name="speedometer-outline" size={13} color="#FFFFFF" />
+                <Text style={styles.scanBtnText} numberOfLines={1}>
+                  Can I Run
+                </Text>
               </LinearGradient>
             </MaterialRipple>
 
             <MaterialRipple
-              style={styles.secondaryIconBtn}
+              style={[
+                styles.infoBtn,
+                {
+                  backgroundColor: colors.primaryMuted,
+                  borderColor: 'rgba(0, 167, 111, 0.32)',
+                },
+              ]}
               onPress={() => onViewDetails(game)}
             >
-              <Ionicons name="film-outline" size={16} color="#00E676" />
-              <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                Details & Cast
-              </Text>
+              <Ionicons
+                name="film-outline"
+                size={14}
+                color={isDark ? colors.primaryLight : colors.primary}
+              />
             </MaterialRipple>
-
-            {onFindSquads && (
-              <MaterialRipple
-                style={styles.secondaryIconBtn}
-                onPress={() => onFindSquads(game)}
-              >
-                <Ionicons name="people-outline" size={17} color={colors.primary} />
-              </MaterialRipple>
-            )}
           </View>
         </View>
       </View>
@@ -358,24 +296,45 @@ export const GameCard: React.FC<GameCardProps> = ({
 };
 
 const styles = StyleSheet.create({
-  cardWrapper: {
-    marginBottom: 16,
+  gridWrapper: {
+    flex: 1,
+    marginBottom: 12,
+  },
+  carouselWrapper: {
+    width: 146,
+    marginRight: 10,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: 14,
     borderWidth: 1,
     overflow: 'hidden',
     ...THEME.shadows.card,
   },
-  mediaContainer: {
-    height: 196,
+  gridMedia: {
     width: '100%',
+    aspectRatio: 0.74,
     position: 'relative',
-    backgroundColor: '#0E161B',
+  },
+  carouselMedia: {
+    width: '100%',
+    height: 192,
+    position: 'relative',
   },
   coverImage: {
     width: '100%',
     height: '100%',
+  },
+  coverPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    gap: 6,
+  },
+  coverPlaceholderTitle: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
   },
   mediaGradient: {
     position: 'absolute',
@@ -384,232 +343,195 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  topLeftOverlay: {
+  watchlistRibbon: {
     position: 'absolute',
-    top: 12,
-    left: 12,
-    flexDirection: 'row',
+    top: 0,
+    left: 8,
+    width: 26,
+    height: 34,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    zIndex: 4,
+    borderWidth: 1,
+    borderTopWidth: 0,
   },
-  metacriticBadge: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    backgroundColor: 'rgba(14, 23, 20, 0.88)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    gap: 3,
+  watchlistRibbonUnsaved: {
+    backgroundColor: 'rgba(20, 26, 33, 0.84)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
-  metacriticScoreText: {
-    fontSize: 13,
-    fontWeight: '900',
+  watchlistRibbonSaved: {
+    backgroundColor: '#00A76F',
+    borderColor: '#5BE49B',
   },
-  metacriticLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#919EAB',
-  },
-  verifiedSpecsPill: {
+  topRightBadges: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(14, 23, 20, 0.84)',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.35)',
   },
-  verifiedSpecsText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#E2F8EE',
-    letterSpacing: 0.3,
-  },
-  igdbLiveChip: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
+  ratingPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(14, 23, 20, 0.86)',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 999,
+    gap: 3,
+    backgroundColor: 'rgba(20, 26, 33, 0.86)',
+    paddingHorizontal: 5.5,
+    paddingVertical: 2.5,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: 'rgba(0, 240, 255, 0.45)',
+    borderColor: 'rgba(255, 171, 0, 0.38)',
   },
-  igdbLiveText: {
-    fontSize: 9,
+  ratingPillText: {
+    fontSize: 10.5,
     fontWeight: '900',
-    color: '#00F0FF',
-    letterSpacing: 0.5,
+    color: '#FFFFFF',
   },
-  mediaBottomRow: {
+  mcChip: {
+    backgroundColor: 'rgba(20, 26, 33, 0.88)',
+    paddingHorizontal: 5.5,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1.2,
+  },
+  mcText: {
+    fontSize: 10.5,
+    fontWeight: '900',
+  },
+  highlightBadgeWrap: {
     position: 'absolute',
-    bottom: 10,
-    left: 12,
-    right: 12,
+    bottom: 32,
+    left: 8,
+    right: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  rankBadge: {
+    backgroundColor: 'rgba(20, 26, 33, 0.9)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  rankBadgeTop3: {
+    backgroundColor: '#FFAB00',
+    borderColor: '#FFD666',
+  },
+  rankBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  rankBadgeTextTop3: {
+    color: '#1C252E',
+  },
+  matchTagPill: {
+    backgroundColor: 'rgba(0, 167, 111, 0.92)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+    flexShrink: 1,
+  },
+  matchTagText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  mediaBottomOverlay: {
+    position: 'absolute',
+    bottom: 7,
+    left: 8,
+    right: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 4,
   },
-  genreChipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
-  },
-  genreChip: {
-    backgroundColor: 'rgba(0, 167, 111, 0.28)',
+  genreBadge: {
+    backgroundColor: 'rgba(0, 167, 111, 0.32)',
     borderWidth: 1,
     borderColor: 'rgba(91, 228, 155, 0.4)',
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+    flexShrink: 1,
   },
-  genreChipText: {
-    fontSize: 10,
+  genreBadgeText: {
+    fontSize: 9,
     fontWeight: '800',
     color: '#C8FAD6',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.3,
   },
-  developerText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#B0BEC5',
-    marginLeft: 8,
-  },
-  cardContent: {
-    padding: 16,
-  },
-  titleTouch: {
-    borderRadius: 6,
-    marginBottom: 6,
-  },
-  gameTitle: {
-    fontSize: 19,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  starsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 6,
-  },
-  ratingValueText: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginRight: 4,
-  },
-  ratingCountText: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  platformTagsRight: {
-    marginLeft: 'auto',
-    flexDirection: 'row',
-    gap: 4,
-  },
-  platformMiniBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  platformMiniText: {
-    fontSize: 9,
+  yearText: {
+    fontSize: 10,
     fontWeight: '700',
+    color: '#DFE3E8',
   },
-  telemetryBox: {
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    marginBottom: 14,
-    gap: 8,
-  },
-  telemetryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: 7,
-    borderBottomWidth: 1,
-  },
-  telemetryLabelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  cardBody: {
+    padding: 10,
     gap: 6,
   },
-  telemetryLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+  titleTouch: {
+    minHeight: 34,
+    justifyContent: 'center',
   },
-  telemetryValueHighlight: {
-    fontSize: 12,
+  gameTitle: {
+    fontSize: 13,
     fontWeight: '800',
-    maxWidth: '58%',
+    lineHeight: 17,
+    letterSpacing: -0.2,
   },
-  telemetryStatusBadge: {
+  metaLine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
   },
-  statusDot: {
+  deckDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
+    flexShrink: 0,
   },
-  telemetryStatusText: {
-    fontSize: 12,
-    fontWeight: '800',
+  metaLineText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    flex: 1,
   },
-  actionsRow: {
+  footerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    marginTop: 2,
   },
-  primaryActionBtn: {
+  scanBtn: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 9,
     overflow: 'hidden',
   },
-  primaryBtnGradient: {
+  scanBtnGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    gap: 7,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    gap: 4,
   },
-  primaryBtnText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#051A10',
-    letterSpacing: 0.2,
-  },
-  secondaryIconBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0, 230, 118, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 230, 118, 0.28)',
-  },
-  secondaryBtnText: {
-    fontSize: 11.5,
+  scanBtnText: {
+    fontSize: 11,
     fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  infoBtn: {
+    width: 30,
+    height: 29,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
