@@ -20,6 +20,7 @@ on:
 env:
   EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://api.gamerbase.co/api/v1' }}
   EXPO_PUBLIC_SOCKET_URL: ${{ vars.EXPO_PUBLIC_SOCKET_URL || 'https://api.gamerbase.co' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: '2'
   CI: 'true'
 
 jobs:
@@ -31,6 +32,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Configure 4GB Swap Space
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
 
       - name: Setup Java JDK 17
         uses: actions/setup-java@v4
@@ -76,8 +85,8 @@ jobs:
             const p = "gradle.properties";
             let lines = fs.readFileSync(p, "utf8").split(/\r?\n/);
             const overrides = {
-              reactNativeArchitectures: "arm64-v8a,armeabi-v7a",
-              "org.gradle.jvmargs": "-Xmx4096m -XX:MaxMetaspaceSize=1024m",
+              reactNativeArchitectures: "arm64-v8a",
+              "org.gradle.jvmargs": "-Xmx3072m -XX:MaxMetaspaceSize=768m",
               "org.gradle.parallel": "true",
               "org.gradle.caching": "true",
               "org.gradle.workers.max": "2"
