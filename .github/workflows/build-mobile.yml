@@ -15,6 +15,7 @@ on:
         type: choice
         options:
           - 'release'
+          - 'apk'
           - 'debug'
 
 env:
@@ -24,9 +25,9 @@ env:
 
 jobs:
   build-android:
-    name: Build Android Production AAB & APK
+    name: Build Android Production AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -48,6 +49,9 @@ jobs:
           corepack enable
           corepack prepare pnpm@10.2.0 --activate
 
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Accept Android SDK Licenses
         run: |
           yes | sdkmanager --licenses || true
@@ -64,6 +68,28 @@ jobs:
         working-directory: mobile
         run: |
           npx expo prebuild --platform android --clean
+
+      - name: Tune Gradle & Target Phone ABIs
+        working-directory: mobile/android
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "gradle.properties";
+            let lines = fs.readFileSync(p, "utf8").split(/\r?\n/);
+            const overrides = {
+              reactNativeArchitectures: "arm64-v8a,armeabi-v7a",
+              "org.gradle.jvmargs": "-Xmx4096m -XX:MaxMetaspaceSize=1024m",
+              "org.gradle.parallel": "true",
+              "org.gradle.caching": "true",
+              "org.gradle.workers.max": "2"
+            };
+            for (const [k, v] of Object.entries(overrides)) {
+              const idx = lines.findIndex((l) => l.startsWith(k + "="));
+              if (idx >= 0) lines[idx] = k + "=" + v;
+              else lines.push(k + "=" + v);
+            }
+            fs.writeFileSync(p, lines.join("\n") + "\n", "utf8");
+          '
 
       - name: Configure Production Upload Keystore (If Secret Present)
         if: ${{ inputs.build_variant != 'debug' }}
@@ -108,12 +134,19 @@ jobs:
             }
           '
 
-      - name: Build Production Android App Bundle & Release APK
-        if: ${{ inputs.build_variant != 'debug' }}
+      - name: Build Production Android App Bundle (Google Play AAB)
+        if: ${{ inputs.build_variant != 'debug' && inputs.build_variant != 'apk' }}
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease --no-daemon
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Build Production Release APK (Manual Dispatch)
+        if: ${{ inputs.build_variant == 'apk' }}
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
 
       - name: Build Debug Android APK (Manual Dispatch)
         if: ${{ inputs.build_variant == 'debug' }}
@@ -123,7 +156,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Upload Production AAB Artifact (Google Play)
-        if: ${{ inputs.build_variant != 'debug' }}
+        if: ${{ inputs.build_variant != 'debug' && inputs.build_variant != 'apk' }}
         uses: actions/upload-artifact@v4
         with:
           name: gamerbase-mobile-production-aab
@@ -131,7 +164,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Production Release APK Artifact
-        if: ${{ inputs.build_variant != 'debug' }}
+        if: ${{ inputs.build_variant == 'apk' }}
         uses: actions/upload-artifact@v4
         with:
           name: gamerbase-mobile-production-apk
