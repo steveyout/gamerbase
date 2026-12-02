@@ -79,6 +79,18 @@ export class QueueService {
     this.initWorker()
   }
 
+  public async close(): Promise<void> {
+    const withTimeout = (p: Promise<any>, ms = 2000) =>
+      Promise.race([p.catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms))])
+    if (this.worker) {
+      await withTimeout(this.worker.close(true))
+      this.worker = null
+    }
+    if (this.mailQueue) {
+      await withTimeout(this.mailQueue.close())
+    }
+  }
+
   /**
    * Sends HTML email using AdonisJS mail or live runtime SMTP credentials, with automatic fallback to
    * Brevo v3 API (if xkeysib key provided) or Direct MX check.

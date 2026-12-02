@@ -47,6 +47,15 @@ class RedisService {
     return this.client
   }
 
+  public disconnect(): void {
+    try {
+      this.client?.disconnect()
+    } catch {
+      // ignore disconnect errors during CLI shutdown
+    }
+    this.isConnected = false
+  }
+
   async get(key: string): Promise<string | null> {
     if (this.isConnected && this.client) {
       try {
