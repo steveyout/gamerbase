@@ -101,7 +101,7 @@ class VoiceCastSyncService {
   }
 
   /**
-   * Queries Wikidata SPARQL for structured voice actor credits (P725 + P453 character role)
+   * Queries Wikidata SPARQL for structured voice actor / cast credits (P725 + P161 + P453 character role)
    * matching IGDB slug (P5794) first and falling back to English video game label (wd:Q7889).
    */
   public async fetchWikidataCastForGame(game: {
@@ -110,15 +110,18 @@ class VoiceCastSyncService {
   }): Promise<WikidataCastEntry[]> {
     const rawSlug = (game.slug || '').trim().toLowerCase()
     const baseSlug = rawSlug.replace(/--\d+$/, '')
-    const slugCandidates = Array.from(new Set([rawSlug, baseSlug].filter(Boolean)))
+    const editionStrippedSlug = baseSlug.replace(
+      /-(?:game-of-the-year-edition|goty|remastered|digital-deluxe-edition|deluxe-edition|premium-edition|special-edition|definitive-edition|directors-cut|ultimate-edition|complete-edition|enhanced)$/,
+      ''
+    )
+    const slugCandidates = Array.from(new Set([rawSlug, baseSlug, editionStrippedSlug].filter(Boolean)))
 
     for (const candidateSlug of slugCandidates) {
       const escapedSlug = this.escapeSparqlLiteral(candidateSlug)
       const bySlugQuery = `
         SELECT ?actor ?actorLabel ?charLabel (SAMPLE(?image) AS ?image) (SAMPLE(?article) AS ?article) WHERE {
           ?game wdt:P5794 "${escapedSlug}" .
-          ?game p:P725 ?stmt .
-          ?stmt ps:P725 ?actor .
+          { ?game p:P725 ?stmt . ?stmt ps:P725 ?actor . } UNION { ?game p:P161 ?stmt . ?stmt ps:P161 ?actor . }
           OPTIONAL { ?stmt pq:P453 ?char . }
           OPTIONAL { ?actor wdt:P18 ?image . }
           OPTIONAL { ?article schema:about ?actor ; schema:isPartOf <https://en.wikipedia.org/> . }
@@ -135,7 +138,7 @@ class VoiceCastSyncService {
     if (!cleanTitle) return []
 
     const strippedTitle = cleanTitle
-      .replace(/\s*[-:]\s*(Game of the Year Edition|GOTY|Remastered|Deluxe Edition|Ultimate Edition|Definitive Edition|Director'?s Cut).*/i, '')
+      .replace(/\s*[-:]\s*(Game of the Year Edition|GOTY|Remastered|Digital Deluxe Edition|Deluxe Edition|Premium Edition|Special Edition|Ultimate Edition|Definitive Edition|Complete Edition|Enhanced Edition|Director'?s Cut).*/i, '')
       .trim()
     const titleCandidates = Array.from(new Set([cleanTitle, strippedTitle].filter(Boolean)))
 
@@ -145,8 +148,7 @@ class VoiceCastSyncService {
         SELECT ?actor ?actorLabel ?charLabel (SAMPLE(?image) AS ?image) (SAMPLE(?article) AS ?article) WHERE {
           ?game rdfs:label "${escapedTitle}"@en ;
                 wdt:P31/wdt:P279* wd:Q7889 .
-          ?game p:P725 ?stmt .
-          ?stmt ps:P725 ?actor .
+          { ?game p:P725 ?stmt . ?stmt ps:P725 ?actor . } UNION { ?game p:P161 ?stmt . ?stmt ps:P161 ?actor . }
           OPTIONAL { ?stmt pq:P453 ?char . }
           OPTIONAL { ?actor wdt:P18 ?image . }
           OPTIONAL { ?article schema:about ?actor ; schema:isPartOf <https://en.wikipedia.org/> . }

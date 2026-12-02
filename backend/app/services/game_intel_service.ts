@@ -1,7 +1,8 @@
 import IntelContribution from '#models/intel_contribution'
 import Game from '#models/game'
 import { igdbService } from '#services/igdb_service'
-import { slugifyActorName } from '#services/voice_cast_sync_service'
+import { redisService } from '#services/redis_service'
+import { slugifyActorName, voiceCastSyncService } from '#services/voice_cast_sync_service'
 
 export interface ShaderRadar {
   status: 'Pre-cached (Smooth)' | 'Real-time JIT (Stutter Prone)' | 'Patch Fixed'
@@ -2390,6 +2391,17 @@ export class GameIntelService {
       const extraTrailers: GameTrailer[] = []
       const extraCast: VoiceCastMember[] = []
 
+      const toCastMember = (contrib: IntelContribution): VoiceCastMember => ({
+        id: `contrib-cast-${contrib.id}`,
+        actorName: contrib.actorName || 'Voice Actor',
+        actorSlug: slugifyActorName(contrib.actorName || ''),
+        characterName: contrib.characterName || 'Voice Cast',
+        roleType: (contrib.roleType as any) || 'Major Supporting',
+        language: 'English',
+        notableWorks: contrib.notes || 'Community Contributed',
+        avatarUrl: contrib.actorAvatarUrl || realActorAvatar(contrib.actorName || ''),
+      })
+
       for (const contrib of contributions) {
         if (contrib.contributionType === 'trailer' && contrib.youtubeId) {
           extraTrailers.push({
@@ -2402,24 +2414,51 @@ export class GameIntelService {
             thumbnailUrl: `https://i.ytimg.com/vi/${contrib.youtubeId}/hqdefault.jpg`,
           })
         } else if (contrib.contributionType === 'voice_cast' && contrib.actorName) {
-          extraCast.push({
-            id: `contrib-cast-${contrib.id}`,
-            actorName: contrib.actorName,
-            characterName: contrib.characterName || 'Voice Cast',
-            roleType: (contrib.roleType as any) || 'Major Supporting',
-            language: 'English',
-            notableWorks: contrib.notes || 'Community Contributed',
-            avatarUrl: contrib.actorAvatarUrl || realActorAvatar(contrib.actorName),
-          })
+          extraCast.push(toCastMember(contrib))
         }
       }
 
+      let cachedGame: Game | null | undefined
+      const resolveGame = async (): Promise<Game | null> => {
+        if (cachedGame !== undefined) return cachedGame
+        cachedGame = await Game.query().where('slug', slug).orWhere('slug', normalizedSlug).first()
+        return cachedGame
+      }
+
       if (extraTrailers.length === 0) {
-        const game = await Game.query().where('slug', slug).orWhere('slug', normalizedSlug).first()
+        const game = await resolveGame()
         if (game) {
           const igdbTrailers = await igdbService.syncGameTrailersFromIgdb(game)
           if (igdbTrailers.length > 0) {
             extraTrailers.push(...igdbTrailers)
+          }
+        }
+      }
+
+      if (extraCast.length === 0 && baseIntel.voiceCast.length === 0) {
+        const castCheckedKey = `voice_cast:checked:v1:${slug}`
+        const alreadyChecked = await redisService.get(castCheckedKey)
+        if (!alreadyChecked) {
+          await redisService.set(castCheckedKey, '1', 86400)
+          try {
+            const game = await resolveGame()
+            if (game) {
+              const syncRes = await voiceCastSyncService.syncVoiceCastForGame(game)
+              if (syncRes.castAdded > 0) {
+                const freshContribs = await IntelContribution.query()
+                  .where('gameSlug', game.slug)
+                  .where('contributionType', 'voice_cast')
+                  .where('status', 'approved')
+                  .orderBy('id', 'asc')
+                for (const fc of freshContribs) {
+                  if (fc.actorName) {
+                    extraCast.push(toCastMember(fc))
+                  }
+                }
+              }
+            }
+          } catch {
+            // Non-blocking on-demand voice cast sync
           }
         }
       }

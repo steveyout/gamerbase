@@ -18,6 +18,13 @@ test.group('Voice Cast & Biography Sync', () => {
     assert.isAbove(cast.length, 0)
     assert.isTrue(cast.some((c) => Boolean(c.actorName && c.characterName)))
 
+    const arkhamCast = await voiceCastSyncService.fetchWikidataCastForGame({
+      title: 'Batman: Arkham City',
+      slug: 'batman-arkham-city',
+    })
+    assert.isAbove(arkhamCast.length, 0)
+    assert.isTrue(arkhamCast.some((c) => Boolean(c.actorName && c.characterName)))
+
     const bio = await voiceCastSyncService.fetchWikipediaBio('Keanu Reeves')
     assert.isNotNull(bio)
     assert.isString(bio?.biography)
