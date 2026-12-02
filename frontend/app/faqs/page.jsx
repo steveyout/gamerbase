@@ -74,7 +74,7 @@ export default function FaqsPage() {
         <Container maxWidth="md">
           <Stack spacing={2} alignItems="center" textAlign="center" sx={{ mb: 6 }}>
             <Chip label="KNOWLEDGE BASE" color="primary" size="small" sx={{ fontWeight: 900 }} />
-            <Typography variant="h2" sx={{ fontWeight: 900 }}>
+            <Typography variant="h2" component="h1" sx={{ fontWeight: 900 }}>
               Frequently Asked Questions
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 620 }}>

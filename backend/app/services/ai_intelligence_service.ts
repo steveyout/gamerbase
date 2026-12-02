@@ -537,7 +537,7 @@ Return strict JSON with keys: isValid (boolean), confidenceScore (0-100), catego
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 12000)
         const sbResponse = await fetch(
-          'https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games?select=*&order=updated_at.desc&limit=50',
+          'https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games?select=*&order=updated_at.desc&limit=100',
           {
             method: 'GET',
             headers: {

@@ -26,6 +26,13 @@ import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
 import { OptimalSettingsBuilder } from 'src/components/games/optimal-settings-builder';
 import { fRelativeOrDate } from 'src/utils/format-time';
 import { getGamePlatformInfo } from 'src/utils/game-platform';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 
 export const revalidate = 86400;
 
@@ -65,27 +72,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Game Stutter Fix Not Found - GamerBase' };
   }
 
-  const canonicalUrl = `https://gamerbase.co/games/${slug}/stutter-fix`;
+  const canonicalUrl = `${SITE_URL}/games/${slug}/stutter-fix/`;
+  const title = clampTitle(`${data.game.title} Stutter Fix & PC Optimization`);
+  const description = clampDescription(
+    `Fix micro-stutter, shader compilation lag, and 1% low drops in ${data.game.title} with verified PC optimization tweaks.`
+  );
+  const coverImg = data.game.coverUrl || `${SITE_URL}/icon-512.png`;
 
   return {
-    title: `${data.game.title} Micro-Stutter Fix, DirectStorage & Shader Lag Solutions`,
-    description: `Confirmed community fixes for ${data.game.title}. Fix 1% low frame time drops, pipeline compilation stutter, and DirectStorage thread bottlenecks.`,
+    title,
+    description,
+    keywords: [
+      `${data.game.title} Stutter Fix`,
+      `${data.game.title} Optimization Guide`,
+      `${data.game.title} Shader Stutter`,
+      ...SIMILAR_SITE_KEYWORDS,
+    ],
     alternates: {
       canonical: canonicalUrl,
     },
-    openGraph: {
-      title: `${data.game.title} Stutter Fix & Optimization Guide`,
-      description: `Community-verified frame pacing fixes for ${data.game.title}. Eliminate microstutter on PC.`,
+    ...buildOpenGraphAndTwitter({
+      title,
+      description,
       url: canonicalUrl,
-      images: [
-        {
-          url: data.game.coverUrl || '/assets/gamerbase-app-icon.jpg',
-          width: 600,
-          height: 800,
-          alt: `${data.game.title} Stutter Fix`,
-        },
-      ],
-    },
+      imageUrl: coverImg,
+      alt: `${data.game.title} Stutter Fix`,
+    }),
   };
 }
 
@@ -121,7 +133,7 @@ export default async function GameStutterFixPage({ params }: Props) {
               size="small"
               sx={{ fontWeight: 800, mb: 1.5 }}
             />
-            <Typography variant="h4" sx={{ fontWeight: 900, mb: 1 }}>
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 900, mb: 1 }}>
               PC Frame-Pacing Fixes Not Applicable
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3, maxWidth: 680 }}>

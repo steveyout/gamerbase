@@ -38,73 +38,79 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const coreRoutes: MetadataRoute.Sitemap = [
     {
-      url: `${baseUrl}`,
+      url: `${baseUrl}/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/can-i-run-it`,
+      url: `${baseUrl}/can-i-run-it/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
-      url: `${baseUrl}/games`,
+      url: `${baseUrl}/games/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/benchmarks`,
+      url: `${baseUrl}/cracks/`,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/benchmarks/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.85,
     },
     {
-      url: `${baseUrl}/drm-tracker`,
+      url: `${baseUrl}/drm-tracker/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/privacy-policy`,
+      url: `${baseUrl}/privacy-policy/`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
-      url: `${baseUrl}/terms`,
+      url: `${baseUrl}/terms/`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
-      url: `${baseUrl}/community`,
+      url: `${baseUrl}/community/`,
       lastModified: new Date(),
       changeFrequency: 'hourly',
       priority: 0.85,
     },
     {
-      url: `${baseUrl}/calculators`,
+      url: `${baseUrl}/calculators/`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/about-us`,
+      url: `${baseUrl}/about-us/`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
-      url: `${baseUrl}/faqs`,
+      url: `${baseUrl}/faqs/`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
-      url: `${baseUrl}/contact-us`,
+      url: `${baseUrl}/contact-us/`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
@@ -131,7 +137,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 1. Pillar Game Pages
   const gameRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
-    url: `${baseUrl}/games/${slug}`,
+    url: `${baseUrl}/games/${slug}/`,
     lastModified: new Date(),
     changeFrequency: 'daily',
     priority: 0.85,
@@ -139,7 +145,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 2. High-Intent Can-I-Run-It Game Landing Pages
   const canIRunItRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
-    url: `${baseUrl}/games/${slug}/can-i-run-it`,
+    url: `${baseUrl}/games/${slug}/can-i-run-it/`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.8,
@@ -147,7 +153,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 3. High-Intent Stutter Fix Hubs
   const stutterFixRoutes: MetadataRoute.Sitemap = gameSlugs.map((slug) => ({
-    url: `${baseUrl}/games/${slug}/stutter-fix`,
+    url: `${baseUrl}/games/${slug}/stutter-fix/`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.8,
@@ -158,7 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const slug of gameSlugs.slice(0, 10)) {
     for (const gpuSlug of TOP_GPU_SLUGS) {
       benchmarkRoutes.push({
-        url: `${baseUrl}/games/${slug}/benchmarks/${gpuSlug}`,
+        url: `${baseUrl}/games/${slug}/benchmarks/${gpuSlug}/`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.75,
@@ -168,7 +174,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 5. Direct GPU Comparison Matchups
   const comparisonRoutes: MetadataRoute.Sitemap = TOP_COMPARISONS.map((comp) => ({
-    url: `${baseUrl}/compare/${comp}`,
+    url: `${baseUrl}/compare/${comp}/`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.75,

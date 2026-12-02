@@ -32,6 +32,7 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Tooltip from '@mui/material/Tooltip';
 import InputAdornment from '@mui/material/InputAdornment';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
@@ -50,6 +51,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
   const [chartsData, setChartsData] = useState(null);
   const [recentActivity, setRecentActivity] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [actionNotice, setActionNotice] = useState(null);
   const [errorNotice, setErrorNotice] = useState(null);
 
@@ -295,6 +297,7 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
   // DATA LOADERS WITH SEARCH, FILTERS & PAGINATION
   // =========================================================================
   const loadStatsAndCharts = useCallback(async () => {
+    setStatsLoading(true);
     try {
       const res = await api.get('/admin/stats');
       if (res.data) {
@@ -304,6 +307,8 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
       }
     } catch (e) {
       console.warn('Stats load warning:', e);
+    } finally {
+      setStatsLoading(false);
     }
   }, []);
 
@@ -1426,6 +1431,15 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
         };
 
         const kpis = SECTION_KPIS[currentTab] || SECTION_KPIS.overview;
+        const isKpiLoading =
+          (currentTab === 'overview' && statsLoading) ||
+          (currentTab === 'users' && (statsLoading || (usersLoading && users.length === 0))) ||
+          (currentTab === 'games' && (statsLoading || (gamesLoading && games.length === 0))) ||
+          (currentTab === 'benchmarks' && (statsLoading || (benchmarksLoading && benchmarks.length === 0))) ||
+          (currentTab === 'cracks' && (statsLoading || (cracksLoading && cracks.length === 0))) ||
+          (currentTab === 'threads' && (threadsLoading || postsLoading) && threads.length === 0 && posts.length === 0) ||
+          (currentTab === 'notifications' && loading && notificationsList.length === 0) ||
+          (currentTab === 'options' && optionsLoading && dropdownOptions.length === 0);
 
         return (
           <>
@@ -1467,12 +1481,21 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                       {item.label}
                     </Typography>
-                    <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: item.color }}>
-                      {item.value}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                      {item.sub}
-                    </Typography>
+                    {isKpiLoading ? (
+                      <>
+                        <Skeleton variant="rounded" width={88} height={38} sx={{ my: 0.75 }} />
+                        <Skeleton variant="text" width="75%" height={18} />
+                      </>
+                    ) : (
+                      <>
+                        <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: item.color }}>
+                          {item.value}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                          {item.sub}
+                        </Typography>
+                      </>
+                    )}
                   </Card>
                 </Grid>
               ))}
@@ -1497,7 +1520,11 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 </Box>
                 <Chip label="LIVE DB METRICS" color="primary" size="small" sx={{ fontWeight: 900, fontSize: 10 }} />
               </Stack>
-              <Chart type="area" series={areaChartSeries} options={areaChartOptions} height={310} />
+              {statsLoading && !chartsData ? (
+                <Skeleton variant="rounded" height={310} sx={{ borderRadius: 1.5 }} />
+              ) : (
+                <Chart type="area" series={areaChartSeries} options={areaChartOptions} height={310} />
+              )}
             </Card>
           </Grid>
 
@@ -1509,7 +1536,11 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
                 Distribution of Cracked, Uncracked Denuvo, and DRM-Free titles.
               </Typography>
-              <Chart type="donut" series={drmSeries} options={drmChartOptions} height={290} />
+              {statsLoading && !chartsData ? (
+                <Skeleton variant="rounded" height={290} sx={{ borderRadius: 1.5 }} />
+              ) : (
+                <Chart type="donut" series={drmSeries} options={drmChartOptions} height={290} />
+              )}
             </Card>
           </Grid>
 
@@ -1521,7 +1552,11 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
                 Submitted benchmarks across 1080p, 1440p, and 4K Ultra presets.
               </Typography>
-              <Chart type="bar" series={resSeries} options={resChartOptions} height={260} />
+              {statsLoading && !chartsData ? (
+                <Skeleton variant="rounded" height={260} sx={{ borderRadius: 1.5 }} />
+              ) : (
+                <Chart type="bar" series={resSeries} options={resChartOptions} height={260} />
+              )}
             </Card>
           </Grid>
 
@@ -1542,44 +1577,52 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
               </Stack>
 
               <Stack spacing={1.25}>
-                {(recentActivity?.recentEvents || []).slice(0, 5).map((ev) => (
-                  <Box
-                    key={ev.id}
-                    sx={{
-                      p: 1.25,
-                      borderRadius: 1.5,
-                      bgcolor: 'background.neutral',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 1.5,
-                    }}
-                  >
-                    <Box sx={{ minWidth: 0 }}>
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Chip
-                          label={ev.event}
-                          size="small"
-                          color={ev.severity === 'error' ? 'error' : ev.severity === 'warning' ? 'warning' : 'info'}
-                          sx={{ height: 20, fontSize: 10, fontWeight: 900 }}
-                        />
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                          {ev.actor}
+                {statsLoading && !recentActivity ? (
+                  [1, 2, 3, 4].map((idx) => (
+                    <Skeleton key={idx} variant="rounded" height={52} sx={{ borderRadius: 1.5 }} />
+                  ))
+                ) : (
+                  <>
+                    {(recentActivity?.recentEvents || []).slice(0, 5).map((ev) => (
+                      <Box
+                        key={ev.id}
+                        sx={{
+                          p: 1.25,
+                          borderRadius: 1.5,
+                          bgcolor: 'background.neutral',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 1.5,
+                        }}
+                      >
+                        <Box sx={{ minWidth: 0 }}>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <Chip
+                              label={ev.event}
+                              size="small"
+                              color={ev.severity === 'error' ? 'error' : ev.severity === 'warning' ? 'warning' : 'info'}
+                              sx={{ height: 20, fontSize: 10, fontWeight: 900 }}
+                            />
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                              {ev.actor}
+                            </Typography>
+                          </Stack>
+                          <Typography variant="body2" noWrap sx={{ fontSize: 12, mt: 0.5 }}>
+                            {ev.details}
+                          </Typography>
+                        </Box>
+                        <Typography variant="caption" sx={{ color: 'text.disabled', flexShrink: 0 }}>
+                          {fRelativeOrDate(ev.createdAt)}
                         </Typography>
-                      </Stack>
-                      <Typography variant="body2" noWrap sx={{ fontSize: 12, mt: 0.5 }}>
-                        {ev.details}
+                      </Box>
+                    ))}
+                    {(!recentActivity?.recentEvents || recentActivity.recentEvents.length === 0) && (
+                      <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
+                        All new admin, auth, queue, and CRUD events will appear here in real time.
                       </Typography>
-                    </Box>
-                    <Typography variant="caption" sx={{ color: 'text.disabled', flexShrink: 0 }}>
-                      {fRelativeOrDate(ev.createdAt)}
-                    </Typography>
-                  </Box>
-                ))}
-                {(!recentActivity?.recentEvents || recentActivity.recentEvents.length === 0) && (
-                  <Typography variant="body2" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
-                    All new admin, auth, queue, and CRUD events will appear here in real time.
-                  </Typography>
+                    )}
+                  </>
                 )}
               </Stack>
             </Card>
@@ -1604,26 +1647,33 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                 Pending submissions awaiting moderator verification before publishing.
               </Typography>
             </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              <Button
-                variant="outlined"
-                color={Number(stats?.pendingBenchmarks || 0) > 0 ? 'warning' : 'inherit'}
-                href="/admin/benchmarks"
-                startIcon={<Iconify icon="solar:speedometer-low-bold" />}
-                sx={{ fontWeight: 800 }}
-              >
-                Benchmark Queue ({stats?.pendingBenchmarks ?? 0})
-              </Button>
-              <Button
-                variant="outlined"
-                color={Number(stats?.pendingCrackSubmissions || 0) > 0 ? 'warning' : 'inherit'}
-                href="/admin/cracks"
-                startIcon={<Iconify icon="solar:lock-keyhole-minimalistic-bold" />}
-                sx={{ fontWeight: 800 }}
-              >
-                Crack Reports ({stats?.pendingCrackSubmissions ?? 0})
-              </Button>
-            </Stack>
+            {statsLoading && !stats ? (
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                <Skeleton variant="rounded" width={180} height={38} />
+                <Skeleton variant="rounded" width={180} height={38} />
+              </Stack>
+            ) : (
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                <Button
+                  variant="outlined"
+                  color={Number(stats?.pendingBenchmarks || 0) > 0 ? 'warning' : 'inherit'}
+                  href="/admin/benchmarks"
+                  startIcon={<Iconify icon="solar:speedometer-low-bold" />}
+                  sx={{ fontWeight: 800 }}
+                >
+                  Benchmark Queue ({stats?.pendingBenchmarks ?? 0})
+                </Button>
+                <Button
+                  variant="outlined"
+                  color={Number(stats?.pendingCrackSubmissions || 0) > 0 ? 'warning' : 'inherit'}
+                  href="/admin/cracks"
+                  startIcon={<Iconify icon="solar:lock-keyhole-minimalistic-bold" />}
+                  sx={{ fontWeight: 800 }}
+                >
+                  Crack Reports ({stats?.pendingCrackSubmissions ?? 0})
+                </Button>
+              </Stack>
+            )}
           </Stack>
         </Card>
       )}

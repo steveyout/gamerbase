@@ -88,7 +88,7 @@ export default function AboutPage() {
               size="small"
               sx={{ fontWeight: 900, letterSpacing: 1 }}
             />
-            <Typography variant="h2" sx={{ fontWeight: 900, maxWidth: 800 }}>
+            <Typography variant="h2" component="h1" sx={{ fontWeight: 900, maxWidth: 800 }}>
               Built for PC Gamers &amp; Hardware Enthusiasts
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 680, lineHeight: 1.7 }}>

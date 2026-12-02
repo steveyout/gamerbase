@@ -27,6 +27,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
@@ -244,9 +245,13 @@ export function AdminLogsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               TOTAL RECORDED EVENTS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              {(summary.totalEvents || meta.total || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={82} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
+                {(summary.totalEvents || meta.total || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
               Live event_logs stream
             </Typography>
@@ -258,9 +263,13 @@ export function AdminLogsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               INFORMATIONAL EVENTS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'info.main' }}>
-              {(summary.infoCount || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={82} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'info.main' }}>
+                {(summary.infoCount || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               Auth, CRUD, queue & backup events
             </Typography>
@@ -272,9 +281,13 @@ export function AdminLogsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               WARNING / MODERATION EVENTS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'warning.main' }}>
-              {(summary.warningCount || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={82} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'warning.main' }}>
+                {(summary.warningCount || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
               Deletions, bans & flags
             </Typography>
@@ -286,9 +299,13 @@ export function AdminLogsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               CRITICAL / BLOCKED EVENTS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'error.main' }}>
-              {(summary.errorCount || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={82} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'error.main' }}>
+                {(summary.errorCount || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
               Banned login attempts & errors
             </Typography>

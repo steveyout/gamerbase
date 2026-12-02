@@ -833,60 +833,69 @@ export default class AdsAndAiScraperController {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '')
-      const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`
 
-      const genresList = Array.isArray(gData.genres) ? gData.genres.join(', ') : null
+      let game = await igdbService.findExistingGameMatch({ slug: baseSlug, title })
+      const isNewGame = !game
+      if (!game) {
+        const genresList = Array.isArray(gData.genres) ? gData.genres.join(', ') : null
 
-      const game = await igdbService.createScrapedGameWithArtwork({
-        title,
-        slug,
-        lookupSlug: baseSlug,
-        description: gData.description || rewritten?.postContent,
-        fallbackDescription: 'AI-curated PC gaming release and performance telemetry profile.',
-        developer: gData.developer,
-        fallbackDeveloper: 'Studio Team',
-        publisher: gData.publisher,
-        fallbackPublisher: 'PC Publishing',
-        releaseDateIso: gData.releaseDate,
-        genre: genresList || 'Action, RPG',
-        externalCoverUrl: gData.coverImageUrl,
-        externalBannerUrl: gData.coverImageUrl,
-      })
-
-      if (gData.minimumRequirements) {
-        await GameRequirement.create({
-          gameId: game.id,
-          tier: 'minimum',
-          os: gData.minimumRequirements.os || 'Windows 10/11 64-bit',
-          cpuLabel: gData.minimumRequirements.cpu || 'AMD Ryzen 5 5600X / Intel Core i5-12400F',
-          gpuLabel: gData.minimumRequirements.gpu || 'NVIDIA GeForce RTX 3060 12GB',
-          cpuTier: 50,
-          gpuTier: 50,
-          minRamGb: Number(gData.minimumRequirements.ramGb || 16),
-          minVramGb: 8,
-          storageGb: Number(gData.minimumRequirements.storageGb || 70),
-          directX: 'DirectX 12',
-          targetResolution: '1080p',
-          targetFps: 60,
+        game = await igdbService.createScrapedGameWithArtwork({
+          title,
+          slug: baseSlug,
+          lookupSlug: baseSlug,
+          description: gData.description || rewritten?.postContent,
+          fallbackDescription: 'AI-curated PC gaming release and performance telemetry profile.',
+          developer: gData.developer,
+          fallbackDeveloper: 'Studio Team',
+          publisher: gData.publisher,
+          fallbackPublisher: 'PC Publishing',
+          releaseDateIso: gData.releaseDate,
+          genre: genresList || 'Action, RPG',
+          externalCoverUrl: gData.coverImageUrl,
+          externalBannerUrl: gData.coverImageUrl,
         })
       }
 
-      if (gData.recommendedRequirements) {
-        await GameRequirement.create({
-          gameId: game.id,
-          tier: 'recommended',
-          os: gData.recommendedRequirements.os || 'Windows 11 64-bit',
-          cpuLabel: gData.recommendedRequirements.cpu || 'AMD Ryzen 7 7800X3D',
-          gpuLabel: gData.recommendedRequirements.gpu || 'NVIDIA GeForce RTX 4070 Super',
-          cpuTier: 75,
-          gpuTier: 75,
-          minRamGb: Number(gData.recommendedRequirements.ramGb || 32),
-          minVramGb: 12,
-          storageGb: Number(gData.recommendedRequirements.storageGb || 70),
-          directX: 'DirectX 12',
-          targetResolution: '1440p',
-          targetFps: 90,
-        })
+      if (isNewGame && gData.minimumRequirements) {
+        await GameRequirement.updateOrCreate(
+          { gameId: game.id, tier: 'minimum' },
+          {
+            gameId: game.id,
+            tier: 'minimum',
+            os: gData.minimumRequirements.os || 'Windows 10/11 64-bit',
+            cpuLabel: gData.minimumRequirements.cpu || 'AMD Ryzen 5 5600X / Intel Core i5-12400F',
+            gpuLabel: gData.minimumRequirements.gpu || 'NVIDIA GeForce RTX 3060 12GB',
+            cpuTier: 50,
+            gpuTier: 50,
+            minRamGb: Number(gData.minimumRequirements.ramGb || 16),
+            minVramGb: 8,
+            storageGb: Number(gData.minimumRequirements.storageGb || 70),
+            directX: 'DirectX 12',
+            targetResolution: '1080p',
+            targetFps: 60,
+          }
+        )
+      }
+
+      if (isNewGame && gData.recommendedRequirements) {
+        await GameRequirement.updateOrCreate(
+          { gameId: game.id, tier: 'recommended' },
+          {
+            gameId: game.id,
+            tier: 'recommended',
+            os: gData.recommendedRequirements.os || 'Windows 11 64-bit',
+            cpuLabel: gData.recommendedRequirements.cpu || 'AMD Ryzen 7 7800X3D',
+            gpuLabel: gData.recommendedRequirements.gpu || 'NVIDIA GeForce RTX 4070 Super',
+            cpuTier: 75,
+            gpuTier: 75,
+            minRamGb: Number(gData.recommendedRequirements.ramGb || 32),
+            minVramGb: 12,
+            storageGb: Number(gData.recommendedRequirements.storageGb || 70),
+            directX: 'DirectX 12',
+            targetResolution: '1440p',
+            targetFps: 90,
+          }
+        )
       }
 
       job.status = 'published'
@@ -930,10 +939,7 @@ export default class AdsAndAiScraperController {
 
         if (!slug) continue
 
-        let matchingGame = await Game.findBy('slug', slug)
-        if (!matchingGame) {
-          matchingGame = await Game.query().whereILike('title', gameTitle).first()
-        }
+        let matchingGame = await igdbService.findExistingGameMatch({ slug, title: gameTitle })
 
         if (!matchingGame) {
           matchingGame = await igdbService.createScrapedGameWithArtwork({
@@ -973,7 +979,12 @@ export default class AdsAndAiScraperController {
           drmProtection
         )
 
-        const existingCrack = await GameCrack.findBy('slug', slug)
+        let existingCrack = matchingGame?.id
+          ? await GameCrack.findBy('gameId', matchingGame.id)
+          : null
+        if (!existingCrack) {
+          existingCrack = await GameCrack.query().whereRaw('lower(trim(slug)) = ?', [slug]).first()
+        }
 
         if (existingCrack) {
           existingCrack.gameTitle = gameTitle
@@ -983,6 +994,7 @@ export default class AdsAndAiScraperController {
           existingCrack.sceneGroup = normalizedGroup
           existingCrack.crackDate = validCrackDate
           existingCrack.daysUntilCrack = daysLabel
+          existingCrack.checkedAt = DateTime.now()
           if (item.notes) existingCrack.notes = item.notes
           await existingCrack.save()
           lastCrack = existingCrack
@@ -990,13 +1002,14 @@ export default class AdsAndAiScraperController {
           lastCrack = await GameCrack.create({
             gameId: matchingGame?.id ?? null,
             gameTitle,
-            slug,
+            slug: matchingGame?.slug || slug,
             drmProtection,
             status: cleanStatus,
             sceneGroup: normalizedGroup,
             notes: item.notes || rewritten?.summary || null,
             crackDate: validCrackDate,
             daysUntilCrack: daysLabel,
+            checkedAt: DateTime.now(),
           })
         }
 
@@ -1385,11 +1398,11 @@ export default class AdsAndAiScraperController {
 
     try {
       if (feed.sourceUrl.toLowerCase().includes('igdb') || (feed.targetType === 'game' && feed.name.toLowerCase().includes('igdb'))) {
-        const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+        const syncResult = await igdbService.syncBatchGamesFromIgdb(40)
         const trailerResult = await igdbService.syncMissingTrailersForGames(25)
         feed.lastRunAt = DateTime.now()
         feed.lastRunStatus = 'success'
-        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} YouTube trailers.`
+        feed.lastRunMessage = `IGDB Sync: Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games (${syncResult.cracksSyncedCount} crack statuses synced) and added ${trailerResult.trailersAdded} YouTube trailers.`
         feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
         await feed.save()
 
@@ -1546,7 +1559,7 @@ export default class AdsAndAiScraperController {
     const pipeline = String(request.input('pipeline', '')).toLowerCase()
 
     if (pipeline === 'igdb') {
-      const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+      const syncResult = await igdbService.syncBatchGamesFromIgdb(40)
       const trailerResult = await igdbService.syncMissingTrailersForGames(25)
 
       let feed = await AiScrapeCronFeed.query().whereILike('source_url', '%igdb%').first()
@@ -1566,7 +1579,7 @@ export default class AdsAndAiScraperController {
       }
       feed.lastRunAt = DateTime.now()
       feed.lastRunStatus = 'success'
-      feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games into GamerBase database catalog.`
+      feed.lastRunMessage = `IGDB Sync: Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games (${syncResult.cracksSyncedCount} crack statuses synced) into GamerBase database catalog.`
       feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
       await feed.save()
 
@@ -1581,8 +1594,8 @@ export default class AdsAndAiScraperController {
           syncedGames: syncResult.games,
         },
         aiRewritten: {
-          title: `IGDB Catalog Sync: ${syncResult.count} Games Persisted`,
-          summary: `Synchronized ${syncResult.count} verified PC titles and hardware specs from official IGDB API.`,
+          title: `IGDB Catalog Sync: ${syncResult.newlyPersistedCount} New Games Persisted`,
+          summary: `Discovered and synchronized ${syncResult.newlyPersistedCount} unpersisted PC titles (${syncResult.cracksSyncedCount} crack statuses synced) from IGDB & IsItCracked.`,
         },
         createdEntityType: 'game',
         createdEntityId: syncResult.games[0]?.id || 0,
@@ -1598,12 +1611,14 @@ export default class AdsAndAiScraperController {
         targetType: 'ai_scrape_cron_feed',
         targetId: feed.id,
         ip: request.ip(),
-        details: `Ran core pipeline IGDB sync: persisted ${syncResult.count} games, synced ${trailerResult.trailersAdded} YouTube trailers.`,
+        details: `Ran core pipeline IGDB sync: persisted ${syncResult.newlyPersistedCount} unpersisted games, synced ${syncResult.cracksSyncedCount} crack statuses, ${trailerResult.trailersAdded} YouTube trailers.`,
       })
 
       return response.ok({
-        message: `Successfully synchronized and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} official YouTube trailers from IGDB!`,
+        message: `Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games, synced ${syncResult.cracksSyncedCount} crack statuses, and added ${trailerResult.trailersAdded} YouTube trailers!`,
         count: syncResult.count,
+        newlyPersistedCount: syncResult.newlyPersistedCount,
+        cracksSyncedCount: syncResult.cracksSyncedCount,
         games: syncResult.games,
         feed: feed.serialize(),
         job: job.serialize(),
@@ -1612,7 +1627,7 @@ export default class AdsAndAiScraperController {
 
     if (pipeline === 'isitcracked') {
       // 1. Check and sync all persisted games in DB (prioritizing uncracked/unchecked)
-      const checkResult = await igdbService.syncCracksForPersistedGames(40)
+      const checkResult = await igdbService.syncCracksForPersistedGames(50)
 
       // 2. Scrape live IsItCracked feed for any new scene updates
       const result = await AiIntelligenceService.scrapeAndRewriteUrl({

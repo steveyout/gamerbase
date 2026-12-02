@@ -27,6 +27,13 @@ import ShieldIcon from '@mui/icons-material/Shield';
 
 import { getSafeGameCover, getSafeGameBanner } from 'src/utils/game-image';
 import { getGamePlatformInfo, formatMetascore, formatCrackBadge } from 'src/utils/game-platform';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 import { MainLayout } from 'src/layouts/main';
 import { AdSlot } from 'src/components/monetization/ad-slot';
 import { GameJsonLd, BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
@@ -112,28 +119,35 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: 'Game Not Found - GamerBase' };
   }
 
+  const canonicalUrl = `${SITE_URL}/games/${slug}/`;
+  const title = clampTitle(`${game.title} Specs, FPS & Crack Status`);
+  const description = clampDescription(
+    `Check if your PC can run ${game.title}. Minimum & recommended specs, FPS benchmarks, crack status, trailers, and stutter fixes.`
+  );
+  const coverImg = game.coverUrl || game.bannerUrl || `${SITE_URL}/icon-512.png`;
+
   return {
-    title: `${game.title} System Requirements & FPS Benchmarks`,
-    description: `Check if your PC can run ${game.title}. Minimum and recommended PC specs, crowdsourced FPS benchmarks, trailers, voice cast, and real-time hardware bottleneck tests.`,
+    title,
+    description,
+    keywords: [
+      `${game.title} System Requirements`,
+      `${game.title} Can I Run It`,
+      `${game.title} Crack Status`,
+      `${game.title} CrackWatch`,
+      `${game.title} IsItCracked`,
+      `${game.title} Benchmarks`,
+      ...SIMILAR_SITE_KEYWORDS,
+    ],
     alternates: {
-      canonical: `https://gamerbase.co/games/${slug}`,
+      canonical: canonicalUrl,
     },
-    openGraph: {
-      title: `${game.title} - Can I Run It? Hardware Specs & FPS Engine`,
-      description: `Check your CPU & GPU against ${game.title} system requirements, frame-rate benchmarks, trailers, voice cast, and stutter fixes.`,
-      url: `https://gamerbase.co/games/${slug}`,
-      images: [
-        {
-          url: game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg',
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${game.title} System Requirements - GamerBase`,
-      description: `Minimum & Recommended PC specs for ${game.title}. Find out if your PC can run it.`,
-      images: [game.coverUrl || game.bannerUrl || '/assets/gamerbase-app-icon.jpg'],
-    },
+    ...buildOpenGraphAndTwitter({
+      title,
+      description,
+      url: canonicalUrl,
+      imageUrl: coverImg,
+      alt: `${game.title} PC Specs & Benchmarks`,
+    }),
   };
 }
 

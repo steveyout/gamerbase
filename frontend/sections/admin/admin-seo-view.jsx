@@ -12,6 +12,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import Alert from '@mui/material/Alert';
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
@@ -21,6 +22,7 @@ import { api } from 'src/utils/api';
 
 export function AdminSeoView() {
   const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [canonicalUrl, setCanonicalUrl] = useState('https://gamerbase.co');
   const [metaTitleSuffix, setMetaTitleSuffix] = useState(' | GamerBase');
   const [metaDescription, setMetaDescription] = useState('PC game system requirements, community FPS benchmarks, and DRM tracking.');
@@ -38,7 +40,10 @@ export function AdminSeoView() {
           setOverview(res.data.overview);
         }
       })
-      .catch((err) => console.error('Failed to load SEO stats:', err));
+      .catch((err) => console.error('Failed to load SEO stats:', err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -133,12 +138,21 @@ export function AdminSeoView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               INDEXED PLATFORM ROUTES
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#10B981' }}>
-              {(overview?.indexedRoutesCount ?? 0).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {overview?.totalGames ?? 0} Games • {overview?.totalDiscussions ?? 0} Threads
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={88} height={38} sx={{ my: 0.75 }} />
+                <Skeleton variant="text" width="70%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#10B981' }}>
+                  {(overview?.indexedRoutesCount ?? 0).toLocaleString()}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
+                  {overview?.totalGames ?? 0} Games • {overview?.totalDiscussions ?? 0} Threads
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
 
@@ -147,12 +161,21 @@ export function AdminSeoView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               INDEXED BENCHMARK RUNS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              {(overview?.totalBenchmarks ?? 0).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {overview?.verifiedBenchmarks ?? 0} verified benchmark pages
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={88} height={38} sx={{ my: 0.75 }} />
+                <Skeleton variant="text" width="70%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
+                  {(overview?.totalBenchmarks ?? 0).toLocaleString()}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
+                  {overview?.verifiedBenchmarks ?? 0} verified benchmark pages
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
 
@@ -161,9 +184,13 @@ export function AdminSeoView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               SCHEMA RICH SNIPPETS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'primary.main' }}>
-              {schemaOrgActive ? 'Active' : 'Disabled'}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={88} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'primary.main' }}>
+                {schemaOrgActive ? 'Active' : 'Disabled'}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               VideoGame & AggregateRating valid
             </Typography>
@@ -175,12 +202,21 @@ export function AdminSeoView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               HARDWARE CATALOG NODES
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
-              {((overview?.totalCpus ?? 0) + (overview?.totalGpus ?? 0)).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {overview?.totalCpus ?? 0} CPUs • {overview?.totalGpus ?? 0} GPUs
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={88} height={38} sx={{ my: 0.75 }} />
+                <Skeleton variant="text" width="70%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
+                  {((overview?.totalCpus ?? 0) + (overview?.totalGpus ?? 0)).toLocaleString()}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
+                  {overview?.totalCpus ?? 0} CPUs • {overview?.totalGpus ?? 0} GPUs
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
       </Grid>

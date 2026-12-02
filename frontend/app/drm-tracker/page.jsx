@@ -1,8 +1,38 @@
 import { MainLayout } from 'src/layouts/main';
 import { BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 import { UnifiedGamesCatalog } from 'src/components/games/unified-games-catalog';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 
 export const revalidate = 60;
+
+const pageTitle = clampTitle('PC DRM & Denuvo Status Tracker');
+const pageDesc = clampDescription(
+  'Track active PC DRM, Denuvo protections, DRM-Free GOG releases, and CrackWatch / IsItCracked style release telemetry in real time.'
+);
+const canonical = `${SITE_URL}/drm-tracker/`;
+
+export const metadata = {
+  title: pageTitle,
+  description: pageDesc,
+  keywords: [
+    ...SIMILAR_SITE_KEYWORDS,
+    'DRM Tracker',
+    'Denuvo Tracker',
+    'DRM-Free PC Games',
+  ],
+  alternates: { canonical },
+  ...buildOpenGraphAndTwitter({
+    title: pageTitle,
+    description: pageDesc,
+    url: canonical,
+  }),
+};
 
 const API_URL = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3333/api/v1';
 

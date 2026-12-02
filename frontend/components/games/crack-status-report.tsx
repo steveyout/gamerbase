@@ -28,6 +28,13 @@ import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
 import { GameDiscussions } from 'src/app/games/[slug]/components/game-discussions';
 import { getGamePlatformInfo, formatCrackBadge } from 'src/utils/game-platform';
 import { getSafeGameCover, getSafeGameBanner } from 'src/utils/game-image';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 
 const API_URL = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3333/api/v1';
 
@@ -56,33 +63,55 @@ export async function buildCrackReportMetadata(
   }
 
   const platformInfo = getGamePlatformInfo(game);
-  const canonicalUrl = `https://gamerbase.co/games/${slug}/${routeType}`;
+  const canonicalUrl = `${SITE_URL}/games/${slug}/${routeType}/`;
+  const coverImg = getSafeGameCover(game.coverUrl, game.slug || game.title);
 
   if (!platformInfo.isPc) {
+    const consoleTitle = clampTitle(`${game.title} Platform Availability`);
+    const consoleDesc = clampDescription(
+      `${game.title} released on ${platformInfo.platformLabel} without a native Windows PC version. PC crack and DRM status do not apply.`
+    );
     return {
-      title: `${game.title} — Platform Availability (${platformInfo.platformLabel}) | GamerBase`,
-      description: `${game.title} is released on ${platformInfo.platformLabel} without a native Windows PC version. PC crack status and DRM tracking do not apply.`,
+      title: consoleTitle,
+      description: consoleDesc,
       alternates: { canonical: canonicalUrl },
+      ...buildOpenGraphAndTwitter({
+        title: consoleTitle,
+        description: consoleDesc,
+        url: canonicalUrl,
+        imageUrl: coverImg,
+        alt: `${game.title} platform availability`,
+      }),
     };
   }
 
   const badge = formatCrackBadge(game.crack, game.releaseDate);
   const statusUpper = badge.shortLabel.toUpperCase();
+  const crackTitle = clampTitle(`${game.title} Crack Status (${statusUpper})`);
+  const crackDesc = clampDescription(
+    `${game.title} PC crack status: ${badge.label}. DRM: ${badge.drmProtection}. Group: ${badge.sceneGroup || 'Pending'} (${badge.protectionWindowLabel}).`
+  );
 
   return {
-    title: `${game.title} Crack Status (${statusUpper}) — DRM Protection & Scene Tracker | GamerBase`,
-    description: `Live PC crack status (${badge.label}), active DRM protection (${badge.drmProtection}), scene release group (${badge.sceneGroup || 'Pending'}), protection window (${badge.protectionWindowLabel}), and Linux Proton telemetry for ${game.title}.`,
+    title: crackTitle,
+    description: crackDesc,
+    keywords: [
+      `${game.title} Crack Status`,
+      `${game.title} CrackWatch`,
+      `${game.title} IsItCracked`,
+      `${game.title} DRM`,
+      badge.drmProtection,
+      ...(badge.sceneGroup ? [badge.sceneGroup] : []),
+      ...SIMILAR_SITE_KEYWORDS,
+    ],
     alternates: { canonical: canonicalUrl },
-    openGraph: {
-      title: `${game.title} Crack Status (${statusUpper}) & Scene DRM Report`,
-      description: `Check whether ${game.title} is cracked, DRM-free, or actively protected, plus scene group releases, days-to-crack telemetry, and frame-pacing analysis.`,
+    ...buildOpenGraphAndTwitter({
+      title: crackTitle,
+      description: crackDesc,
       url: canonicalUrl,
-      images: [
-        {
-          url: getSafeGameCover(game.coverUrl, game.slug || game.title),
-        },
-      ],
-    },
+      imageUrl: coverImg,
+      alt: `${game.title} Crack Status & DRM Report`,
+    }),
   };
 }
 
@@ -115,7 +144,7 @@ export function GameCrackStatusReport({
               size="small"
               sx={{ fontWeight: 800, mb: 1.5 }}
             />
-            <Typography variant="h4" sx={{ fontWeight: 900, mb: 1 }}>
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 900, mb: 1 }}>
               PC Crack &amp; DRM Tracking Not Applicable
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3, maxWidth: 680 }}>

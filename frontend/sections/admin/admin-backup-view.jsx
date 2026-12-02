@@ -26,6 +26,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
@@ -247,12 +248,21 @@ export function AdminBackupView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               PRIMARY DATABASE STORAGE
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#14B8A6' }}>
-              {overview?.databaseSizeMb ?? 0} MB
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              {overview?.databaseTablesCount ?? 20} tables healthy
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={92} height={38} sx={{ my: 0.75 }} />
+                <Skeleton variant="text" width="60%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#14B8A6' }}>
+                  {overview?.databaseSizeMb ?? 0} MB
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
+                  {overview?.databaseTablesCount ?? 20} tables healthy
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
 
@@ -261,9 +271,13 @@ export function AdminBackupView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               STORED SNAPSHOT ARCHIVES
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              {(meta.total || backups.length).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={76} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
+                {(meta.total || backups.length).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               GZIP compressed in storage/backups
             </Typography>
@@ -275,9 +289,13 @@ export function AdminBackupView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               SERVER UPTIME
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
-              {overview?.serverUptimeHours ?? 0}h
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={76} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
+                {overview?.serverUptimeHours ?? 0}h
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               Active Platform Core Process
             </Typography>

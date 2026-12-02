@@ -29,6 +29,7 @@ import Tooltip from '@mui/material/Tooltip';
 import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
 import Avatar from '@mui/material/Avatar';
+import Skeleton from '@mui/material/Skeleton';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -216,9 +217,13 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
                 <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   TOTAL SQUAD LOBBIES
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5 }}>
-                  {totalRooms}
-                </Typography>
+                {loading ? (
+                  <Skeleton variant="rounded" width={72} height={36} sx={{ mt: 0.75 }} />
+                ) : (
+                  <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5 }}>
+                    {totalRooms}
+                  </Typography>
+                )}
               </Box>
               <Avatar
                 sx={{
@@ -249,9 +254,13 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
                 <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   ACTIVE OPEN SLOTS
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'success.main' }}>
-                  {stats.open}
-                </Typography>
+                {loading ? (
+                  <Skeleton variant="rounded" width={72} height={36} sx={{ mt: 0.75 }} />
+                ) : (
+                  <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'success.main' }}>
+                    {stats.open}
+                  </Typography>
+                )}
               </Box>
               <Avatar
                 sx={{
@@ -282,9 +291,13 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
                 <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   IN MATCH / FULL
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'warning.main' }}>
-                  {stats.inGame + stats.full}
-                </Typography>
+                {loading ? (
+                  <Skeleton variant="rounded" width={72} height={36} sx={{ mt: 0.75 }} />
+                ) : (
+                  <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'warning.main' }}>
+                    {stats.inGame + stats.full}
+                  </Typography>
+                )}
               </Box>
               <Avatar
                 sx={{
@@ -315,9 +328,13 @@ export function AdminSquadsView({ embedded = false }: AdminSquadsViewProps) {
                 <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   CLOSED LOBBIES
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'text.primary' }}>
-                  {stats.closed}
-                </Typography>
+                {loading ? (
+                  <Skeleton variant="rounded" width={72} height={36} sx={{ mt: 0.75 }} />
+                ) : (
+                  <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'text.primary' }}>
+                    {stats.closed}
+                  </Typography>
+                )}
               </Box>
               <Avatar
                 sx={{

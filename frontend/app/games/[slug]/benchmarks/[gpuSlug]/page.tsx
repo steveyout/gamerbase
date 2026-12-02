@@ -40,6 +40,13 @@ import {
   GpuProductJsonLd,
 } from 'src/components/seo/schema-markup';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 
 export const revalidate = 86400; // 24-hour Incremental Static Regeneration
 
@@ -81,11 +88,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const avg1440p = data.resolutionMetrics?.find((m: any) => m.resolution === '1440p')?.avgFps || 65;
   const low1440p = data.resolutionMetrics?.find((m: any) => m.resolution === '1440p')?.onePercentLow || 50;
 
-  const canonicalUrl = `https://gamerbase.co/games/${slug}/benchmarks/${gpuSlug}`;
+  const canonicalUrl = `${SITE_URL}/games/${slug}/benchmarks/${gpuSlug}/`;
+  const title = clampTitle(`${gameTitle} on ${gpuName} FPS Benchmark`);
+  const description = clampDescription(
+    `${gpuName} FPS benchmarks & 1% lows in ${gameTitle}: ${avg1440p} avg FPS and ${low1440p} 1% low at 1440p, plus CPU pairings.`
+  );
+  const coverImg = data.game.coverUrl || `${SITE_URL}/icon-512.png`;
 
   return {
-    title: `${gameTitle} on ${gpuName}: FPS Benchmark & 1% Lows`,
-    description: `Comprehensive ${gpuName} frametimes in ${gameTitle}. Average FPS: ${avg1440p} FPS at 1440p with 1% lows of ${low1440p} FPS. Verified stutter diagnostics and CPU pairings.`,
+    title,
+    description,
+    keywords: [
+      `${gameTitle} ${gpuName} FPS`,
+      `${gameTitle} Benchmarks`,
+      ...SIMILAR_SITE_KEYWORDS,
+    ],
     alternates: {
       canonical: canonicalUrl,
     },
@@ -100,25 +117,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         'max-snippet': -1,
       },
     },
-    openGraph: {
-      title: `${gameTitle} on ${gpuName} - Benchmarks & Frametime Stability`,
-      description: `Tested benchmarks for ${gpuName} in ${gameTitle}. 1080p, 1440p, and 4K frame pacing analysis.`,
+    ...buildOpenGraphAndTwitter({
+      title,
+      description,
       url: canonicalUrl,
-      images: [
-        {
-          url: data.game.coverUrl || '/assets/gamerbase-app-icon.jpg',
-          width: 600,
-          height: 800,
-          alt: `${gameTitle} with ${gpuName}`,
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${gameTitle} on ${gpuName} Benchmark | GamerBase`,
-      description: `Real-world FPS benchmarks for ${gpuName} in ${gameTitle}. 1440p Avg: ${avg1440p} FPS.`,
-      images: [data.game.coverUrl || '/assets/gamerbase-app-icon.jpg'],
-    },
+      imageUrl: coverImg,
+      alt: `${gameTitle} with ${gpuName}`,
+    }),
   };
 }
 

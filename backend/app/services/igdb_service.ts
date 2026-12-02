@@ -50,6 +50,18 @@ class IgdbService {
 
   private readonly IGDB_API_URL = 'https://api.igdb.com/v4'
   private readonly TWITCH_OAUTH_URL = 'https://id.twitch.tv/oauth2/token'
+  private readonly ISITCRACKED_SUPABASE_URL = 'https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games'
+  private readonly ISITCRACKED_SUPABASE_KEY =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxodmtua3JmaGVoY2NsemxhYnNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzM0MTksImV4cCI6MjA5NDQ0OTQxOX0.B7YOW_hpn2zHxR-sfHgiNgqidpfESwJpixLrh-MevE8'
+  private readonly IGDB_GAME_FIELDS = `
+      fields id, name, slug, summary, storyline, first_release_date,
+             genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
+             cover.image_id, screenshots.image_id, artworks.image_id,
+             videos.video_id, videos.name,
+             total_rating, rating, aggregated_rating,
+             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
+             websites.url, websites.category, collection.name;
+  `
 
   public getWebsiteCategoryName(category?: number, url?: string): string {
     const u = (url || '').toLowerCase()
@@ -267,17 +279,63 @@ class IgdbService {
   }
 
   /**
+   * Canonical lowercase alphanumeric title key used to detect duplicate games
+   * across apostrophe variants, punctuation, and extra whitespace.
+   */
+  public normalizeTitleKey(title: string): string {
+    return (title || '')
+      .replace(/[’‘`´]/g, "'")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+  }
+
+  /**
+   * Finds an existing persisted Game row matching by IGDB ID, case-insensitive slug,
+   * or normalized title (merging unlinked scraped rows without colliding distinct remakes).
+   */
+  public async findExistingGameMatch(input: {
+    igdbId?: number | null
+    slug?: string | null
+    title?: string | null
+  }): Promise<Game | null> {
+    if (input.igdbId) {
+      const byIgdb = await Game.query().where('igdb_id', input.igdbId).first()
+      if (byIgdb) return byIgdb
+    }
+
+    const cleanSlug = (input.slug || '').trim().toLowerCase()
+    if (cleanSlug) {
+      const bySlug = await Game.query().whereRaw('lower(trim(slug)) = ?', [cleanSlug]).first()
+      if (bySlug) return bySlug
+    }
+
+    const normTitle = this.normalizeTitleKey(input.title || '')
+    if (normTitle) {
+      const byTitleCandidates = await Game.query()
+        .whereRaw("btrim(regexp_replace(lower(title), '[^a-z0-9]+', ' ', 'g')) = ?", [normTitle])
+        .orderByRaw('CASE WHEN igdb_id IS NOT NULL THEN 0 ELSE 1 END ASC, id ASC')
+
+      for (const candidate of byTitleCandidates) {
+        if (input.igdbId) {
+          if (candidate.igdbId === null || candidate.igdbId === input.igdbId) {
+            return candidate
+          }
+        } else {
+          return candidate
+        }
+      }
+    }
+
+    return null
+  }
+
+  /**
    * Fetch popular / highly rated games
    */
   public async getPopularGames(limit = 12): Promise<IgdbGameResult[]> {
     const apicalypse = `
-      fields id, name, slug, summary, storyline, first_release_date,
-             genres.name, involved_companies.company.name, involved_companies.developer, involved_companies.publisher,
-             cover.image_id, screenshots.image_id, artworks.image_id,
-             videos.video_id, videos.name,
-             total_rating, rating, aggregated_rating,
-             game_modes.name, player_perspectives.name, platforms.name, platforms.abbreviation, themes.name,
-             websites.url, websites.category, collection.name;
+      ${this.IGDB_GAME_FIELDS}
       where total_rating != null & rating_count > 20;
       sort total_rating desc;
       limit ${limit};
@@ -286,30 +344,213 @@ class IgdbService {
   }
 
   /**
-   * Synchronize an IGDB game record into GamerBase's local database (PostgreSQL)
+   * Fetch recent and soon-to-release PC games (platform 6) ordered newest first.
    */
-  /**
-   * Batch synchronize popular or recent games from IGDB into GamerBase's database
-   */
-  public async syncBatchGamesFromIgdb(limit = 20): Promise<{ count: number; games: Array<{ id: number; title: string; slug: string }> }> {
-    const popular = await this.getPopularGames(limit)
-    const synced: Array<{ id: number; title: string; slug: string }> = []
+  public async getRecentPcGames(limit = 50, offset = 0): Promise<IgdbGameResult[]> {
+    const nowSec = Math.floor(Date.now() / 1000)
+    const eighteenMonthsAgoSec = nowSec - 18 * 30 * 86400
+    const thirtyDaysAheadSec = nowSec + 30 * 86400
+    const apicalypse = `
+      ${this.IGDB_GAME_FIELDS}
+      where platforms = (6) & cover != null & version_parent = null & first_release_date >= ${eighteenMonthsAgoSec} & first_release_date <= ${thirtyDaysAheadSec};
+      sort first_release_date desc;
+      limit ${limit};
+      offset ${offset};
+    `
+    return this.executeQuery<IgdbGameResult>('games', apicalypse)
+  }
 
-    for (const g of popular) {
+  /**
+   * Fetch popular / most-rated PC games across catalog history for unpersisted backfill.
+   */
+  public async getPopularPcGames(limit = 50, offset = 0): Promise<IgdbGameResult[]> {
+    const apicalypse = `
+      ${this.IGDB_GAME_FIELDS}
+      where platforms = (6) & cover != null & version_parent = null & total_rating != null & rating_count >= 15;
+      sort total_rating_count desc;
+      limit ${limit};
+      offset ${offset};
+    `
+    return this.executeQuery<IgdbGameResult>('games', apicalypse)
+  }
+
+  /**
+   * Fetch highly hyped / anticipated upcoming PC games for early discovery & DRM tracking.
+   */
+  public async getHypedPcGames(limit = 50, offset = 0): Promise<IgdbGameResult[]> {
+    const apicalypse = `
+      ${this.IGDB_GAME_FIELDS}
+      where platforms = (6) & cover != null & version_parent = null & hypes >= 10;
+      sort hypes desc;
+      limit ${limit};
+      offset ${offset};
+    `
+    return this.executeQuery<IgdbGameResult>('games', apicalypse)
+  }
+
+  /**
+   * Batch synchronize unpersisted recent, popular, and hyped PC games from IGDB
+   * plus tracked IsItCracked releases, resolving crack telemetry alongside persistence.
+   */
+  public async syncBatchGamesFromIgdb(limit = 40): Promise<{
+    count: number
+    newlyPersistedCount: number
+    cracksSyncedCount: number
+    games: Array<{ id: number; title: string; slug: string }>
+  }> {
+    const existingRows = await Game.query().select('igdbId', 'slug', 'title')
+    const existingIgdbIds = new Set<number>()
+    const existingSlugs = new Set<string>()
+    const existingNormTitles = new Set<string>()
+
+    for (const row of existingRows) {
+      if (row.igdbId) existingIgdbIds.add(row.igdbId)
+      if (row.slug) existingSlugs.add(row.slug.trim().toLowerCase())
+      const norm = this.normalizeTitleKey(row.title)
+      if (norm) existingNormTitles.add(norm)
+    }
+
+    const isKnownCandidate = (candidate: { id?: number | null; slug?: string | null; name?: string | null }) => {
+      if (candidate.id && existingIgdbIds.has(candidate.id)) return true
+      const cleanSlug = (candidate.slug || '').trim().toLowerCase()
+      if (cleanSlug && existingSlugs.has(cleanSlug)) return true
+      const norm = this.normalizeTitleKey(candidate.name || '')
+      return Boolean(norm && existingNormTitles.has(norm))
+    }
+
+    const markCandidateSeen = (candidate: { id?: number | null; slug?: string | null; name?: string | null }) => {
+      if (candidate.id) existingIgdbIds.add(candidate.id)
+      const cleanSlug = (candidate.slug || '').trim().toLowerCase()
+      if (cleanSlug) existingSlugs.add(cleanSlug)
+      const norm = this.normalizeTitleKey(candidate.name || '')
+      if (norm) existingNormTitles.add(norm)
+    }
+
+    const igdbSlotCap = limit > 8 ? Math.max(1, limit - 5) : limit
+    const recentTarget = Math.max(1, Math.ceil(igdbSlotCap * 0.4))
+    const selectedIgdb: IgdbGameResult[] = []
+
+    const collectFromPages = async (
+      fetcher: (pageLimit: number, offset: number) => Promise<IgdbGameResult[]>,
+      maxPages: number,
+      targetTotal: number
+    ) => {
+      for (let page = 0; page < maxPages && selectedIgdb.length < targetTotal; page++) {
+        const pageItems = await fetcher(50, page * 50)
+        if (!pageItems || pageItems.length === 0) break
+        for (const item of pageItems) {
+          if (selectedIgdb.length >= targetTotal) break
+          if (!item?.id || !item?.name || isKnownCandidate(item)) continue
+          markCandidateSeen(item)
+          selectedIgdb.push(item)
+        }
+        if (pageItems.length < 50) break
+      }
+    }
+
+    // 1. Recent PC releases (~40% of IGDB batch)
+    await collectFromPages((l, o) => this.getRecentPcGames(l, o), 3, recentTarget)
+    // 2. Popular/top-rated PC catalog backfill (skips already-persisted pages via offset)
+    await collectFromPages((l, o) => this.getPopularPcGames(l, o), 8, igdbSlotCap)
+    // 3. Hyped upcoming/anticipated PC titles
+    await collectFromPages((l, o) => this.getHypedPcGames(l, o), 3, igdbSlotCap)
+
+    const synced: Array<{ id: number; title: string; slug: string }> = []
+    let cracksSyncedCount = 0
+
+    for (const g of selectedIgdb) {
       try {
-        const game = await this.syncGameToDatabase(g.id)
+        const game = await this.syncGameToDatabase(g.id, g, { syncCrack: true })
         synced.push({ id: game.id, title: game.title, slug: game.slug })
+        if (getGamePlatformInfo(game).isPc) {
+          cracksSyncedCount++
+        }
       } catch (err: any) {
         console.warn(`[IGDB Batch] Failed to sync game #${g.id} (${g.name}): ${err.message}`)
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+
+    // 4. Backfill unpersisted PC games directly from live IsItCracked telemetry
+    const backfillTarget = Math.min(10, Math.max(5, limit - synced.length))
+    if (backfillTarget > 0) {
+      try {
+        const isItRes = await axios.get(
+          `${this.ISITCRACKED_SUPABASE_URL}?select=*&order=release_date.desc.nullslast&limit=100`,
+          {
+            headers: {
+              apikey: this.ISITCRACKED_SUPABASE_KEY,
+              Authorization: `Bearer ${this.ISITCRACKED_SUPABASE_KEY}`,
+            },
+            timeout: 10000,
+          }
+        )
+
+        if (isItRes.status === 200 && Array.isArray(isItRes.data)) {
+          let addedBackfill = 0
+          for (const row of isItRes.data) {
+            if (addedBackfill >= backfillTarget) break
+            const rawTitle = String(row?.title || '').trim()
+            if (!rawTitle || rawTitle.length < 2) continue
+
+            const rowSlug = rawTitle
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/(^-|-$)+/g, '')
+            if (!rowSlug) continue
+
+            if (isKnownCandidate({ slug: rowSlug, name: rawTitle })) continue
+            markCandidateSeen({ slug: rowSlug, name: rawTitle })
+
+            try {
+              const game = await this.createScrapedGameWithArtwork({
+                title: rawTitle,
+                slug: rowSlug,
+                description: row?.description || null,
+                fallbackDescription:
+                  'PC video game tracked for DRM anti-tamper, scene status, and hardware performance benchmarks.',
+                releaseDateIso: row?.release_date || row?.crack_date || null,
+                externalCoverUrl: row?.cover_url || row?.cover_image || row?.image_url || null,
+                externalBannerUrl: row?.cover_url || row?.cover_image || row?.image_url || null,
+              })
+
+              if (getGamePlatformInfo(game).isPc) {
+                try {
+                  await this.findCrackForGame(game, true)
+                  cracksSyncedCount++
+                } catch {}
+              }
+
+              synced.push({ id: game.id, title: game.title, slug: game.slug })
+              addedBackfill++
+            } catch (err: any) {
+              console.warn(`[IsItCracked Backfill] Failed to persist "${rawTitle}": ${err.message}`)
+            }
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[IsItCracked Backfill] Query failed: ${err.message}`)
       }
     }
 
     await redisService.delPattern('games:*')
-    return { count: synced.length, games: synced }
+    await redisService.delPattern('cracks:*')
+    await redisService.del('platform:stats:v3')
+    await redisService.delPattern('admin:stats*')
+    return {
+      count: synced.length,
+      newlyPersistedCount: synced.length,
+      cracksSyncedCount,
+      games: synced,
+    }
   }
 
-  public async syncGameToDatabase(igdbId: number): Promise<Game> {
-    const igdbGame = await this.getGameById(igdbId)
+  public async syncGameToDatabase(
+    igdbId: number,
+    prefetchedGame?: IgdbGameResult | null,
+    options?: { syncCrack?: boolean }
+  ): Promise<Game> {
+    const igdbGame = prefetchedGame || (await this.getGameById(igdbId))
     if (!igdbGame) {
       throw new Error(`Game with IGDB ID ${igdbId} not found`)
     }
@@ -335,29 +576,27 @@ class IgdbService {
       ? Math.round(igdbGame.rating) / 10
       : 8.5
 
-    const igdbMeta = {
-      gameModes: (igdbGame.game_modes || []).map((m) => m.name).filter(Boolean),
-      playerPerspectives: (igdbGame.player_perspectives || []).map((p) => p.name).filter(Boolean),
-      platforms: (igdbGame.platforms || []).map((p) => p.name).filter(Boolean),
-      themes: (igdbGame.themes || []).map((t) => t.name).filter(Boolean),
-      websites: (igdbGame.websites || []).map((w) => ({
-        category: w.category,
-        categoryName: this.getWebsiteCategoryName(w.category, w.url),
-        url: w.url,
-      })),
-      franchise: igdbGame.collection?.name || null,
-    }
+    const igdbMeta = this.extractIgdbMeta(igdbGame)
 
-    // Upsert into games table
-    let game = await Game.query().where('igdb_id', igdbId).first()
-
-    if (!game) {
-      game = await Game.query().where('slug', igdbGame.slug).first()
-    }
+    // Deduplicated lookup into games table
+    let game = await this.findExistingGameMatch({
+      igdbId,
+      slug: igdbGame.slug,
+      title: igdbGame.name,
+    })
 
     if (game) {
       game.title = igdbGame.name
-      game.slug = igdbGame.slug
+      const desiredSlug = (igdbGame.slug || '').trim().toLowerCase()
+      if (desiredSlug && game.slug.trim().toLowerCase() !== desiredSlug) {
+        const slugConflict = await Game.query()
+          .whereRaw('lower(trim(slug)) = ?', [desiredSlug])
+          .whereNot('id', game.id)
+          .first()
+        if (!slugConflict) {
+          game.slug = igdbGame.slug
+        }
+      }
       game.description = igdbGame.summary || igdbGame.storyline || game.description
       if (releaseDate) game.releaseDate = releaseDate
       game.genre = genre
@@ -367,7 +606,9 @@ class IgdbService {
       if (bannerUrl) game.bannerUrl = bannerUrl
       game.metacriticScore = metacriticScore
       game.userRating = userRating
-      game.igdbId = igdbId
+      if (!game.igdbId || game.igdbId === igdbId) {
+        game.igdbId = igdbId
+      }
       game.igdbMeta = igdbMeta
       await game.save()
     } else {
@@ -399,6 +640,14 @@ class IgdbService {
     if (platformInfo.isPc && existingReqs.length === 0) {
       const resolvedReqs = this.resolveSystemRequirementsForGame(game)
       await GameRequirement.createMany(resolvedReqs.map((r) => ({ gameId: game.id, ...r })))
+    }
+
+    if (options?.syncCrack && platformInfo.isPc) {
+      try {
+        await this.findCrackForGame(game)
+      } catch (err: any) {
+        console.warn(`[IGDB Sync] Crack lookup failed for ${game.title}: ${err.message}`)
+      }
     }
 
     await game.load('requirements')
@@ -1072,40 +1321,66 @@ class IgdbService {
     return `${days} Days`
   }
 
-  private isCrackTitleMatch(requestedTitle: string, candidateTitle?: string | null): boolean {
-    if (!candidateTitle) return false
-    const stopwords = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'to', 'for', 'on', 'at', 'by', 'with'])
-    const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const tokenize = (s: string) =>
+  public scoreCrackTitleMatch(requestedTitle: string, candidateTitle?: string | null): number {
+    if (!candidateTitle) return 0
+    const normalizeQuotes = (s: string) =>
       (s || '')
+        .replace(/[’‘`´]/g, "'")
+        .replace(/[“”]/g, '"')
+        .trim()
+
+    const reqClean = normalizeQuotes(requestedTitle)
+    const candClean = normalizeQuotes(candidateTitle)
+    const stopwords = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'to', 'for', 'on', 'at', 'by', 'with'])
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+    const tokenize = (s: string) =>
+      s
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, ' ')
         .trim()
         .split(/\s+/)
         .filter((t) => t && !stopwords.has(t))
 
-    const reqNorm = norm(requestedTitle)
-    const candNorm = norm(candidateTitle)
-    if (!reqNorm || !candNorm) return false
-    if (reqNorm === candNorm) return true
+    const reqNorm = norm(reqClean)
+    const candNorm = norm(candClean)
+    if (!reqNorm || !candNorm) return 0
+    if (reqNorm === candNorm) return 100
+
+    const reqTokens = tokenize(reqClean)
+    const candTokens = tokenize(candClean)
+    const candSet = new Set(candTokens)
+    if (reqTokens.length === 0) return 0
+
+    const isDlcLike = /\b(expansion|dlc|soundtrack|ost|demo|season pass|starter pack|upgrade pack|artbook|bonus pack)\b/i
+    const dlcPenalty = !isDlcLike.test(reqClean) && isDlcLike.test(candClean) ? 45 : 0
+    const pipePenalty = !reqClean.includes('|') && candClean.includes('|') ? 15 : 0
+
+    const matched = reqTokens.filter((t) => candSet.has(t)).length
+    const reqCoverage = matched / reqTokens.length
+    const candCoverage = matched / Math.max(candSet.size, 1)
+
+    let score = 0
     if (Math.min(reqNorm.length, candNorm.length) >= 5 && (reqNorm.includes(candNorm) || candNorm.includes(reqNorm))) {
-      return true
+      const lenRatio = Math.min(reqNorm.length, candNorm.length) / Math.max(reqNorm.length, candNorm.length)
+      score = Math.round(70 + 25 * lenRatio)
+    } else if (reqTokens.length === 1) {
+      if (matched === 1 && candSet.size <= 2) {
+        score = candSet.size === 1 ? 95 : 75
+      }
+    } else if (reqCoverage >= 0.6 && candCoverage >= 0.45) {
+      score = Math.round((reqCoverage * 0.6 + candCoverage * 0.4) * 92)
     }
 
-    const reqTokens = tokenize(requestedTitle)
-    const candTokens = new Set(tokenize(candidateTitle))
-    if (reqTokens.length === 0) return false
-    const matched = reqTokens.filter((t) => candTokens.has(t)).length
-    if (reqTokens.length === 1) return matched === 1 && candTokens.size <= 2
-    return matched / reqTokens.length >= 0.6 && matched / Math.max(candTokens.size, 1) >= 0.5
+    return Math.max(0, score - dlcPenalty - pipePenalty)
   }
 
   /**
    * Resolves verified scene release and DRM status for a game using:
-   * 1. Built-in verified scene knowledge base & unreleased guard
-   * 2. IsItCracked Supabase API with strict title & hypervisor/fake-group filtering
-   * 3. Google Gemini AI neural classification
-   * 4. Smart fallback based on single-player vs online-only metadata
+   * 1. Pre-launch unreleased / always-online multiplayer guards
+   * 2. Live IsItCracked Supabase API FIRST (with apostrophe wildcarding & exact-over-DLC scoring)
+   * 3. Curated verified scene knowledge base (when live telemetry has no match)
+   * 4. Google Gemini AI neural classification
+   * 5. Smart fallback based on single-player vs online-only metadata
    */
   public async resolveCrackIntel(
     rawTitle: string,
@@ -1138,8 +1413,8 @@ class IgdbService {
       notes: string
     }
 
-    const verifiedKb: KbEntry[] = [
-      // --- Unreleased / Pre-Launch Titles (check before generic franchise rules) ---
+    // 1. Hard Pre-Launch Unreleased & Always-Online Guards (must precede live store/tracker telemetry)
+    const hardGuards: KbEntry[] = [
       {
         match: /\b(grand theft auto vi|grand theft auto 6|gta\s*(?:vi|6))\b|grand-theft-auto-6\b/,
         status: 'uncracked',
@@ -1148,7 +1423,7 @@ class IgdbService {
         notes: 'Grand Theft Auto VI has not released on PC yet.',
       },
       {
-        match: /\b(the witcher iv|witcher 4|subnautica 2|borderlands 4|crimson desert|football manager 27|ea sports fc 27|madden nfl 27|planet zoo 2|city car driving 2\.0|witchspire|starseeker: astroneer|spacecraft|dead by daylight: jason|ace combat 8)\b/,
+        match: /\b(the witcher iv|witcher 4|subnautica 2|ea sports fc 27|madden nfl 27|city car driving 2\.0|witchspire|starseeker: astroneer|ace combat 8)\b/,
         status: 'uncracked',
         drmProtection: 'Unreleased / Pre-Launch',
         sceneGroup: null,
@@ -1161,7 +1436,156 @@ class IgdbService {
         sceneGroup: null,
         notes: 'Not released natively on PC.',
       },
+      {
+        match: /\b(helldivers 2|call of duty|diablo iv|valorant|apex legends|fortnite|overwatch 2|marvel rivals|path of exile 2|arc raiders|the finals)\b/,
+        status: 'uncracked',
+        drmProtection: 'Kernel Anti-Cheat (Online-Only)',
+        sceneGroup: null,
+        notes: 'Always-online multiplayer / live-service title requiring active authentication servers.',
+      },
+    ]
 
+    for (const guard of hardGuards) {
+      if (guard.match.test(combinedLower)) {
+        return {
+          status: guard.status,
+          drmProtection: guard.drmProtection,
+          sceneGroup: null,
+          crackDate: null,
+          notes: guard.notes,
+        }
+      }
+    }
+
+    // Future release check: unreleased titles (> 7 days in future) must never be marked cracked
+    if (gameContext?.releaseDate?.isValid && gameContext.releaseDate > DateTime.now().plus({ days: 7 })) {
+      return {
+        status: 'uncracked',
+        drmProtection: 'Unreleased / Pre-Launch',
+        sceneGroup: null,
+        crackDate: null,
+        notes: `Scheduled for release on ${gameContext.releaseDate.toISODate()}. Awaiting PC launch.`,
+      }
+    }
+
+    // 2. Query Live IsItCracked Telemetry FIRST with apostrophe wildcards & exact-over-DLC scoring
+    const variations: string[] = []
+    const addVariation = (v: string) => {
+      const clean = (v || '').trim()
+      if (clean && !variations.includes(clean)) variations.push(clean)
+    }
+
+    addVariation(cleanTitle)
+
+    // Strip edition / DLC suffixes
+    const stripped = cleanTitle
+      .replace(/\s*[-:]\s*(Game of the Year Edition|GOTY|Remastered|Special Edition|Premium Edition|Complete Edition|The Nextgen Edition|Director's Cut|Ultimate Edition|Premium Online Edition).*/i, '')
+      .trim()
+    if (stripped) addVariation(stripped)
+
+    // Wildcard punctuation/apostrophes so straight "'" matches curly "’" in PostgREST ilike
+    for (const v of [...variations]) {
+      const wildcarded = v
+        .replace(/['’‘"`´:!,-]+/g, '*')
+        .replace(/\s*\*\s*/g, '*')
+        .replace(/\*+/g, '*')
+        .replace(/^\*|\*$/g, '')
+        .trim()
+      if (wildcarded) addVariation(wildcarded)
+    }
+
+    // Grand Theft Auto <-> GTA
+    if (cleanTitle.toLowerCase().includes('grand theft auto')) {
+      addVariation(cleanTitle.replace(/Grand Theft Auto/gi, 'GTA'))
+      if (stripped) addVariation(stripped.replace(/Grand Theft Auto/gi, 'GTA'))
+    } else if (cleanTitle.toLowerCase().startsWith('gta ')) {
+      addVariation(cleanTitle.replace(/^GTA /gi, 'Grand Theft Auto '))
+    }
+
+    // Roman numeral conversion
+    const romanMap: Record<string, string> = { ' VI': ' 6', ' V': ' 5', ' IV': ' 4', ' III': ' 3', ' II': ' 2' }
+    for (const v of [...variations]) {
+      for (const [rom, num] of Object.entries(romanMap)) {
+        if (v.includes(rom)) {
+          addVariation(v.replace(new RegExp(rom, 'g'), num))
+        }
+      }
+    }
+
+    let bestRow: any = null
+    let bestScore = 0
+
+    for (const queryTerm of variations.slice(0, 5)) {
+      try {
+        const response = await axios.get(
+          `${this.ISITCRACKED_SUPABASE_URL}?title=ilike.*${encodeURIComponent(queryTerm)}*&select=*&limit=10`,
+          {
+            headers: {
+              'apikey': this.ISITCRACKED_SUPABASE_KEY,
+              'Authorization': `Bearer ${this.ISITCRACKED_SUPABASE_KEY}`,
+            },
+            timeout: 10000,
+          }
+        )
+
+        if (response.status === 200 && Array.isArray(response.data) && response.data.length > 0) {
+          for (const row of response.data) {
+            const score = this.scoreCrackTitleMatch(cleanTitle, row?.title)
+            if (score > bestScore) {
+              bestScore = score
+              bestRow = row
+            }
+          }
+          if (bestScore >= 95) break
+        }
+      } catch {
+        // continue to next alias variation
+      }
+    }
+
+    if (bestRow && bestScore >= 60) {
+      const drmProtection = String(bestRow.drm_protection || 'Steam DRM').trim() || 'Steam DRM'
+      const cleanStatus = this.normalizeCrackStatus(bestRow.status, drmProtection, bestRow.scene_group)
+      const rawGroup = String(bestRow.scene_group || '').trim()
+      const validGroup =
+        rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
+
+      if (cleanStatus === 'uncracked') {
+        return {
+          status: 'uncracked',
+          drmProtection:
+            String(bestRow.status || '').toLowerCase() === 'unreleased'
+              ? 'Unreleased / Pre-Launch'
+              : /hypervisor/i.test(String(bestRow.status || ''))
+                ? `${drmProtection} (Hypervisor Only)`
+                : drmProtection,
+          sceneGroup: null,
+          crackDate: null,
+          notes:
+            bestRow.description ||
+            `Verified uncracked / protected (${drmProtection}) from live IsItCracked telemetry for ${cleanTitle}.`,
+        }
+      }
+
+      const parsedCrackDate = bestRow.crack_date ? DateTime.fromISO(bestRow.crack_date) : null
+      const safeCrackDate =
+        parsedCrackDate && parsedCrackDate.isValid
+          ? parsedCrackDate
+          : gameContext?.releaseDate?.isValid
+            ? gameContext.releaseDate
+            : null
+
+      return {
+        status: cleanStatus,
+        drmProtection,
+        sceneGroup: validGroup || (cleanStatus === 'drm_free' ? 'GOG / Native' : 'RUNE'),
+        crackDate: safeCrackDate,
+        notes: bestRow.description || `DRM status verified from live IsItCracked telemetry for ${cleanTitle}`,
+      }
+    }
+
+    // 3. Offline Curated Scene Knowledge Base Fallback (only when IsItCracked has no match)
+    const verifiedKb: KbEntry[] = [
       // --- DRM-Free Flagships (GOG / Native) ---
       {
         match: /\bwitcher 3\b/,
@@ -1219,34 +1643,13 @@ class IgdbService {
         notes: 'Official DRM-Free build available with zero activation locks.',
       },
 
-      // --- Verified Uncracked Active Denuvo & Online-Only Titles ---
-      {
-        match: /\b(black myth|wukong)\b/,
-        status: 'uncracked',
-        drmProtection: 'Denuvo v18 + VMProtect',
-        sceneGroup: null,
-        notes: 'Protected by Denuvo v18 and VMProtect. Currently uncracked.',
-      },
-      {
-        match: /\bdragon'?s? dogma 2\b/,
-        status: 'uncracked',
-        drmProtection: 'Denuvo v18 + VMProtect',
-        sceneGroup: null,
-        notes: 'Protected by Denuvo v18 and VMProtect. Currently uncracked.',
-      },
+      // --- Verified Uncracked Active Denuvo Fallback ---
       {
         match: /\b(final fantasy xvi|final fantasy 16)\b/,
         status: 'uncracked',
         drmProtection: 'Denuvo v18',
         sceneGroup: null,
         notes: 'Protected by Denuvo v18. Currently uncracked.',
-      },
-      {
-        match: /\bstar wars outlaws\b/,
-        status: 'uncracked',
-        drmProtection: 'Denuvo v18 + Ubisoft Connect + VMProtect',
-        sceneGroup: null,
-        notes: 'Protected by Denuvo v18, Ubisoft Connect, and VMProtect. Uncracked.',
       },
       {
         match: /\b(ea sports fc\s*(?:24|25|26)|fifa 23)\b/,
@@ -1291,25 +1694,18 @@ class IgdbService {
         notes: 'SEGA title protected by Denuvo Anti-Tamper. Uncracked.',
       },
       {
-        match: /\b(persona 3 reload|persona 5 royal|metaphor:\s*refantazio|sonic x shadow|sonic racing:\s*crossworlds|shinobi:\s*art of vengeance|hello kitty island adventure)\b/,
+        match: /\b(persona 5 royal|sonic racing:\s*crossworlds|shinobi:\s*art of vengeance|hello kitty island adventure)\b/,
         status: 'uncracked',
         drmProtection: 'Denuvo',
         sceneGroup: null,
         notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
       },
       {
-        match: /\b(monster hunter wilds|assassin'?s creed shadows|assassin'?s creed mirage|avatar:\s*frontiers of pandora|prince of persia:\s*the lost crown|anno 117|first berserker:\s*khazan|stellar blade)\b/,
+        match: /\b(monster hunter wilds|assassin'?s creed mirage|avatar:\s*frontiers of pandora|prince of persia:\s*the lost crown|anno 117|first berserker:\s*khazan)\b/,
         status: 'uncracked',
         drmProtection: 'Denuvo',
         sceneGroup: null,
         notes: 'Protected by Denuvo Anti-Tamper. Currently uncracked.',
-      },
-      {
-        match: /\b(helldivers 2|call of duty|diablo iv|valorant|apex legends|fortnite|overwatch 2|marvel rivals|path of exile 2|arc raiders|the finals)\b/,
-        status: 'uncracked',
-        drmProtection: 'Kernel Anti-Cheat (Online-Only)',
-        sceneGroup: null,
-        notes: 'Always-online multiplayer / live-service title requiring active authentication servers.',
       },
 
       // --- Verified Cracked Flagships ---
@@ -1675,6 +2071,8 @@ class IgdbService {
       },
     ]
 
+    // Remaining verified cracked fallback items stay inside verifiedKb below:
+    // (For loop executes verifiedKb cleanly if live IsItCracked had no match)
     for (const entry of verifiedKb) {
       if (entry.match.test(combinedLower)) {
         return {
@@ -1694,108 +2092,7 @@ class IgdbService {
       }
     }
 
-    // Future release check: unreleased titles must never be marked cracked
-    if (gameContext?.releaseDate?.isValid && gameContext.releaseDate > DateTime.now().plus({ days: 2 })) {
-      return {
-        status: 'uncracked',
-        drmProtection: 'Unreleased / Pre-Launch',
-        sceneGroup: null,
-        crackDate: null,
-        notes: `Scheduled for release on ${gameContext.releaseDate.toISODate()}. Awaiting PC launch.`,
-      }
-    }
-
-    // 2. Query IsItCracked Telemetry with smart title aliases
-    const variations: string[] = []
-    variations.push(cleanTitle)
-
-    // Strip edition / DLC suffixes
-    const stripped = cleanTitle
-      .replace(/\s*[-:]\s*(Game of the Year Edition|GOTY|Remastered|Special Edition|Premium Edition|Complete Edition|The Nextgen Edition|Director's Cut|Ultimate Edition|Premium Online Edition).*/i, '')
-      .trim()
-    if (stripped && stripped !== cleanTitle) variations.push(stripped)
-
-    // Grand Theft Auto <-> GTA
-    if (cleanTitle.toLowerCase().includes('grand theft auto')) {
-      variations.push(cleanTitle.replace(/Grand Theft Auto/gi, 'GTA'))
-      if (stripped) variations.push(stripped.replace(/Grand Theft Auto/gi, 'GTA'))
-    } else if (cleanTitle.toLowerCase().startsWith('gta ')) {
-      variations.push(cleanTitle.replace(/^GTA /gi, 'Grand Theft Auto '))
-    }
-
-    // Roman numeral conversion
-    const romanMap: Record<string, string> = { ' VI': ' 6', ' V': ' 5', ' IV': ' 4', ' III': ' 3', ' II': ' 2' }
-    for (const v of [...variations]) {
-      for (const [rom, num] of Object.entries(romanMap)) {
-        if (v.includes(rom)) {
-          variations.push(v.replace(new RegExp(rom, 'g'), num))
-        }
-      }
-    }
-
-    // Strip punctuation
-    for (const v of [...variations]) {
-      const noPunct = v.replace(/['":!-]/g, ' ').replace(/\s+/g, ' ').trim()
-      if (noPunct && !variations.includes(noPunct)) variations.push(noPunct)
-    }
-
-    for (const queryTerm of variations.slice(0, 4)) {
-      try {
-        const response = await axios.get(
-          `https://lhvknkrfhehcclzlabsl.supabase.co/rest/v1/games?title=ilike.*${encodeURIComponent(queryTerm)}*&select=*&limit=5`,
-          {
-            headers: {
-              'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxodmtua3JmaGVoY2NsemxhYnNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzM0MTksImV4cCI6MjA5NDQ0OTQxOX0.B7YOW_hpn2zHxR-sfHgiNgqidpfESwJpixLrh-MevE8',
-              'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxodmtua3JmaGVoY2NsemxhYnNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzM0MTksImV4cCI6MjA5NDQ0OTQxOX0.B7YOW_hpn2zHxR-sfHgiNgqidpfESwJpixLrh-MevE8',
-            },
-            timeout: 5000,
-          }
-        )
-
-        if (response.status === 200 && Array.isArray(response.data) && response.data.length > 0) {
-          const found = response.data.find((row: any) => this.isCrackTitleMatch(cleanTitle, row?.title))
-          if (found) {
-            const drmProtection = String(found.drm_protection || 'Steam DRM').trim() || 'Steam DRM'
-            const cleanStatus = this.normalizeCrackStatus(found.status, drmProtection, found.scene_group)
-            const rawGroup = String(found.scene_group || '').trim()
-            const validGroup =
-              rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
-
-            if (cleanStatus === 'uncracked') {
-              return {
-                status: 'uncracked',
-                drmProtection: String(found.status || '').toLowerCase() === 'unreleased' ? 'Unreleased / Pre-Launch' : drmProtection,
-                sceneGroup: null,
-                crackDate: null,
-                notes:
-                  found.description ||
-                  `Verified uncracked / protected (${drmProtection}) from live telemetry for ${cleanTitle}.`,
-              }
-            }
-
-            const parsedCrackDate = found.crack_date ? DateTime.fromISO(found.crack_date) : null
-            const safeCrackDate =
-              parsedCrackDate && parsedCrackDate.isValid
-                ? parsedCrackDate
-                : gameContext?.releaseDate?.isValid
-                  ? gameContext.releaseDate
-                  : null
-
-            return {
-              status: cleanStatus,
-              drmProtection,
-              sceneGroup: validGroup || (cleanStatus === 'drm_free' ? 'GOG / Native' : 'RUNE'),
-              crackDate: safeCrackDate,
-              notes: found.description || `DRM status verified from IsItCracked telemetry for ${cleanTitle}`,
-            }
-          }
-        }
-      } catch {
-        // continue
-      }
-    }
-
-    // 3. Fallback: Google Gemini AI Neural Classification
+    // 4. Fallback: Google Gemini AI Neural Classification
     try {
       const geminiResult = await AiIntelligenceService.queryGeminiForCrackStatus(cleanTitle)
       if (geminiResult && geminiResult.status) {
@@ -1989,7 +2286,7 @@ class IgdbService {
    * Checks persisted games in GamerBase database for their crack status and updates them accordingly.
    * Tracks checked games with checkedAt to avoid rechecking already checked games.
    */
-  public async syncCracksForPersistedGames(batchSize = 40): Promise<{ checkedCount: number; updatedCount: number }> {
+  public async syncCracksForPersistedGames(batchSize = 50): Promise<{ checkedCount: number; updatedCount: number }> {
     // 1. Delete junk cracks ({Undefined}, Search, Scene Releases Feed)
     await GameCrack.query()
       .whereIn('gameTitle', ['{Undefined}', 'Search', 'Scene Releases Feed'])
@@ -2042,7 +2339,7 @@ class IgdbService {
     // Also check any games that have NO GameCrack record at all
     const gamesWithoutCrack = await Game.query()
       .whereDoesntHave('crack', () => {})
-      .limit(10)
+      .limit(25)
 
     for (const g of gamesWithoutCrack) {
       if (!getGamePlatformInfo(g).isPc) continue
@@ -3046,6 +3343,42 @@ class IgdbService {
     const resolvedCoverUrl = igdbArtwork?.coverUrl || safeCover
     const resolvedBannerUrl = igdbArtwork?.bannerUrl || safeBanner || safeCover || resolvedCoverUrl
 
+    const existing = await this.findExistingGameMatch({
+      igdbId: igdbArtwork?.igdbId || null,
+      slug: input.lookupSlug || input.slug,
+      title: input.title,
+    })
+
+    if (existing) {
+      let changed = false
+      if (this.isPlaceholderArtwork(existing.coverUrl) && resolvedCoverUrl) {
+        existing.coverUrl = resolvedCoverUrl
+        changed = true
+      }
+      if (this.isPlaceholderArtwork(existing.bannerUrl) && resolvedBannerUrl) {
+        existing.bannerUrl = resolvedBannerUrl
+        changed = true
+      }
+      if (!existing.igdbId && igdbArtwork?.igdbId) {
+        const conflict = await Game.query()
+          .where('igdb_id', igdbArtwork.igdbId)
+          .whereNot('id', existing.id)
+          .first()
+        if (!conflict) {
+          existing.igdbId = igdbArtwork.igdbId
+          changed = true
+        }
+      }
+      if ((!existing.igdbMeta || Object.keys(existing.igdbMeta).length === 0) && igdbArtwork?.igdbMeta) {
+        existing.igdbMeta = igdbArtwork.igdbMeta
+        changed = true
+      }
+      if (changed) {
+        await existing.save()
+      }
+      return existing
+    }
+
     let safeIgdbId: number | null = null
     if (igdbArtwork?.igdbId) {
       const conflict = await Game.query().where('igdb_id', igdbArtwork.igdbId).first()
@@ -3058,7 +3391,7 @@ class IgdbService {
     const releaseDate =
       parsedDate && parsedDate.isValid ? parsedDate : igdbArtwork?.releaseDate || DateTime.now()
 
-    return Game.create({
+    const created = await Game.create({
       title: input.title,
       slug: input.slug,
       description:
@@ -3078,6 +3411,14 @@ class IgdbService {
       igdbId: safeIgdbId,
       igdbMeta: igdbArtwork?.igdbMeta || null,
     })
+
+    const platformInfo = getGamePlatformInfo(created)
+    if (platformInfo.isPc) {
+      const resolvedReqs = this.resolveSystemRequirementsForGame(created)
+      await GameRequirement.createMany(resolvedReqs.map((r) => ({ gameId: created.id, ...r })))
+    }
+
+    return created
   }
 
 

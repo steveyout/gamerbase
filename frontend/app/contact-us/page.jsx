@@ -56,7 +56,7 @@ export default function ContactPage() {
                 size="small"
                 sx={{ fontWeight: 900, mb: 2 }}
               />
-              <Typography variant="h3" sx={{ fontWeight: 900, mb: 2 }}>
+              <Typography variant="h3" component="h1" sx={{ fontWeight: 900, mb: 2 }}>
                 Contact GamerBase Lab
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4, lineHeight: 1.7 }}>

@@ -28,6 +28,13 @@ import { BreadcrumbJsonLd, GameJsonLd } from 'src/components/seo/schema-markup';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
 import { InteractiveCompatibilityCard } from '../components/interactive-compatibility-card';
 import { getGamePlatformInfo } from 'src/utils/game-platform';
+import {
+  SITE_URL,
+  SIMILAR_SITE_KEYWORDS,
+  clampTitle,
+  clampDescription,
+  buildOpenGraphAndTwitter,
+} from 'src/utils/seo';
 
 export const revalidate = 86400;
 
@@ -58,27 +65,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Game Compatibility Not Found - GamerBase' };
   }
 
-  const canonicalUrl = `https://gamerbase.co/games/${slug}/can-i-run-it`;
+  const canonicalUrl = `${SITE_URL}/games/${slug}/can-i-run-it/`;
+  const title = clampTitle(`Can I Run ${game.title}? PC Requirements`);
+  const description = clampDescription(
+    `Check if your PC can run ${game.title}. Instant CPU, GPU & RAM hardware check, minimum and recommended specs, and FPS estimates.`
+  );
+  const coverImg = game.coverUrl || `${SITE_URL}/icon-512.png`;
 
   return {
-    title: `Can I Run ${game.title}? System Requirements & PC FPS Check`,
-    description: `Check if your PC can run ${game.title}. Browser hardware detection, minimum vs recommended requirements, and expected frame rates.`,
+    title,
+    description,
+    keywords: [
+      `${game.title} Can I Run It`,
+      `${game.title} System Requirements`,
+      `${game.title} PC Specs`,
+      ...SIMILAR_SITE_KEYWORDS,
+    ],
     alternates: {
       canonical: canonicalUrl,
     },
-    openGraph: {
-      title: `Can I Run ${game.title}? PC Requirements & Compatibility Engine`,
-      description: `Test your CPU, GPU, and RAM against official ${game.title} requirements.`,
+    ...buildOpenGraphAndTwitter({
+      title,
+      description,
       url: canonicalUrl,
-      images: [
-        {
-          url: game.coverUrl || '/assets/gamerbase-app-icon.jpg',
-          width: 600,
-          height: 800,
-          alt: `Can I run ${game.title}`,
-        },
-      ],
-    },
+      imageUrl: coverImg,
+      alt: `Can I run ${game.title}`,
+    }),
   };
 }
 

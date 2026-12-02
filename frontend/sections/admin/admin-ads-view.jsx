@@ -34,6 +34,7 @@ import TablePagination from '@mui/material/TablePagination';
 import Tooltip from '@mui/material/Tooltip';
 import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import axiosInstance from 'src/utils/axios';
@@ -327,12 +328,21 @@ export function AdminAdsView({ embedded = false }) {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               ACTIVE PLACEMENTS
             </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'primary.main' }}>
-              {summary.activeCount} / {summary.totalAds}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {summary.pausedCount} paused campaigns
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={88} height={36} sx={{ my: 0.5 }} />
+                <Skeleton variant="text" width="65%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'primary.main' }}>
+                  {summary.activeCount} / {summary.totalAds}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {summary.pausedCount} paused campaigns
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
 
@@ -341,9 +351,13 @@ export function AdminAdsView({ embedded = false }) {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               TOTAL IMPRESSIONS
             </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'info.main' }}>
-              {Number(summary.totalImpressions || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={88} height={36} sx={{ my: 0.5 }} />
+            ) : (
+              <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'info.main' }}>
+                {Number(summary.totalImpressions || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Real-time zone views
             </Typography>
@@ -355,9 +369,13 @@ export function AdminAdsView({ embedded = false }) {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               TOTAL CLICKS
             </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'warning.main' }}>
-              {Number(summary.totalClicks || 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={88} height={36} sx={{ my: 0.5 }} />
+            ) : (
+              <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'warning.main' }}>
+                {Number(summary.totalClicks || 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Verified outbound clicks
             </Typography>
@@ -369,9 +387,13 @@ export function AdminAdsView({ embedded = false }) {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               AVERAGE CTR
             </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'success.main' }}>
-              {summary.avgCtr}%
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={88} height={36} sx={{ my: 0.5 }} />
+            ) : (
+              <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5, color: 'success.main' }}>
+                {summary.avgCtr}%
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Click-through conversion rate
             </Typography>

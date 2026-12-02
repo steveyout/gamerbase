@@ -26,6 +26,7 @@ import DialogActions from '@mui/material/DialogActions';
 import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
@@ -301,12 +302,21 @@ export function AdminEmailsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               BACKGROUND WORKER QUEUE STATUS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#A855F7' }}>
-              {(mailQueue.completed || 0).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
-              Completed Jobs • {mailQueue.active || 0} Active • {mailQueue.waiting || 0} Waiting
-            </Typography>
+            {loading ? (
+              <>
+                <Skeleton variant="rounded" width={82} height={38} sx={{ my: 0.75 }} />
+                <Skeleton variant="text" width="75%" height={18} />
+              </>
+            ) : (
+              <>
+                <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: '#A855F7' }}>
+                  {(mailQueue.completed || 0).toLocaleString()}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
+                  Completed Jobs • {mailQueue.active || 0} Active • {mailQueue.waiting || 0} Waiting
+                </Typography>
+              </>
+            )}
           </Card>
         </Grid>
 
@@ -315,9 +325,13 @@ export function AdminEmailsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               MASS CAMPAIGNS DISPATCHED
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'info.main' }}>
-              {(campaignsMeta.total || campaigns.length).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={76} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'info.main' }}>
+                {(campaignsMeta.total || campaigns.length).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               Non-blocking 202 Accepted dispatches
             </Typography>
@@ -329,9 +343,13 @@ export function AdminEmailsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               IN-APP & INSTANT LIVE ALERTS
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
-              {(overview?.totalNotifications ?? transports.length).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={76} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: 'success.main' }}>
+                {(overview?.totalNotifications ?? transports.length).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
               Real-time socket.io + DB notifications
             </Typography>
@@ -343,9 +361,13 @@ export function AdminEmailsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
               ELIGIBLE RECIPIENT POOL
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
-              {(overview?.activeUsers ?? overview?.totalUsers ?? 0).toLocaleString()}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="rounded" width={76} height={38} sx={{ my: 0.75 }} />
+            ) : (
+              <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5 }}>
+                {(overview?.activeUsers ?? overview?.totalUsers ?? 0).toLocaleString()}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 800 }}>
               Active non-banned accounts
             </Typography>

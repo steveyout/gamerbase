@@ -17,6 +17,7 @@ import { detectSettings } from 'src/components/settings/server';
 import { SettingsDrawer, defaultSettings, SettingsProvider } from 'src/components/settings';
 
 import { WebSiteJsonLd, OrganizationJsonLd } from 'src/components/seo/schema-markup';
+import { SIMILAR_SITE_KEYWORDS } from 'src/utils/seo';
 
 import { AuthProvider } from 'src/auth/context/jwt';
 import { HardwareProbeProvider } from 'src/context/hardware-probe-context';
@@ -34,24 +35,16 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.co';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
+    default: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
     template: '%s | GamerBase',
   },
   description:
-    'Check PC system requirements against your hardware, browse community FPS benchmarks, track DRM status, and plan PC upgrades.',
+    'Check PC system requirements, compare real FPS benchmarks, and track live Denuvo & scene crack status in one place.',
   keywords: [
-    'PC Gaming',
-    'Can I Run It',
-    'System Requirements',
-    'Hardware Compatibility',
-    'GPU Benchmarks',
-    'CPU Bottleneck Calculator',
-    'PSU Calculator',
-    'PC DRM Database',
+    ...SIMILAR_SITE_KEYWORDS,
     'Anti-Cheat Compatibility',
-    'Denuvo Status',
+    'PSU Calculator',
     'PC Gaming Community',
-    'FPS Benchmarks',
   ],
   authors: [{ name: 'GamerBase', url: SITE_URL }],
   creator: 'GamerBase',
@@ -62,36 +55,30 @@ export const metadata = {
     telephone: false,
   },
   alternates: {
-    canonical: '/',
+    canonical: `${SITE_URL}/`,
   },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     siteName: 'GamerBase',
-    title: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
+    title: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
     description:
-      'System requirement checks, community FPS benchmarks, PC hardware calculators, and game discussions.',
+      'Check PC system requirements, compare FPS benchmarks, and track live PC DRM & crack status.',
     images: [
       {
-        url: '/icon-512.png',
+        url: `${SITE_URL}/icon-512.png`,
         width: 512,
         height: 512,
-        alt: 'GamerBase - PC Game Database & Benchmarks',
-      },
-      {
-        url: '/assets/gamerbase-app-icon.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'GamerBase - PC Game Database & Benchmarks',
+        alt: 'GamerBase — PC Game Database & Benchmarks',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GamerBase - PC Game Database, System Requirements & Benchmarks',
+    title: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
     description:
-      'Check PC specs, compare real FPS benchmarks, and join PC gaming discussions.',
+      'Check PC specs, compare FPS benchmarks, and track live PC DRM & crack status.',
     images: ['/icon-512.png'],
     creator: '@GamerBaseGG',
     site: '@GamerBaseGG',

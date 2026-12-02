@@ -135,11 +135,11 @@ export class AiCronSchedulerService {
   public async executeFeed(feed: AiScrapeCronFeed): Promise<{ success: boolean; message: string }> {
     try {
       if (feed.sourceUrl.toLowerCase().includes('igdb') || (feed.targetType === 'game' && feed.name.toLowerCase().includes('igdb'))) {
-        const syncResult = await igdbService.syncBatchGamesFromIgdb(20)
+        const syncResult = await igdbService.syncBatchGamesFromIgdb(40)
         const trailerResult = await igdbService.syncMissingTrailersForGames(25)
         feed.lastRunAt = DateTime.now()
         feed.lastRunStatus = 'success'
-        feed.lastRunMessage = `IGDB Sync: Successfully fetched and persisted ${syncResult.count} games and synced ${trailerResult.trailersAdded} official YouTube trailers across ${trailerResult.gamesProcessed} games.`
+        feed.lastRunMessage = `IGDB Sync: Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games (${syncResult.cracksSyncedCount} crack statuses synced) and added ${trailerResult.trailersAdded} official YouTube trailers across ${trailerResult.gamesProcessed} games.`
         feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
         await feed.save()
 
@@ -151,7 +151,7 @@ export class AiCronSchedulerService {
           actor: 'Cron Scheduler Engine',
           targetType: 'ai_scrape_cron_feed',
           targetId: feed.id,
-          details: `Automated IGDB sync completed: ${syncResult.count} games persisted, ${trailerResult.trailersAdded} YouTube trailers synced.`,
+          details: `Automated IGDB discovery sync completed: ${syncResult.newlyPersistedCount} unpersisted games added, ${syncResult.cracksSyncedCount} crack statuses synced, ${trailerResult.trailersAdded} YouTube trailers synced.`,
         })
 
         return { success: true, message: feed.lastRunMessage }
@@ -159,7 +159,7 @@ export class AiCronSchedulerService {
 
       if (feed.targetType === 'crack_status' || feed.sourceUrl.toLowerCase().includes('isitcracked')) {
         // 1. Check existing persisted games in database and update their crack status (skipping already checked)
-        const checkResult = await igdbService.syncCracksForPersistedGames(35)
+        const checkResult = await igdbService.syncCracksForPersistedGames(50)
 
         // 2. Also fetch latest live releases from IsItCracked
         let liveCount = 0
@@ -323,10 +323,7 @@ export class AiCronSchedulerService {
 
         if (!slug) continue
 
-        let matchingGame = await Game.findBy('slug', slug)
-        if (!matchingGame) {
-          matchingGame = await Game.query().whereILike('title', gameTitle).first()
-        }
+        let matchingGame = await igdbService.findExistingGameMatch({ slug, title: gameTitle })
 
         if (!matchingGame) {
           matchingGame = await igdbService.createScrapedGameWithArtwork({
@@ -366,7 +363,12 @@ export class AiCronSchedulerService {
           drmProtection
         )
 
-        const existingCrack = await GameCrack.findBy('slug', slug)
+        let existingCrack = matchingGame?.id
+          ? await GameCrack.findBy('gameId', matchingGame.id)
+          : null
+        if (!existingCrack) {
+          existingCrack = await GameCrack.query().whereRaw('lower(trim(slug)) = ?', [slug]).first()
+        }
 
         if (existingCrack) {
           existingCrack.gameTitle = gameTitle
@@ -376,6 +378,7 @@ export class AiCronSchedulerService {
           existingCrack.sceneGroup = normalizedGroup
           existingCrack.crackDate = validCrackDate
           existingCrack.daysUntilCrack = daysLabel
+          existingCrack.checkedAt = DateTime.now()
           if (item.notes) existingCrack.notes = item.notes
           await existingCrack.save()
           lastCrack = existingCrack
@@ -383,13 +386,14 @@ export class AiCronSchedulerService {
           lastCrack = await GameCrack.create({
             gameId: matchingGame?.id ?? null,
             gameTitle,
-            slug,
+            slug: matchingGame?.slug || slug,
             drmProtection,
             status: cleanStatus,
             sceneGroup: normalizedGroup,
             notes: item.notes || rewritten?.summary || null,
             crackDate: validCrackDate,
             daysUntilCrack: daysLabel,
+            checkedAt: DateTime.now(),
           })
         }
 
@@ -422,14 +426,13 @@ export class AiCronSchedulerService {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '')
 
-      let game = await Game.findBy('slug', baseSlug)
+      let game = await igdbService.findExistingGameMatch({ slug: baseSlug, title })
       if (!game) {
-        const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`
         const genresList = Array.isArray(gData.genres) ? gData.genres.join(', ') : null
 
         game = await igdbService.createScrapedGameWithArtwork({
           title,
-          slug,
+          slug: baseSlug,
           lookupSlug: baseSlug,
           description: gData.description || rewritten?.postContent,
           fallbackDescription: 'AI-curated PC gaming release and performance telemetry profile.',
