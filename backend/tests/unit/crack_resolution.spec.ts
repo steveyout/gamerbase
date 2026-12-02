@@ -29,6 +29,14 @@ test.group('Crack Resolution & IsItCracked Accuracy', () => {
     )
     assert.equal(doomExact, 100)
     assert.isAbove(doomExact, doomPipe)
+
+    // Sequel/spinoff false-positive prevention & edition suffix stripping
+    assert.isBelow(igdbService.scoreCrackTitleMatch('Watch Dogs', 'Watch Dogs: Legion'), 50)
+    assert.isBelow(igdbService.scoreCrackTitleMatch('Life Is Strange', 'Life is Strange: Reunion'), 50)
+    assert.equal(
+      igdbService.scoreCrackTitleMatch('Black Myth: Wukong - Deluxe Edition', 'Black Myth: Wukong'),
+      100
+    )
   })
 
   test('normalizeCrackStatus accurately distinguishes real cracks, hypervisor, fake groups, and DRM-free', ({
@@ -55,21 +63,38 @@ test.group('Crack Resolution & IsItCracked Accuracy', () => {
   test('resolveCrackIntel keeps unreleased & always-online games uncracked and resolves live IsItCracked cracked titles', async ({
     assert,
   }) => {
-    const gta6 = await igdbService.resolveCrackIntel('Grand Theft Auto VI')
-    assert.equal(gta6.status, 'uncracked')
-    assert.isNull(gta6.sceneGroup)
+    const uncrackedExpected = [
+      'Grand Theft Auto VI',
+      'VALORANT',
+      'Call of Duty: Warzone',
+      'Call of Duty: Black Ops 6',
+      'F1 25',
+      'Two Point Museum',
+    ]
 
-    const valorant = await igdbService.resolveCrackIntel('VALORANT')
-    assert.equal(valorant.status, 'uncracked')
-    assert.isNull(valorant.sceneGroup)
+    for (const title of uncrackedExpected) {
+      const intel = await igdbService.resolveCrackIntel(title)
+      assert.equal(intel.status, 'uncracked', `Expected ${title} to remain uncracked`)
+      assert.isNull(intel.sceneGroup, `Expected ${title} to have null sceneGroup`)
+    }
 
     const liveCrackedTitles = [
       'Black Myth: Wukong',
+      'Black Myth: Wukong - Deluxe Edition',
       'Star Wars Outlaws',
       "Dragon's Dogma 2",
       "Assassin's Creed Shadows",
       'Persona 3 Reload',
       'Borderlands 4',
+      'Watch Dogs',
+      'Life Is Strange',
+      'Far Cry 6',
+      'Persona 4 Golden',
+      'Zombie Army 4: Dead War',
+      'Clair Obscur: Expedition 33',
+      'Avowed',
+      'Call of Duty: Ghosts',
+      'Call of Duty: Black Ops II',
     ]
 
     for (const title of liveCrackedTitles) {
@@ -77,7 +102,7 @@ test.group('Crack Resolution & IsItCracked Accuracy', () => {
       assert.equal(intel.status, 'cracked', `Expected ${title} to resolve as cracked`)
       assert.isNotNull(intel.sceneGroup, `Expected ${title} to have a scene group`)
     }
-  }).timeout(25000)
+  }).timeout(35000)
 
   test('normalizeTitleKey deduplicates curly quotes, punctuation, and extra spaces identically', ({
     assert,

@@ -1253,6 +1253,24 @@ class IgdbService {
    */
   private static readonly FAKE_CRACK_GROUPS = new Set(['DENUVOWO', 'ARTIFACT', 'NONE', 'N/A', 'UNKNOWN', 'PENDING'])
 
+  public isFakeSceneGroup(sceneGroup?: string | null): boolean {
+    const group = String(sceneGroup || '').trim().toUpperCase()
+    return !group || IgdbService.FAKE_CRACK_GROUPS.has(group)
+  }
+
+  private stripEditionSuffix(title: string): string {
+    const editionPattern =
+      /\s*(?:[-:–—]\s*|\s+)(?:Game of the Year Edition|GOTY Edition|GOTY|Digital Deluxe Edition|Deluxe Edition|Collector'?s Edition|Definitive Edition|Director'?s Cut|Premium Online Edition|The Nextgen Edition|Anniversary Edition|Enhanced Edition|Standard Edition|Complete Edition|Ultimate Edition|Special Edition|Premium Edition|Launch Edition|Royal Edition|Gold Edition|Remastered)\s*$/i
+
+    let current = (title || '').trim()
+    for (let i = 0; i < 3; i++) {
+      const next = current.replace(editionPattern, '').trim()
+      if (!next || next === current) break
+      current = next
+    }
+    return current || (title || '').trim()
+  }
+
   public normalizeCrackStatus(
     rawStatus?: string | null,
     drmProtection?: string | null,
@@ -1331,6 +1349,8 @@ class IgdbService {
 
     const reqClean = normalizeQuotes(requestedTitle)
     const candClean = normalizeQuotes(candidateTitle)
+    const reqBase = this.stripEditionSuffix(reqClean)
+    const candBase = this.stripEditionSuffix(candClean)
     const stopwords = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'to', 'for', 'on', 'at', 'by', 'with'])
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
     const tokenize = (s: string) =>
@@ -1341,37 +1361,48 @@ class IgdbService {
         .split(/\s+/)
         .filter((t) => t && !stopwords.has(t))
 
-    const reqNorm = norm(reqClean)
-    const candNorm = norm(candClean)
+    const reqNorm = norm(reqBase)
+    const candNorm = norm(candBase)
     if (!reqNorm || !candNorm) return 0
-    if (reqNorm === candNorm) return 100
 
-    const reqTokens = tokenize(reqClean)
-    const candTokens = tokenize(candClean)
-    const candSet = new Set(candTokens)
-    if (reqTokens.length === 0) return 0
-
-    const isDlcLike = /\b(expansion|dlc|soundtrack|ost|demo|season pass|starter pack|upgrade pack|artbook|bonus pack)\b/i
+    const isDlcLike =
+      /\b(expansion|dlc|soundtrack|ost|demo|season pass|starter pack|upgrade pack|artbook|bonus pack|costume set|costume pack)\b/i
     const dlcPenalty = !isDlcLike.test(reqClean) && isDlcLike.test(candClean) ? 45 : 0
     const pipePenalty = !reqClean.includes('|') && candClean.includes('|') ? 15 : 0
 
+    if (reqNorm === candNorm) {
+      return Math.max(0, 100 - dlcPenalty - pipePenalty)
+    }
+
+    const reqTokens = tokenize(reqBase)
+    const candTokens = tokenize(candBase)
+    const reqSet = new Set(reqTokens)
+    const candSet = new Set(candTokens)
+    if (reqTokens.length === 0 || candTokens.length === 0) return 0
+
     const matched = reqTokens.filter((t) => candSet.has(t)).length
+    if (matched === 0) return 0
+
+    const extraCandTokens = candTokens.filter((t) => !reqSet.has(t))
+    const missingReqTokens = reqTokens.filter((t) => !candSet.has(t))
     const reqCoverage = matched / reqTokens.length
     const candCoverage = matched / Math.max(candSet.size, 1)
 
     let score = 0
-    if (Math.min(reqNorm.length, candNorm.length) >= 5 && (reqNorm.includes(candNorm) || candNorm.includes(reqNorm))) {
-      const lenRatio = Math.min(reqNorm.length, candNorm.length) / Math.max(reqNorm.length, candNorm.length)
-      score = Math.round(70 + 25 * lenRatio)
-    } else if (reqTokens.length === 1) {
-      if (matched === 1 && candSet.size <= 2) {
-        score = candSet.size === 1 ? 95 : 75
-      }
+    if (reqTokens.length === 1 && matched === 1 && candSet.size <= 2) {
+      score = candSet.size === 1 ? 95 : 75
     } else if (reqCoverage >= 0.6 && candCoverage >= 0.45) {
       score = Math.round((reqCoverage * 0.6 + candCoverage * 0.4) * 92)
     }
 
-    return Math.max(0, score - dlcPenalty - pipePenalty)
+    const sequelTokenRe = /^(?:\d+|ii|iii|iv|v|vi|vii|viii|ix|x)$/i
+    const hasSequelMismatch =
+      extraCandTokens.some((t) => sequelTokenRe.test(t)) ||
+      missingReqTokens.some((t) => sequelTokenRe.test(t))
+    const sequelPenalty = hasSequelMismatch ? 50 : 0
+    const tokenMismatchPenalty = (extraCandTokens.length + missingReqTokens.length) * 35
+
+    return Math.max(0, score - tokenMismatchPenalty - sequelPenalty - dlcPenalty - pipePenalty)
   }
 
   /**
@@ -1437,7 +1468,8 @@ class IgdbService {
         notes: 'Not released natively on PC.',
       },
       {
-        match: /\b(helldivers 2|call of duty|diablo iv|valorant|apex legends|fortnite|overwatch 2|marvel rivals|path of exile 2|arc raiders|the finals)\b/,
+        match:
+          /\b(helldivers 2|call of duty:?\s*(?:warzone|modern warfare\s*(?:2019|ii|iii|2|3)\b|black ops\s*(?:4|cold war|6|7)\b|vanguard)|diablo iv|valorant|apex legends|fortnite|overwatch 2|marvel rivals|path of exile 2|arc raiders|the finals)\b/,
         status: 'uncracked',
         drmProtection: 'Kernel Anti-Cheat (Online-Only)',
         sceneGroup: null,
@@ -1453,6 +1485,96 @@ class IgdbService {
           sceneGroup: null,
           crackDate: null,
           notes: guard.notes,
+        }
+      }
+    }
+
+    // Verified cracked overrides for historically cracked games where live trackers remain stale
+    const verifiedCrackedOverrides: KbEntry[] = [
+      {
+        match: /\bfar cry 6\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + Ubisoft Connect',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2023-05-16',
+        notes: 'Denuvo Anti-Tamper bypassed by EMPRESS.',
+      },
+      {
+        match: /\bwatch dogs:?\s*legion\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo + Ubisoft Connect',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2022-01-23',
+        notes: 'Denuvo Anti-Tamper bypassed by EMPRESS.',
+      },
+      {
+        match: /\bwatch dogs\s*2\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Bypassed)',
+        sceneGroup: 'CPY',
+        crackDate: '2017-01-19',
+        notes: 'Denuvo Anti-Tamper cracked by CPY.',
+      },
+      {
+        match: /\bwatch dogs\b/,
+        status: 'cracked',
+        drmProtection: 'Ubisoft Connect',
+        sceneGroup: 'RELOADED',
+        crackDate: '2014-05-27',
+        notes: 'Launch scene release by RELOADED.',
+      },
+      {
+        match: /\bzombie army 4\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Bypassed)',
+        sceneGroup: 'EMPRESS',
+        crackDate: '2021-01-31',
+        notes: 'Denuvo Anti-Tamper bypassed by EMPRESS.',
+      },
+      {
+        match: /\bpersona 4 golden\b/,
+        status: 'cracked',
+        drmProtection: 'Denuvo (Bypassed)',
+        sceneGroup: 'P2P / Scene',
+        crackDate: '2020-07-08',
+        notes: 'Bypassed Steam/Denuvo build widely preserved.',
+      },
+      {
+        match: /^life is strange(?:\s*remastered)?$/i,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'CODEX',
+        crackDate: '2015-01-30',
+        notes: 'Steam DRM cracked at release by CODEX.',
+      },
+      {
+        match: /\bclair obscur\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2025-04-24',
+        notes: 'Steam DRM cracked on launch day by RUNE.',
+      },
+      {
+        match: /\bavowed\b/,
+        status: 'cracked',
+        drmProtection: 'Steam DRM',
+        sceneGroup: 'RUNE',
+        crackDate: '2025-02-18',
+        notes: 'Steam DRM bypassed at launch by RUNE.',
+      },
+    ]
+
+    for (const override of verifiedCrackedOverrides) {
+      const targetText =
+        override.match.source.startsWith('^') ? this.stripEditionSuffix(cleanTitle) : combinedLower
+      if (override.match.test(targetText)) {
+        return {
+          status: override.status,
+          drmProtection: override.drmProtection,
+          sceneGroup: override.sceneGroup,
+          crackDate: override.crackDate ? DateTime.fromISO(override.crackDate) : null,
+          notes: override.notes,
         }
       }
     }
@@ -1478,9 +1600,7 @@ class IgdbService {
     addVariation(cleanTitle)
 
     // Strip edition / DLC suffixes
-    const stripped = cleanTitle
-      .replace(/\s*[-:]\s*(Game of the Year Edition|GOTY|Remastered|Special Edition|Premium Edition|Complete Edition|The Nextgen Edition|Director's Cut|Ultimate Edition|Premium Online Edition).*/i, '')
-      .trim()
+    const stripped = this.stripEditionSuffix(cleanTitle)
     if (stripped) addVariation(stripped)
 
     // Wildcard punctuation/apostrophes so straight "'" matches curly "’" in PostgREST ilike
@@ -1543,7 +1663,7 @@ class IgdbService {
       }
     }
 
-    if (bestRow && bestScore >= 60) {
+    if (bestRow && bestScore >= 75) {
       const drmProtection = String(bestRow.drm_protection || 'Steam DRM').trim() || 'Steam DRM'
       const cleanStatus = this.normalizeCrackStatus(bestRow.status, drmProtection, bestRow.scene_group)
       const rawGroup = String(bestRow.scene_group || '').trim()
@@ -1551,36 +1671,45 @@ class IgdbService {
         rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
 
       if (cleanStatus === 'uncracked') {
-        return {
-          status: 'uncracked',
-          drmProtection:
-            String(bestRow.status || '').toLowerCase() === 'unreleased'
-              ? 'Unreleased / Pre-Launch'
-              : /hypervisor/i.test(String(bestRow.status || ''))
-                ? `${drmProtection} (Hypervisor Only)`
-                : drmProtection,
-          sceneGroup: null,
-          crackDate: null,
-          notes:
-            bestRow.description ||
-            `Verified uncracked / protected (${drmProtection}) from live IsItCracked telemetry for ${cleanTitle}.`,
+        const isPlainSteamDrm = /^steam(?:works|\s*drm)?$/i.test(drmProtection)
+        const isReleasedOver14Days = Boolean(
+          gameContext?.releaseDate?.isValid &&
+            gameContext.releaseDate < DateTime.now().minus({ days: 14 })
+        )
+        if (!(isPlainSteamDrm && isReleasedOver14Days)) {
+          return {
+            status: 'uncracked',
+            drmProtection:
+              String(bestRow.status || '').toLowerCase() === 'unreleased'
+                ? 'Unreleased / Pre-Launch'
+                : /hypervisor/i.test(String(bestRow.status || ''))
+                  ? `${drmProtection} (Hypervisor Only)`
+                  : drmProtection,
+            sceneGroup: null,
+            crackDate: null,
+            notes:
+              bestRow.description ||
+              `Verified uncracked / protected (${drmProtection}) from live IsItCracked telemetry for ${cleanTitle}.`,
+          }
         }
       }
 
-      const parsedCrackDate = bestRow.crack_date ? DateTime.fromISO(bestRow.crack_date) : null
-      const safeCrackDate =
-        parsedCrackDate && parsedCrackDate.isValid
-          ? parsedCrackDate
-          : gameContext?.releaseDate?.isValid
-            ? gameContext.releaseDate
-            : null
+      if (cleanStatus !== 'uncracked') {
+        const parsedCrackDate = bestRow.crack_date ? DateTime.fromISO(bestRow.crack_date) : null
+        const safeCrackDate =
+          parsedCrackDate && parsedCrackDate.isValid
+            ? parsedCrackDate
+            : gameContext?.releaseDate?.isValid
+              ? gameContext.releaseDate
+              : null
 
-      return {
-        status: cleanStatus,
-        drmProtection,
-        sceneGroup: validGroup || (cleanStatus === 'drm_free' ? 'GOG / Native' : 'RUNE'),
-        crackDate: safeCrackDate,
-        notes: bestRow.description || `DRM status verified from live IsItCracked telemetry for ${cleanTitle}`,
+        return {
+          status: cleanStatus,
+          drmProtection,
+          sceneGroup: validGroup || (cleanStatus === 'drm_free' ? 'GOG / Native' : 'RUNE'),
+          crackDate: safeCrackDate,
+          notes: bestRow.description || `DRM status verified from live IsItCracked telemetry for ${cleanTitle}`,
+        }
       }
     }
 
@@ -2103,27 +2232,48 @@ class IgdbService {
           rawGroup && !IgdbService.FAKE_CRACK_GROUPS.has(rawGroup.toUpperCase()) ? rawGroup : null
 
         if (normalized === 'uncracked') {
-          return {
-            status: 'uncracked',
-            drmProtection,
-            sceneGroup: null,
-            crackDate: null,
-            notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle} as uncracked`,
-          }
-        }
+          const isReleasedOver7Days = Boolean(
+            gameContext?.releaseDate?.isValid &&
+              gameContext.releaseDate < DateTime.now().minus({ days: 7 })
+          )
+          const notesText = String(geminiResult.notes || '')
+          const isHallucinatedUnreleased =
+            isReleasedOver7Days &&
+            /not yet released|unreleased|upcoming|has not been released/i.test(notesText)
+          const isPlainNonProtectedDrm =
+            isReleasedOver7Days &&
+            /steam|steamworks|steamstub|xbox|unknown|indie|none/i.test(drmProtection) &&
+            !/denuvo|online|server|anti-cheat|battle\.net|mmo/i.test(drmProtection)
+          const isKnownDenuvoPublisher =
+            /sega|atlus|capcom|ubisoft|electronic arts|\bea\b|square enix|rebellion|2k|frontier|warner bros|bandai namco|konami|krafton|nexon|take-two/i.test(
+              `${gameContext?.publisher || ''} ${gameContext?.developer || ''}`
+            )
+          const isHallucinatedDenuvo =
+            isReleasedOver7Days && /denuvo/i.test(drmProtection) && !isKnownDenuvoPublisher
 
-        const parsedDate = geminiResult.crackDate ? DateTime.fromISO(geminiResult.crackDate) : null
-        return {
-          status: normalized,
-          drmProtection,
-          sceneGroup: validGroup || (normalized === 'drm_free' ? 'GOG / Native' : 'RUNE'),
-          crackDate:
-            parsedDate && parsedDate.isValid
-              ? parsedDate
-              : gameContext?.releaseDate?.isValid
-                ? gameContext.releaseDate
-                : null,
-          notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle}`,
+          if (!isHallucinatedUnreleased && !isPlainNonProtectedDrm && !isHallucinatedDenuvo) {
+            return {
+              status: 'uncracked',
+              drmProtection,
+              sceneGroup: null,
+              crackDate: null,
+              notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle} as uncracked`,
+            }
+          }
+        } else {
+          const parsedDate = geminiResult.crackDate ? DateTime.fromISO(geminiResult.crackDate) : null
+          return {
+            status: normalized,
+            drmProtection,
+            sceneGroup: validGroup || (normalized === 'drm_free' ? 'GOG / Native' : 'RUNE'),
+            crackDate:
+              parsedDate && parsedDate.isValid
+                ? parsedDate
+                : gameContext?.releaseDate?.isValid
+                  ? gameContext.releaseDate
+                  : null,
+            notes: geminiResult.notes || `AI Scene Intelligence classified ${cleanTitle}`,
+          }
         }
       }
     } catch {
@@ -2185,6 +2335,26 @@ class IgdbService {
     let enforcedStatus = intel.status
     let enforcedGroup: string | null = null
     let enforcedCrackDate: DateTime | null = null
+
+    // Anti-regression guard: never downgrade verified cracked/drm_free records to uncracked
+    // unless a hard unreleased / PC-excluded / online-only guard requires it.
+    const hardDowngradeAllowed =
+      intel.drmProtection === 'Unreleased / Pre-Launch' ||
+      intel.drmProtection === 'PlayStation Exclusive (Unreleased on PC)' ||
+      intel.drmProtection === 'Kernel Anti-Cheat (Online-Only)'
+
+    if (
+      crack &&
+      (crack.status === 'cracked' || crack.status === 'drm_free') &&
+      !this.isFakeSceneGroup(crack.sceneGroup) &&
+      enforcedStatus === 'uncracked' &&
+      !hardDowngradeAllowed
+    ) {
+      if (game?.id) crack.gameId = game.id
+      crack.checkedAt = DateTime.now()
+      await crack.save()
+      return crack
+    }
 
     if (enforcedStatus === 'uncracked') {
       enforcedGroup = null

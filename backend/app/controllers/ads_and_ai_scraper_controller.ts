@@ -987,15 +987,25 @@ export default class AdsAndAiScraperController {
         }
 
         if (existingCrack) {
-          existingCrack.gameTitle = gameTitle
-          if (matchingGame?.id) existingCrack.gameId = matchingGame.id
-          existingCrack.drmProtection = drmProtection
-          existingCrack.status = cleanStatus
-          existingCrack.sceneGroup = normalizedGroup
-          existingCrack.crackDate = validCrackDate
-          existingCrack.daysUntilCrack = daysLabel
-          existingCrack.checkedAt = DateTime.now()
-          if (item.notes) existingCrack.notes = item.notes
+          const preserveVerified =
+            (existingCrack.status === 'cracked' || existingCrack.status === 'drm_free') &&
+            !igdbService.isFakeSceneGroup(existingCrack.sceneGroup) &&
+            cleanStatus === 'uncracked'
+
+          if (preserveVerified) {
+            if (matchingGame?.id) existingCrack.gameId = matchingGame.id
+            existingCrack.checkedAt = DateTime.now()
+          } else {
+            existingCrack.gameTitle = gameTitle
+            if (matchingGame?.id) existingCrack.gameId = matchingGame.id
+            existingCrack.drmProtection = drmProtection
+            existingCrack.status = cleanStatus
+            existingCrack.sceneGroup = normalizedGroup
+            existingCrack.crackDate = validCrackDate
+            existingCrack.daysUntilCrack = daysLabel
+            existingCrack.checkedAt = DateTime.now()
+            if (item.notes) existingCrack.notes = item.notes
+          }
           await existingCrack.save()
           lastCrack = existingCrack
         } else {
