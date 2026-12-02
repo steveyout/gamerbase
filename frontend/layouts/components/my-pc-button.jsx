@@ -176,6 +176,7 @@ export function MyPcButton() {
         type="button"
         variant="outlined"
         size="small"
+        aria-label={pillLabel}
         onClick={openRigModal}
         startIcon={
           isProbing ? (
@@ -186,8 +187,10 @@ export function MyPcButton() {
         }
         sx={{
           minHeight: 36,
+          width: { xs: 36, sm: 'auto' },
           minWidth: 36,
-          px: { xs: 1, sm: 1.5 },
+          minInlineSize: 0,
+          px: { xs: 0, sm: 1.5 },
           borderRadius: 1.5,
           borderColor: hardware.selectedGpuModel ? 'primary.main' : 'divider',
           bgcolor: hardware.selectedGpuModel ? 'rgba(0, 167, 111, 0.08)' : 'transparent',
@@ -196,8 +199,12 @@ export function MyPcButton() {
           fontSize: { xs: 11.5, sm: 12.5 },
           textTransform: 'none',
           whiteSpace: 'nowrap',
-          maxWidth: { xs: 145, sm: 210, md: 245 },
-          '& .MuiButton-startIcon': { mr: { xs: 0.5, sm: 0.75 } },
+          maxWidth: { xs: 36, sm: 190, md: 245 },
+          '& .MuiButton-startIcon': {
+            mx: { xs: 0, sm: 0 },
+            mr: { xs: 0, sm: 0.75 },
+            ml: { xs: 0, sm: -0.5 },
+          },
           '&:hover': {
             borderColor: 'primary.main',
             bgcolor: 'rgba(0, 167, 111, 0.14)',
@@ -207,8 +214,14 @@ export function MyPcButton() {
         <Box
           component="span"
           sx={{
+            position: { xs: 'absolute', sm: 'static' },
+            inlineSize: { xs: '1px', sm: 'auto' },
+            blockSize: { xs: '1px', sm: 'auto' },
+            clipPath: { xs: 'inset(50%)', sm: 'none' },
             overflow: 'hidden',
             textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
             display: 'inline-block',
           }}
         >

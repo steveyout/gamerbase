@@ -92,7 +92,7 @@ export function HeaderBase({
               display: 'flex',
               alignItems: 'center',
               flexShrink: 0,
-              mr: { xs: 1, md: 2, lg: 3 },
+              mr: { xs: 0.5, md: 2, lg: 3 },
             }}
           >
             {slots?.leftAreaStart}
@@ -133,8 +133,9 @@ export function HeaderBase({
             sx={{
               display: 'flex',
               alignItems: 'center',
-              flexShrink: 0,
-              ml: { xs: 1, md: 1.5, lg: 2.5 },
+              flexShrink: 1,
+              minWidth: 0,
+              ml: { xs: 0.5, md: 1.5, lg: 2.5 },
             }}
           >
             {slots?.rightAreaStart}
@@ -144,8 +145,9 @@ export function HeaderBase({
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                flexShrink: 0,
-                gap: { xs: 0.75, sm: 1.25, lg: 1.5 },
+                flexShrink: 1,
+                minWidth: 0,
+                gap: { xs: 0.25, sm: 1, md: 1.25, lg: 1.5 },
               }}
             >
               {/* -- Help link -- */}

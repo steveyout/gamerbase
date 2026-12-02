@@ -248,14 +248,31 @@ export function OptimalSettingsBuilder({ game }: Props) {
         spacing={1.5}
         sx={{ mb: 2.5 }}
       >
-        <Box>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+        <Box sx={{ minWidth: 0, width: '100%' }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            sx={{ mb: 0.75, minWidth: 0 }}
+          >
             <Chip
               icon={<TuneIcon sx={{ fontSize: '15px !important' }} />}
               label="OPTIMAL SETTINGS & UPSCALER BUILDER"
               color="primary"
               size="small"
-              sx={{ fontWeight: 800, fontSize: 11 }}
+              sx={{
+                fontWeight: 800,
+                fontSize: 11,
+                maxWidth: '100%',
+                height: 'auto',
+                '& .MuiChip-label': {
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  py: 0.35,
+                },
+              }}
             />
             <Chip
               icon={<BoltIcon sx={{ fontSize: '15px !important' }} />}
@@ -263,7 +280,16 @@ export function OptimalSettingsBuilder({ game }: Props) {
               color="success"
               variant="outlined"
               size="small"
-              sx={{ fontWeight: 800 }}
+              sx={{
+                fontWeight: 800,
+                maxWidth: '100%',
+                height: 'auto',
+                '& .MuiChip-label': {
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  py: 0.35,
+                },
+              }}
             />
           </Stack>
           <Typography variant="h5" sx={{ fontWeight: 900 }}>

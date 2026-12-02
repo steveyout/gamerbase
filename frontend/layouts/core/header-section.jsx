@@ -97,13 +97,14 @@ export function HeaderSection({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            px: { xs: 1.5, sm: 2, md: 3, lg: 4 },
+            px: { xs: 1, sm: 2, md: 3, lg: 4 },
+            overflow: 'hidden',
             ...slotProps?.container?.sx,
           }}
         >
           {slots?.leftArea}
 
-          <Box sx={{ display: 'flex', flex: '1 1 auto', justifyContent: 'center' }}>
+          <Box sx={{ display: 'flex', flex: '1 1 auto', justifyContent: 'center', minWidth: 0 }}>
             {slots?.centerArea}
           </Box>
 
