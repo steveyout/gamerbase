@@ -24,6 +24,7 @@ const TelemetrySeoController = () => import('#controllers/telemetry_seo_controll
 const ProfileController = () => import('#controllers/profile_controller')
 const SquadRoomsController = () => import('#controllers/squad_rooms_controller')
 const GameImdbController = () => import('#controllers/game_imdb_controller')
+const VoiceActorsController = () => import('#controllers/voice_actors_controller')
 
 router.get('/', () => {
   return {
@@ -95,6 +96,10 @@ router
 
     // ---------------- DRM & CRACKS TRACKER PUBLIC ROUTE ----------------
     router.get('cracks', [AdminController, 'listCracks']).as('public.cracks.list')
+
+    // ---------------- VOICE ACTORS & BIOGRAPHY SEO ROUTES ----------------
+    router.get('voice-actors', [VoiceActorsController, 'index']).as('public.voice_actors.index')
+    router.get('voice-actors/:slug', [VoiceActorsController, 'show']).as('public.voice_actors.show')
 
     // ---------------- PLATFORM & DROPDOWN OPTIONS PUBLIC ROUTE ----------------
     router.get('dropdown-options', [AdminController, 'getPublicDropdownOptions']).as('public.dropdown_options')

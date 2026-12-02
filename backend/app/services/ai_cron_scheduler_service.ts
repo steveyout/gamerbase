@@ -1,4 +1,5 @@
 import { igdbService } from '#services/igdb_service'
+import { voiceCastSyncService } from '#services/voice_cast_sync_service'
 import { DateTime } from 'luxon'
 import AiScrapeCronFeed from '#models/ai_scrape_cron_feed'
 import AiScrapeJob from '#models/ai_scrape_job'
@@ -137,9 +138,10 @@ export class AiCronSchedulerService {
       if (feed.sourceUrl.toLowerCase().includes('igdb') || (feed.targetType === 'game' && feed.name.toLowerCase().includes('igdb'))) {
         const syncResult = await igdbService.syncBatchGamesFromIgdb(40)
         const trailerResult = await igdbService.syncMissingTrailersForGames(25)
+        const voiceCastResult = await voiceCastSyncService.syncVoiceCastForCatalog(8)
         feed.lastRunAt = DateTime.now()
         feed.lastRunStatus = 'success'
-        feed.lastRunMessage = `IGDB Sync: Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games (${syncResult.cracksSyncedCount} crack statuses synced) and added ${trailerResult.trailersAdded} official YouTube trailers across ${trailerResult.gamesProcessed} games.`
+        feed.lastRunMessage = `IGDB Sync: Discovered and persisted ${syncResult.newlyPersistedCount} unpersisted games (${syncResult.cracksSyncedCount} crack statuses synced), added ${trailerResult.trailersAdded} official YouTube trailers across ${trailerResult.gamesProcessed} games, and synced ${voiceCastResult.castAdded} voice cast credits.`
         feed.totalRunsCount = (feed.totalRunsCount || 0) + 1
         await feed.save()
 
@@ -151,7 +153,7 @@ export class AiCronSchedulerService {
           actor: 'Cron Scheduler Engine',
           targetType: 'ai_scrape_cron_feed',
           targetId: feed.id,
-          details: `Automated IGDB discovery sync completed: ${syncResult.newlyPersistedCount} unpersisted games added, ${syncResult.cracksSyncedCount} crack statuses synced, ${trailerResult.trailersAdded} YouTube trailers synced.`,
+          details: `Automated IGDB discovery sync completed: ${syncResult.newlyPersistedCount} unpersisted games added, ${syncResult.cracksSyncedCount} crack statuses synced, ${trailerResult.trailersAdded} YouTube trailers synced, ${voiceCastResult.castAdded} voice cast credits synced.`,
         })
 
         return { success: true, message: feed.lastRunMessage }

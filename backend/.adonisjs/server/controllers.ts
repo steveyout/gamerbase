@@ -20,4 +20,5 @@ export const controllers = {
   SquadRooms: () => import('#controllers/squad_rooms_controller'),
   TelemetrySeo: () => import('#controllers/telemetry_seo_controller'),
   UserPortal: () => import('#controllers/user_portal_controller'),
+  VoiceActors: () => import('#controllers/voice_actors_controller'),
 }

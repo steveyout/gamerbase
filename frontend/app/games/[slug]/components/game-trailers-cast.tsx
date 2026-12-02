@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import NextLink from 'next/link';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
@@ -42,6 +43,7 @@ export interface VoiceCastMemberItem {
   id: string;
   characterName: string;
   actorName: string;
+  actorSlug?: string;
   role?: string;
   roleType?: string;
   avatarUrl?: string;
@@ -522,11 +524,25 @@ export function GameTrailersAndCast({ trailers = [], voiceCast = [], gameTitle, 
                   ? member.avatarUrl
                   : `https://ui-avatars.com/api/?name=${encodeURIComponent(member.actorName)}&background=0284c7&color=fff&size=256&bold=true`;
 
+              const actorSlug =
+                member.actorSlug ||
+                member.actorName
+                  .normalize('NFKD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/(^-|-$)+/g, '');
+
               return (
                 <Grid item xs={12} sm={6} md={4} key={member.id}>
                   <Paper
+                    component={NextLink}
+                    href={`/voice-actors/${actorSlug}/`}
                     variant="outlined"
                     sx={{
+                      display: 'block',
+                      textDecoration: 'none',
+                      color: 'inherit',
                       p: 2,
                       height: '100%',
                       borderRadius: 2.5,
@@ -588,6 +604,17 @@ export function GameTrailersAndCast({ trailers = [], voiceCast = [], gameTitle, 
                             Notable: {member.notableWorks}
                           </Typography>
                         )}
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: 'secondary.main',
+                            fontWeight: 700,
+                            display: 'block',
+                            mt: 0.75,
+                          }}
+                        >
+                          View Biography &amp; Credits →
+                        </Typography>
                       </Box>
                     </Stack>
                   </Paper>

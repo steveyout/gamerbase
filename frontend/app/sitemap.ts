@@ -180,6 +180,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
   }));
 
+  // 6. Voice Actor Biography & Credits SEO Pages
+  let voiceActorRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const vaRes = await fetch(`${apiUrl}/voice-actors?limit=500`, {
+      next: { revalidate: 86400 },
+    });
+    if (vaRes.ok) {
+      const vaData = await vaRes.json();
+      const actorsList = Array.isArray(vaData) ? vaData : vaData.data || [];
+      voiceActorRoutes = actorsList
+        .map((actor: any) => actor?.slug)
+        .filter(Boolean)
+        .map((actorSlug: string) => ({
+          url: `${baseUrl}/voice-actors/${actorSlug}/`,
+          lastModified: new Date(),
+          changeFrequency: 'weekly' as const,
+          priority: 0.7,
+        }));
+    }
+  } catch {
+    // Graceful fallback when API is offline at build time
+  }
+
   return [
     ...coreRoutes,
     ...gameRoutes,
@@ -187,5 +210,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...stutterFixRoutes,
     ...benchmarkRoutes,
     ...comparisonRoutes,
+    ...voiceActorRoutes,
   ];
 }

@@ -1,6 +1,7 @@
 import IntelContribution from '#models/intel_contribution'
 import Game from '#models/game'
 import { igdbService } from '#services/igdb_service'
+import { slugifyActorName } from '#services/voice_cast_sync_service'
 
 export interface ShaderRadar {
   status: 'Pre-cached (Smooth)' | 'Real-time JIT (Stutter Prone)' | 'Patch Fixed'
@@ -76,6 +77,7 @@ export interface GameTrailer {
 export interface VoiceCastMember {
   id: string
   actorName: string
+  actorSlug?: string
   characterName: string
   roleType: 'Lead Protagonist' | 'Main Antagonist' | 'Iconic Boss / Lore' | 'Major Supporting'
   language: string
@@ -2267,6 +2269,45 @@ export class GameIntelService {
     return []
   }
 
+  public getCuratedCreditsForActor(actorName: string): Array<{
+    gameSlug: string
+    characterName: string
+    roleType: string
+    notableWorks: string
+    avatarUrl: string
+  }> {
+    const targetLower = (actorName || '').trim().toLowerCase()
+    const targetSlug = slugifyActorName(actorName)
+    if (!targetLower && !targetSlug) return []
+
+    const matches: Array<{
+      gameSlug: string
+      characterName: string
+      roleType: string
+      notableWorks: string
+      avatarUrl: string
+    }> = []
+
+    for (const [gameSlug, intel] of Object.entries(CURATED_INTEL)) {
+      for (const member of intel.voiceCast || []) {
+        if (
+          member.actorName.trim().toLowerCase() === targetLower ||
+          (targetSlug && slugifyActorName(member.actorName) === targetSlug)
+        ) {
+          matches.push({
+            gameSlug,
+            characterName: member.characterName,
+            roleType: member.roleType,
+            notableWorks: member.notableWorks,
+            avatarUrl: member.avatarUrl,
+          })
+        }
+      }
+    }
+
+    return matches
+  }
+
   public getIntel(
     slug: string,
     _genre?: string | null,
@@ -2275,6 +2316,12 @@ export class GameIntelService {
   ): GameIntelProfile {
     const normalizedSlug = slug === 'cyberpunk-2077' ? 'cyberpunk-2077-phantom-liberty' : slug
     const curated = CURATED_INTEL[normalizedSlug] || CURATED_INTEL[slug]
+
+    const attachActorSlugs = (members: VoiceCastMember[]) =>
+      members.map((m) => ({
+        ...m,
+        actorSlug: m.actorSlug || slugifyActorName(m.actorName),
+      }))
 
     if (!isPc) {
       return {
@@ -2287,7 +2334,7 @@ export class GameIntelService {
         pcFeatures: null,
         portHealth: null,
         trailers: curated?.trailers || [],
-        voiceCast: curated?.voiceCast || [],
+        voiceCast: attachActorSlugs(curated?.voiceCast || []),
       }
     }
 
@@ -2303,7 +2350,7 @@ export class GameIntelService {
         portHealth:
           curated.portHealth || CURATED_PORT_HEALTH[normalizedSlug] || CURATED_PORT_HEALTH[slug] || null,
         trailers: curated.trailers || this.buildFallbackTrailers(slug),
-        voiceCast: curated.voiceCast || this.buildFallbackVoiceCast(slug),
+        voiceCast: attachActorSlugs(curated.voiceCast || this.buildFallbackVoiceCast(slug)),
       }
     }
 
@@ -2386,10 +2433,22 @@ export class GameIntelService {
         mergedTrailers.push(trailer)
       }
 
+      const mergedVoiceCast: VoiceCastMember[] = []
+      const seenCastKeys = new Set<string>()
+      for (const member of [...extraCast, ...baseIntel.voiceCast]) {
+        const key = `${member.actorName.trim().toLowerCase()}::${member.characterName.trim().toLowerCase()}`
+        if (seenCastKeys.has(key)) continue
+        seenCastKeys.add(key)
+        mergedVoiceCast.push({
+          ...member,
+          actorSlug: member.actorSlug || slugifyActorName(member.actorName),
+        })
+      }
+
       return {
         ...baseIntel,
         trailers: mergedTrailers,
-        voiceCast: [...extraCast, ...baseIntel.voiceCast],
+        voiceCast: mergedVoiceCast,
       }
     } catch {
       return baseIntel
