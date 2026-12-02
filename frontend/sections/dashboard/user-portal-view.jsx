@@ -31,10 +31,12 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Tooltip from '@mui/material/Tooltip';
 import Paper from '@mui/material/Paper';
+import Skeleton from '@mui/material/Skeleton';
 
 import { io } from 'socket.io-client';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
+import { AnimatedCounter } from 'src/components/animate/animated-counter';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
 import { fRelativeOrDate } from 'src/utils/format-time';
@@ -623,7 +625,11 @@ export function UserPortalView() {
                   CONTRIBUTOR SCORE
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: 'primary.main' }}>
-                  {rankInfo.score?.toLocaleString()}
+                  {loading ? (
+                    <Skeleton variant="text" width={64} height={42} sx={{ my: 0.5 }} />
+                  ) : (
+                    <AnimatedCounter value={Number(rankInfo.score ?? 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700 }}>
                   +50 Rep per verified crack
@@ -644,7 +650,11 @@ export function UserPortalView() {
                   CRACK VERIFICATIONS
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: '#10B981' }}>
-                  {crackSubmissions.filter((s) => s.verificationStatus === 'verified').length}
+                  {loading ? (
+                    <Skeleton variant="text" width={64} height={42} sx={{ my: 0.5 }} />
+                  ) : (
+                    <AnimatedCounter value={crackSubmissions.filter((s) => s.verificationStatus === 'verified').length} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700 }}>
                   Consensus certified
@@ -665,7 +675,11 @@ export function UserPortalView() {
                   PENDING PEER AUDITS
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: 'warning.main' }}>
-                  {crackSubmissions.filter((s) => s.verificationStatus === 'pending').length}
+                  {loading ? (
+                    <Skeleton variant="text" width={64} height={42} sx={{ my: 0.5 }} />
+                  ) : (
+                    <AnimatedCounter value={crackSubmissions.filter((s) => s.verificationStatus === 'pending').length} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                   +5 Rep per validation vote
@@ -686,7 +700,11 @@ export function UserPortalView() {
                   UNREAD ALERTS
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 900, my: 0.5, color: '#EC4899' }}>
-                  {data?.stats?.unreadNotifications ?? 0}
+                  {loading ? (
+                    <Skeleton variant="text" width={64} height={42} sx={{ my: 0.5 }} />
+                  ) : (
+                    <AnimatedCounter value={Number(data?.stats?.unreadNotifications ?? 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
                   Crack & rank notices

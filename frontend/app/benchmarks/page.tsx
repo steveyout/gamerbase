@@ -31,6 +31,7 @@ import VerifiedIcon from '@mui/icons-material/Verified'
 import AddIcon from '@mui/icons-material/Add'
 import { MainLayout } from 'src/layouts/main'
 import { AdSlot } from 'src/components/monetization/ad-slot'
+import { AnimatedCounter } from 'src/components/animate/animated-counter'
 import { api } from 'src/utils/api'
 
 interface BenchmarkRecord {
@@ -289,12 +290,21 @@ export default function BenchmarksPage() {
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
                   Median Framerate
                 </Typography>
-                <Typography variant="h3" sx={{ fontWeight: 900, color: 'primary.main', my: 0.5 }}>
-                  {avgMedian} <span style={{ fontSize: '18px', color: 'inherit' }}>FPS</span>
-                </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
-                  Across {benchmarks.length} validated community submissions
-                </Typography>
+                {loading ? (
+                  <>
+                    <Skeleton variant="text" width={110} height={52} sx={{ my: 0.5 }} />
+                    <Skeleton variant="text" width={180} height={20} />
+                  </>
+                ) : (
+                  <>
+                    <Typography variant="h3" sx={{ fontWeight: 900, color: 'primary.main', my: 0.5 }}>
+                      <AnimatedCounter value={avgMedian} /> <span style={{ fontSize: '18px', color: 'inherit' }}>FPS</span>
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
+                      Across <AnimatedCounter value={benchmarks.length} /> validated community submissions
+                    </Typography>
+                  </>
+                )}
               </CardContent>
             </Card>
           </Grid>
@@ -305,9 +315,13 @@ export default function BenchmarksPage() {
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
                   Average 1% Lows
                 </Typography>
-                <Typography variant="h3" sx={{ fontWeight: 900, color: 'success.main', my: 0.5 }}>
-                  {avg1Percent} <span style={{ fontSize: '18px', color: 'inherit' }}>FPS</span>
-                </Typography>
+                {loading ? (
+                  <Skeleton variant="text" width={110} height={52} sx={{ my: 0.5 }} />
+                ) : (
+                  <Typography variant="h3" sx={{ fontWeight: 900, color: 'success.main', my: 0.5 }}>
+                    <AnimatedCounter value={avg1Percent} /> <span style={{ fontSize: '18px', color: 'inherit' }}>FPS</span>
+                  </Typography>
+                )}
                 <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
                   Frame pacing stability & stutter index
                 </Typography>
@@ -322,7 +336,10 @@ export default function BenchmarksPage() {
                   Target Resolution Load
                 </Typography>
                 <Typography variant="h3" sx={{ fontWeight: 900, color: 'warning.main', my: 0.5 }}>
-                  {resolution === '4k' ? '85%' : resolution === '1440p' ? '70%' : '55%'}
+                  <AnimatedCounter
+                    value={resolution === '4k' ? 85 : resolution === '1440p' ? 70 : 55}
+                    suffix="%"
+                  />
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
                   GPU-bound compute weight factor

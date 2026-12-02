@@ -58,6 +58,7 @@ import { useHardwareProbe } from 'src/hooks/use-hardware-probe'
 import { estimateGameForRig } from 'src/utils/rig-compatibility'
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete'
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar'
+import { AnimatedCounter } from 'src/components/animate/animated-counter'
 
 export type CatalogStatusFilter =
   | 'all'
@@ -115,10 +116,11 @@ export function UnifiedGamesCatalog({
   const [liveNotice, setLiveNotice] = useState<string>('')
   const { hardware, openRigModal } = useHardwareProbe()
 
-  // Platform metrics counting (accurately reflects database totals: 154)
+  // Platform metrics counting
   const [queryTotal, setQueryTotal] = useState<number | null>(null)
+  const [statsLoading, setStatsLoading] = useState<boolean>(!initialPlatformStats)
   const [platformStats, setPlatformStats] = useState({
-    totalGames: initialPlatformStats?.totalGames || (initialStatus === 'all' && initialMeta?.total ? initialMeta.total : 154),
+    totalGames: initialPlatformStats?.totalGames || (initialStatus === 'all' && initialMeta?.total ? initialMeta.total : 0),
     crackedCount: initialPlatformStats?.crackedCount || 0,
     uncrackedCount: initialPlatformStats?.uncrackedCount || 0,
     drmFreeCount: initialPlatformStats?.drmFreeCount || 0,
@@ -149,7 +151,7 @@ export function UnifiedGamesCatalog({
       const res = await api.get('/platform-stats')
       if (res.data) {
         setPlatformStats({
-          totalGames: Number(res.data.totalGames || 154),
+          totalGames: Number(res.data.totalGames || 0),
           crackedCount: Number(res.data.crackedCount || res.data.totalCracks || 0),
           uncrackedCount: Number(res.data.uncrackedCount || 0),
           drmFreeCount: Number(res.data.drmFreeCount || 0),
@@ -157,6 +159,8 @@ export function UnifiedGamesCatalog({
       }
     } catch {
       // keep fallback
+    } finally {
+      setStatsLoading(false)
     }
   }, [])
 
@@ -312,7 +316,7 @@ export function UnifiedGamesCatalog({
 
   // Metrics calculations
   const metrics = useMemo(() => {
-    const total = platformStats.totalGames || 154
+    const total = platformStats.totalGames || 0
     const cracked = platformStats.crackedCount || games.filter((g) => g.crack?.status === 'cracked').length
     const uncracked = platformStats.uncrackedCount || games.filter((g) => g.crack?.status === 'uncracked').length
     const drmFree = platformStats.drmFreeCount || games.filter((g) => g.crack?.status === 'drm_free').length
@@ -484,7 +488,11 @@ export function UnifiedGamesCatalog({
                 }}
               >
                 <Typography variant="h4" sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
-                  {metrics.total}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={68} height={42} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(metrics.total || 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
                   Total Games
@@ -504,7 +512,11 @@ export function UnifiedGamesCatalog({
                 }}
               >
                 <Typography variant="h4" sx={{ fontWeight: 700, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>
-                  {metrics.cracked}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={68} height={42} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(metrics.cracked || 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
                   Cracked (Bypassed)
@@ -524,7 +536,11 @@ export function UnifiedGamesCatalog({
                 }}
               >
                 <Typography variant="h4" sx={{ fontWeight: 700, color: 'error.main', fontVariantNumeric: 'tabular-nums' }}>
-                  {metrics.uncracked}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={68} height={42} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(metrics.uncracked || 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
                   Uncracked (Active DRM)
@@ -544,7 +560,11 @@ export function UnifiedGamesCatalog({
                 }}
               >
                 <Typography variant="h4" sx={{ fontWeight: 700, color: 'info.main', fontVariantNumeric: 'tabular-nums' }}>
-                  {metrics.drmFree}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={68} height={42} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(metrics.drmFree || 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
                   DRM-Free Builds

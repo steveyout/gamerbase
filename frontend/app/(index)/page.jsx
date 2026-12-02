@@ -23,6 +23,7 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Rating from '@mui/material/Rating';
 import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
 
 import SpeedIcon from '@mui/icons-material/Speed';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
@@ -203,6 +204,7 @@ export default function HomePage() {
   const [crackFilter, setCrackFilter] = useState('all');
   const [radarTab, setRadarTab] = useState('shader');
 
+  const [statsLoading, setStatsLoading] = useState(true);
   const [platformStats, setPlatformStats] = useState({
     totalGames: 0,
     totalBenchmarks: 0,
@@ -225,7 +227,8 @@ export default function HomePage() {
       .then((res) => {
         if (res.data) setPlatformStats(res.data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setStatsLoading(false));
 
     // 2. Live featured games & distinct curated PC port notes
     api
@@ -429,7 +432,11 @@ export default function HomePage() {
                       variant="h5"
                       sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
                     >
-                      <AnimatedCounter value={Number(stat.value || 0)} />
+                      {statsLoading ? (
+                        <Skeleton variant="text" width={56} height={32} sx={{ mx: 'auto' }} />
+                      ) : (
+                        <AnimatedCounter value={Number(stat.value || 0)} />
+                      )}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                       {stat.label}

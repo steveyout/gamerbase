@@ -11,9 +11,11 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Unstable_Grid2';
+import Skeleton from '@mui/material/Skeleton';
 
 import { MainLayout } from 'src/layouts/main';
 import { Iconify } from 'src/components/iconify';
+import { AnimatedCounter } from 'src/components/animate/animated-counter';
 import { paths } from 'src/routes/paths';
 import { api } from 'src/utils/api';
 
@@ -56,6 +58,7 @@ const CORE_PILLARS = [
 
 export default function AboutPage() {
   const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -66,7 +69,10 @@ export default function AboutPage() {
           setStats(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setStatsLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -101,7 +107,11 @@ export default function AboutPage() {
             <Grid xs={6} md={3}>
               <Card sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h3" sx={{ fontWeight: 900, color: 'primary.main' }}>
-                  {(stats?.totalGames ?? 0).toLocaleString()}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={84} height={52} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(stats?.totalGames ?? 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   INDEXED PC GAMES
@@ -111,7 +121,11 @@ export default function AboutPage() {
             <Grid xs={6} md={3}>
               <Card sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h3" sx={{ fontWeight: 900, color: 'success.main' }}>
-                  {(stats?.totalBenchmarks ?? 0).toLocaleString()}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={84} height={52} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(stats?.totalBenchmarks ?? 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   BENCHMARK RUNS
@@ -121,7 +135,11 @@ export default function AboutPage() {
             <Grid xs={6} md={3}>
               <Card sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h3" sx={{ fontWeight: 900, color: 'info.main' }}>
-                  {((stats?.totalCpus ?? 0) + (stats?.totalGpus ?? 0)).toLocaleString()}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={84} height={52} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number((stats?.totalCpus ?? 0) + (stats?.totalGpus ?? 0))} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   BENCHMARKED CPUS & GPUS
@@ -131,7 +149,11 @@ export default function AboutPage() {
             <Grid xs={6} md={3}>
               <Card sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h3" sx={{ fontWeight: 900, color: 'warning.main' }}>
-                  {(stats?.totalDiscussions ?? 0).toLocaleString()}
+                  {statsLoading ? (
+                    <Skeleton variant="text" width={84} height={52} sx={{ mx: 'auto' }} />
+                  ) : (
+                    <AnimatedCounter value={Number(stats?.totalDiscussions ?? 0)} />
+                  )}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>
                   OPTIMIZATION THREADS

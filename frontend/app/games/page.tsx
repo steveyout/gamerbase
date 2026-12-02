@@ -8,18 +8,22 @@ const API_URL = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL 
 
 async function getInitialGames() {
   try {
-    const res = await fetch(`${API_URL}/games?page=1&limit=24`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return { data: [], meta: null };
-    const json = await res.json();
+    const [gamesRes, statsRes] = await Promise.all([
+      fetch(`${API_URL}/games?page=1&limit=24`, { next: { revalidate: 60 } }),
+      fetch(`${API_URL}/platform-stats`, { next: { revalidate: 60 } }),
+    ]);
+
+    const json = gamesRes.ok ? await gamesRes.json() : null;
+    const statsJson = statsRes.ok ? await statsRes.json() : null;
+
     return {
-      data: json.data || (Array.isArray(json) ? json : []),
-      meta: json.meta || null,
+      data: json?.data || (Array.isArray(json) ? json : []),
+      meta: json?.meta || null,
+      stats: statsJson || null,
     };
   } catch (error) {
     console.error('Failed to load initial games catalog:', error);
-    return { data: [], meta: null };
+    return { data: [], meta: null, stats: null };
   }
 }
 
@@ -40,7 +44,7 @@ export const metadata = {
 };
 
 export default async function GamesCatalogPage() {
-  const { data: games, meta } = await getInitialGames();
+  const { data: games, meta, stats } = await getInitialGames();
 
   return (
     <MainLayout>
@@ -54,6 +58,7 @@ export default async function GamesCatalogPage() {
       <UnifiedGamesCatalog
         initialGames={games}
         initialMeta={meta}
+        initialPlatformStats={stats}
         initialStatus="all"
         initialView="grid"
       />
