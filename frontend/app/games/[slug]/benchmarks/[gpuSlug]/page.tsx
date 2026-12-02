@@ -186,16 +186,19 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
               </Typography>
             </Grid>
             <Grid item xs={12} md={4} sx={{ textAlign: { md: 'right' } }}>
-              <Button
-                variant="contained"
-                size="large"
-                startIcon={<SpeedIcon />}
-                component={Link}
+              <Link
                 href={`/can-i-run-it?game=${slug}&gpu=${gpuSlug}`}
-                sx={{ fontWeight: 800, px: 3, py: 1.25 }}
+                style={{ textDecoration: 'none', display: 'inline-block' }}
               >
-                Compare With My PC
-              </Button>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<SpeedIcon />}
+                  sx={{ fontWeight: 800, px: 3, py: 1.25 }}
+                >
+                  Compare With My PC
+                </Button>
+              </Link>
             </Grid>
           </Grid>
         </Container>
@@ -328,17 +331,20 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
                       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                         {Math.round(peer.vramMb / 1024)}GB VRAM • Tier {peer.syntheticTier}
                       </Typography>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        fullWidth
-                        endIcon={<ArrowForwardIcon />}
-                        component={Link}
+                      <Link
                         href={`/games/${slug}/benchmarks/${peer.model.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                        sx={{ fontWeight: 700, fontSize: 12 }}
+                        style={{ textDecoration: 'none', display: 'block' }}
                       >
-                        Compare FPS
-                      </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          fullWidth
+                          endIcon={<ArrowForwardIcon />}
+                          sx={{ fontWeight: 700, fontSize: 12 }}
+                        >
+                          Compare FPS
+                        </Button>
+                      </Link>
                     </CardContent>
                   </Card>
                 </Grid>
