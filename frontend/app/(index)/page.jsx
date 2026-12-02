@@ -1,6 +1,7 @@
 'use client';
 
 import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
+import { AnimatedCounter } from 'src/components/animate/animated-counter';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -428,7 +429,7 @@ export default function HomePage() {
                       variant="h5"
                       sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
                     >
-                      {Number(stat.value || 0).toLocaleString()}
+                      <AnimatedCounter value={Number(stat.value || 0)} />
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                       {stat.label}
@@ -447,7 +448,7 @@ export default function HomePage() {
       </Container>
 
       {/* 2. POPULAR GAMES SECTION */}
-      <Container maxWidth="lg" sx={{ py: 6 }}>
+      <Container maxWidth="lg" sx={{ py: 6, contentVisibility: 'auto', containIntrinsicSize: 'auto 650px' }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
@@ -507,6 +508,8 @@ export default function HomePage() {
                       className="game-card-img"
                       src={getSafeGameCover(game.coverUrl, game.slug || game.title)}
                       alt={game.title}
+                      loading="lazy"
+                      decoding="async"
                       sx={{
                         width: '100%',
                         aspectRatio: { xs: '4 / 3', sm: '16 / 10' },
@@ -794,7 +797,7 @@ export default function HomePage() {
       </Container>
 
       {/* 2.2 PERSONALIZED RIG RECOMMENDATIONS */}
-      <Container maxWidth="lg" sx={{ pb: 6 }}>
+      <Container maxWidth="lg" sx={{ pb: 6, contentVisibility: 'auto', containIntrinsicSize: 'auto 500px' }}>
         <RecommendedGamesSection />
       </Container>
 
@@ -806,6 +809,8 @@ export default function HomePage() {
           borderTop: '1px solid',
           borderBottom: '1px solid',
           borderColor: 'divider',
+          contentVisibility: 'auto',
+          containIntrinsicSize: 'auto 650px',
         }}
       >
         <Container maxWidth="lg">
@@ -876,6 +881,8 @@ export default function HomePage() {
                       component="img"
                       src={getSafeGameCover(item.coverUrl, item.slug || item.title)}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       sx={{ width: 48, height: 60, borderRadius: 1.5, objectFit: 'cover' }}
                     />
                     <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -1077,7 +1084,7 @@ export default function HomePage() {
       </Box>
 
       {/* 3. COMMUNITY DISCUSSIONS & TOP CONTRIBUTORS SECTION */}
-      <Box sx={{ bgcolor: 'background.default', py: 8 }}>
+      <Box sx={{ bgcolor: 'background.default', py: 8, contentVisibility: 'auto', containIntrinsicSize: 'auto 650px' }}>
         <Container maxWidth="lg">
           <Grid container spacing={4}>
             {/* Discussions Feed */}
@@ -1387,7 +1394,7 @@ export default function HomePage() {
       </Box>
 
       {/* 4. LATEST PC GAME CRACK STATUS & DRM WATCH */}
-      <Container maxWidth="lg" sx={{ py: 8 }}>
+      <Container maxWidth="lg" sx={{ py: 8, contentVisibility: 'auto', containIntrinsicSize: 'auto 650px' }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 4 }} spacing={2}>
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
@@ -1460,6 +1467,8 @@ export default function HomePage() {
                           component="img"
                           src={row.coverUrl}
                           alt={row.title}
+                          loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = getSafeGameCover(null, row.slug || row.title);
@@ -1585,7 +1594,7 @@ export default function HomePage() {
       </Container>
 
       {/* 5. HARDWARE CALCULATORS PREVIEW */}
-      <Box sx={{ bgcolor: 'background.neutral', py: 8, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ bgcolor: 'background.neutral', py: 8, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', contentVisibility: 'auto', containIntrinsicSize: 'auto 520px' }}>
         <Container maxWidth="lg">
           <Stack spacing={1} sx={{ mb: 4, textAlign: 'center' }}>
             <Typography variant="h4" sx={{ fontWeight: 700 }}>

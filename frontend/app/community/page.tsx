@@ -825,7 +825,7 @@ export default function CommunityFeedPage() {
               <PostFeedSkeleton count={4} />
             ) : (
               <Stack spacing={2.5}>
-                {posts.map((post) => {
+                {posts.map((post, index) => {
                   const categoryMeta =
                     CATEGORY_MAP[post.category || 'performance'] || CATEGORY_MAP.performance
                   const authorSlug = toUsernameSlug(post.author)
@@ -848,6 +848,12 @@ export default function CommunityFeedPage() {
                           boxShadow: 4,
                         },
                         overflow: 'hidden',
+                        ...(index >= 2
+                          ? {
+                              contentVisibility: 'auto',
+                              containIntrinsicSize: 'auto 240px',
+                            }
+                          : {}),
                       }}
                     >
                       {/* Reddit-style Vertical Vote Column */}
@@ -1029,12 +1035,15 @@ export default function CommunityFeedPage() {
                         <Typography
                           variant="h6"
                           component={Link}
-                          href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}`}
+                          href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}/`}
                           sx={{
                             fontWeight: 800,
                             color: 'text.primary',
                             textDecoration: 'none',
-                            display: 'block',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
                             mb: 1.25,
                             lineHeight: 1.35,
                             '&:hover': { color: 'primary.main' },
@@ -1048,11 +1057,34 @@ export default function CommunityFeedPage() {
                           sx={{
                             color: 'text.secondary',
                             lineHeight: 1.6,
-                            mb: 2.5,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                            wordBreak: 'break-word',
+                            mb: (post.content || '').length > 220 ? 1 : 2.5,
                           }}
                         >
                           {post.content}
                         </Typography>
+
+                        {(post.content || '').length > 220 && (
+                          <Typography
+                            component={Link}
+                            href={`/community/${post.board?.slug || 'pc-gaming'}/${post.slug}/`}
+                            variant="caption"
+                            sx={{
+                              display: 'inline-block',
+                              fontWeight: 800,
+                              color: 'primary.main',
+                              textDecoration: 'none',
+                              mb: 2,
+                              '&:hover': { textDecoration: 'underline' },
+                            }}
+                          >
+                            Read full thread →
+                          </Typography>
+                        )}
 
                         {/* Footer Row: Gamer Profile, Helpful Reaction, Replies */}
                         <Stack

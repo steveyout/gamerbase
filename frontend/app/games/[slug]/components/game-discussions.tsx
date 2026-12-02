@@ -639,9 +639,39 @@ export function GameDiscussions({ gameSlug, gameTitle }: GameDiscussionsProps) {
                     {item.title}
                   </Typography>
                 )}
-                <Typography variant="body1" sx={{ color: 'text.secondary', lineHeight: 1.6, mb: 2.5 }}>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    color: 'text.secondary',
+                    lineHeight: 1.6,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 3,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    wordBreak: 'break-word',
+                    mb: (item.content || '').length > 220 && item.slug ? 1 : 2.5,
+                  }}
+                >
                   {item.content}
                 </Typography>
+
+                {(item.content || '').length > 220 && item.slug && (
+                  <Typography
+                    component={Link}
+                    href={`/community/${item.board?.slug || 'pc-gaming'}/${item.slug}/`}
+                    variant="caption"
+                    sx={{
+                      display: 'inline-block',
+                      fontWeight: 800,
+                      color: 'primary.main',
+                      textDecoration: 'none',
+                      mb: 2,
+                      '&:hover': { textDecoration: 'underline' },
+                    }}
+                  >
+                    Read full thread →
+                  </Typography>
+                )}
 
                 {/* Footer Deck: Author Karma, Gamer Rank, Reactions */}
                 <Stack

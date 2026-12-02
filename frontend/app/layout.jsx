@@ -120,6 +120,10 @@ export default async function RootLayout({ children }) {
       <head>
         <WebSiteJsonLd />
         <OrganizationJsonLd />
+        <link rel="preconnect" href="https://images.igdb.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://images.igdb.com" />
+        <link rel="dns-prefetch" href="https://thumb.wikimedia.org" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         {/* Canonical Favicon and Web App Manifest links */}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -129,12 +133,12 @@ export default async function RootLayout({ children }) {
         <meta name="application-name" content="GamerBase" />
         {/* Google Analytics (gtag.js) */}
         <Script
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           src="https://www.googletagmanager.com/gtag/js?id=G-64KBQTEWEE"
         />
         <Script
           id="google-analytics-gtag"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];

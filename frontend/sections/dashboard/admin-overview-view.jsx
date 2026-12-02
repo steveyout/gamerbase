@@ -37,6 +37,7 @@ import Skeleton from '@mui/material/Skeleton';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { Iconify } from 'src/components/iconify';
 import { Chart, useChart } from 'src/components/chart';
+import { AnimatedCounter } from 'src/components/animate/animated-counter';
 import { GameLookupAutocomplete } from 'src/components/games/game-lookup-autocomplete';
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
@@ -1489,7 +1490,18 @@ export function AdminOverviewView({ defaultTab = 'overview' }) {
                     ) : (
                       <>
                         <Typography variant="h3" sx={{ fontWeight: 900, my: 0.5, color: item.color }}>
-                          {item.value}
+                          {(() => {
+                            const strVal = String(item.value ?? '');
+                            if (/^[\d,]+$/.test(strVal)) {
+                              return (
+                                <AnimatedCounter
+                                  value={Number(strVal.replace(/,/g, ''))}
+                                  duration={650}
+                                />
+                              );
+                            }
+                            return item.value;
+                          })()}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                           {item.sub}
