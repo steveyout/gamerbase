@@ -331,8 +331,8 @@ export default class AdsAndAiScraperController {
    * GET /api/v1/admin/communications/smtp-config
    */
   public async getSmtpConfig({ response }: HttpContext) {
-    const smtpHost = process.env.SMTP_HOST || 'smtp-relay.brevo.com'
-    const smtpPort = Number(process.env.SMTP_PORT || 587)
+    const smtpHost = process.env.SMTP_HOST || '127.0.0.1'
+    const smtpPort = Number(process.env.SMTP_PORT || 25)
     const smtpUsername = process.env.SMTP_USERNAME || ''
     const mailFromAddress = process.env.MAIL_FROM_ADDRESS || 'notifications@gamerbase.co'
     const mailFromName = process.env.MAIL_FROM_NAME || 'GamerBase Notifications'
@@ -362,8 +362,8 @@ export default class AdsAndAiScraperController {
   public async updateSmtpConfig({ auth, request, response }: HttpContext) {
     const admin = auth.getUserOrFail()
 
-    const smtpHost = String(request.input('smtpHost', process.env.SMTP_HOST || 'smtp-relay.brevo.com')).trim()
-    const smtpPort = String(request.input('smtpPort', process.env.SMTP_PORT || '587')).trim()
+    const smtpHost = String(request.input('smtpHost', process.env.SMTP_HOST || '127.0.0.1')).trim()
+    const smtpPort = String(request.input('smtpPort', process.env.SMTP_PORT || '25')).trim()
     const smtpUsername = String(request.input('smtpUsername', process.env.SMTP_USERNAME || '')).trim()
     const smtpPassword = request.input('smtpPassword')
       ? String(request.input('smtpPassword')).trim()

@@ -1,6 +1,12 @@
 import env from '#start/env'
 import { defineConfig, transports } from '@adonisjs/mail'
 
+const smtpHost = env.get('SMTP_HOST') || '127.0.0.1'
+const smtpPort = Number(env.get('SMTP_PORT') || 25)
+const smtpUser = env.get('SMTP_USERNAME') || ''
+const smtpPass = env.get('SMTP_PASSWORD') || ''
+const isLocalSmtp = smtpHost === '127.0.0.1' || smtpHost === 'localhost'
+
 const mailConfig = defineConfig({
   default: env.get('MAIL_MAILER'),
 
@@ -29,14 +35,22 @@ const mailConfig = defineConfig({
    */
   mailers: {
     smtp: transports.smtp({
-      host: env.get('SMTP_HOST') || 'smtp-relay.brevo.com',
-      port: env.get('SMTP_PORT') || 587,
-      secure: false, // 587 uses STARTTLS
-      auth: {
-        type: 'login',
-        user: env.get('SMTP_USERNAME') || 'notifications@gamerbase.co',
-        pass: env.get('SMTP_PASSWORD') || '',
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      ignoreTLS: isLocalSmtp && smtpPort === 25,
+      tls: {
+        rejectUnauthorized: !isLocalSmtp,
       },
+      ...(smtpUser && smtpPass
+        ? {
+            auth: {
+              type: 'login' as const,
+              user: smtpUser,
+              pass: smtpPass,
+            },
+          }
+        : {}),
     }),
 
     brevo: transports.brevo({
