@@ -36,7 +36,7 @@ export const text = {
   }),
   dark: createPaletteChannel({
     primary: '#FFFFFF',
-    secondary: grey[500],
+    secondary: '#A7B4C2',
     disabled: grey[600],
   }),
 };

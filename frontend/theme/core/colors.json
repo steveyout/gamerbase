@@ -5,7 +5,7 @@
     "main": "#00A76F",
     "dark": "#007867",
     "darker": "#004B50",
-    "contrastText": "#FFFFFF"
+    "contrastText": "#0A1412"
   },
   "secondary": {
     "lighter": "#E0E7FF",
@@ -21,7 +21,7 @@
     "main": "#00B8D9",
     "dark": "#006C9C",
     "darker": "#003768",
-    "contrastText": "#FFFFFF"
+    "contrastText": "#0A1412"
   },
   "success": {
     "lighter": "#D3FCD2",
@@ -29,7 +29,7 @@
     "main": "#22C55E",
     "dark": "#118D57",
     "darker": "#065E49",
-    "contrastText": "#ffffff"
+    "contrastText": "#0A1412"
   },
   "warning": {
     "lighter": "#FFF5CC",

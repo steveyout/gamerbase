@@ -463,6 +463,7 @@ export default function HomePage() {
                   >
                     <Typography
                       variant="h5"
+                      component="div"
                       sx={{ fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
                     >
                       {statsLoading ? (
@@ -493,7 +494,7 @@ export default function HomePage() {
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <SportsEsportsIcon color="primary" />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
                 Popular Games
               </Typography>
             </Stack>
@@ -703,6 +704,7 @@ export default function HomePage() {
                     </Typography>
                     <Typography
                       variant="h6"
+                      component="h3"
                       sx={{
                         fontWeight: 700,
                         my: 0.5,
@@ -855,7 +857,7 @@ export default function HomePage() {
       >
         <Container maxWidth="lg">
           <Stack spacing={1.5} sx={{ textAlign: 'center', mb: 5 }}>
-            <Typography variant="h3" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
+            <Typography variant="h3" component="h2" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
               PC Port &amp; Performance Notes
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 740, mx: 'auto' }}>
@@ -1134,7 +1136,7 @@ export default function HomePage() {
                 <Box>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
                     <ForumIcon color="primary" />
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
                       Recent Discussions
                     </Typography>
                   </Stack>
@@ -1223,6 +1225,8 @@ export default function HomePage() {
                     <Typography
                       variant="h6"
                       component={Link}
+                      aria-level={3}
+                      role="heading"
                       href={disc.slug ? `/community/${disc.boardSlug || 'pc-gaming'}/${disc.slug}` : '/community'}
                       className="discussion-title"
                       sx={{
@@ -1342,7 +1346,7 @@ export default function HomePage() {
               >
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
                   <EmojiEventsIcon sx={{ color: 'warning.main' }} />
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  <Typography variant="h6" component="h3" sx={{ fontWeight: 700 }}>
                     Top Contributors
                   </Typography>
                 </Stack>
@@ -1440,7 +1444,7 @@ export default function HomePage() {
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <SecurityIcon color="warning" />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
                 PC Game Crack Status &amp; DRM Watch
               </Typography>
             </Stack>
@@ -1638,7 +1642,7 @@ export default function HomePage() {
       <Box sx={{ bgcolor: 'background.neutral', py: 8, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', contentVisibility: 'auto', containIntrinsicSize: 'auto 520px' }}>
         <Container maxWidth="lg">
           <Stack spacing={1} sx={{ mb: 4, textAlign: 'center' }}>
-            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+            <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
               Hardware Calculators
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 640, mx: 'auto' }}>
@@ -1664,7 +1668,7 @@ export default function HomePage() {
                 }}
               >
                 <CalculateIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
                   Bottleneck Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
@@ -1705,7 +1709,7 @@ export default function HomePage() {
                 }}
               >
                 <BoltIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
                   PSU Wattage Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
@@ -1744,7 +1748,7 @@ export default function HomePage() {
                 }}
               >
                 <TvIcon sx={{ fontSize: 36, color: 'primary.main', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                <Typography variant="h6" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
                   Display Bandwidth Calculator
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, lineHeight: 1.6 }}>
@@ -1775,7 +1779,7 @@ export default function HomePage() {
           <Box>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
               <BarChartIcon color="primary" />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+              <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
                 Recent Benchmarks
               </Typography>
             </Stack>
@@ -1849,7 +1853,7 @@ export default function HomePage() {
         >
           <Grid container spacing={4} alignItems="center">
             <Grid item xs={12} md={8}>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+              <Typography variant="h4" component="h2" sx={{ fontWeight: 700, mb: 1 }}>
                 Save your PC specs and track your games
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', maxWidth: 600 }}>

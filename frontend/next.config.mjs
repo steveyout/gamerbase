@@ -15,6 +15,7 @@ const nextConfig = {
   turbopack: {},
   experimental: {
     agentUpgrade: 'security',
+    inlineCss: true,
     optimizePackageImports: ['@mui/material', '@mui/icons-material', '@mui/lab', 'framer-motion', 'lucide-react', 'recharts'],
   },
   images: {

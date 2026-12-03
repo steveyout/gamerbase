@@ -50,7 +50,7 @@ const LINKS = [
     children: [
       { name: 'Privacy Policy', href: paths.privacy },
       { name: 'Terms of Service', href: paths.terms },
-      { name: 'support@gamerbase.co', href: 'mailto:support@gamerbase.co' },
+      { name: 'Contact Us', href: paths.contact },
     ],
   },
 ];
@@ -98,6 +98,7 @@ export function Footer({ layoutQuery, sx }) {
 
             <Stack
               direction="row"
+              spacing={1}
               sx={{
                 mt: 3,
                 mb: 5,
@@ -113,6 +114,7 @@ export function Footer({ layoutQuery, sx }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Follow GamerBase on ${social.label || social.name}`}
+                  sx={{ width: 44, height: 44 }}
                 >
                   <SocialIcon icon={social.name} />
                 </IconButton>
@@ -131,7 +133,7 @@ export function Footer({ layoutQuery, sx }) {
               {LINKS.map((list) => (
                 <Stack
                   key={list.headline}
-                  spacing={2}
+                  spacing={1}
                   sx={{
                     width: 1,
                     alignItems: 'center',
@@ -154,6 +156,10 @@ export function Footer({ layoutQuery, sx }) {
                         color="inherit"
                         variant="body2"
                         sx={{
+                          minHeight: 40,
+                          py: 0.5,
+                          display: 'inline-flex',
+                          alignItems: 'center',
                           color: 'text.secondary',
                           transition: 'color 0.2s',
                           '&:hover': { color: 'primary.main' },

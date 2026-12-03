@@ -286,6 +286,8 @@ export function MobileBottomBar({ sx }) {
           href="/games"
           sx={{
             flex: 1,
+            minHeight: 48,
+            minWidth: 48,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -307,6 +309,8 @@ export function MobileBottomBar({ sx }) {
           href="/cracks"
           sx={{
             flex: 1,
+            minHeight: 48,
+            minWidth: 48,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -372,6 +376,8 @@ export function MobileBottomBar({ sx }) {
           href="/benchmarks"
           sx={{
             flex: 1,
+            minHeight: 48,
+            minWidth: 48,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -393,6 +399,8 @@ export function MobileBottomBar({ sx }) {
           href="/community"
           sx={{
             flex: 1,
+            minHeight: 48,
+            minWidth: 48,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
