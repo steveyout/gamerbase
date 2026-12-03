@@ -118,7 +118,7 @@ export function HardwareProbeBar() {
 
             <Box>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                <Typography variant="subtitle2" component="div" sx={{ fontWeight: 700 }}>
                   Your PC Specs
                 </Typography>
                 {hardware.isManualOverride ? (

@@ -136,7 +136,7 @@ export function RecommendedGamesSection({
         <Box>
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
             <AutoAwesomeIcon color="primary" />
-            <Typography variant={compact ? 'h5' : 'h4'} sx={{ fontWeight: 800 }}>
+            <Typography variant={compact ? 'h5' : 'h4'} component="h2" sx={{ fontWeight: 800 }}>
               {title}
             </Typography>
           </Stack>
@@ -292,7 +292,7 @@ export function RecommendedGamesSection({
                             px: { xs: 0.7, sm: 0.85 },
                             py: 0.25,
                             borderRadius: 1,
-                            bgcolor: metascore >= 75 ? '#16A34A' : metascore >= 50 ? '#CA8A04' : '#DC2626',
+                            bgcolor: metascore >= 75 ? '#15803D' : metascore >= 50 ? '#A16207' : '#B91C1C',
                             color: '#FFFFFF',
                             fontWeight: 800,
                             fontSize: { xs: 10.5, sm: 11.5 },
@@ -331,6 +331,7 @@ export function RecommendedGamesSection({
                       </Typography>
                       <Typography
                         variant="h6"
+                        component="h3"
                         sx={{
                           fontWeight: 700,
                           my: 0.5,

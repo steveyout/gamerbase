@@ -686,10 +686,10 @@ export default function HomePage() {
                             color: '#FFFFFF !important',
                             bgcolor:
                               game.metacritic >= 75
-                                ? '#16A34A'
+                                ? '#15803D'
                                 : game.metacritic >= 50
-                                  ? '#CA8A04'
-                                  : '#DC2626',
+                                  ? '#A16207'
+                                  : '#B91C1C',
                           }}
                         >
                           {game.metacritic}
@@ -928,7 +928,7 @@ export default function HomePage() {
                       sx={{ width: 48, height: 60, borderRadius: 1.5, objectFit: 'cover' }}
                     />
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap title={item.title}>
+                      <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap title={item.title}>
                         {item.title}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
@@ -1224,23 +1224,27 @@ export default function HomePage() {
 
                     <Typography
                       variant="h6"
-                      component={Link}
-                      aria-level={3}
-                      role="heading"
-                      href={disc.slug ? `/community/${disc.boardSlug || 'pc-gaming'}/${disc.slug}` : '/community'}
-                      className="discussion-title"
+                      component="h3"
                       sx={{
                         fontWeight: 700,
                         color: 'text.primary',
-                        textDecoration: 'none',
                         display: 'block',
                         mb: 2,
                         fontSize: { xs: 15.5, sm: 17.5 },
                         lineHeight: 1.35,
-                        transition: 'color 0.2s ease',
                       }}
                     >
-                      {disc.title}
+                      <Link
+                        href={disc.slug ? `/community/${disc.boardSlug || 'pc-gaming'}/${disc.slug}` : '/community'}
+                        className="discussion-title"
+                        style={{
+                          color: 'inherit',
+                          textDecoration: 'none',
+                          transition: 'color 0.2s ease',
+                        }}
+                      >
+                        {disc.title}
+                      </Link>
                     </Typography>
 
                     <Stack
@@ -1395,7 +1399,7 @@ export default function HomePage() {
                           >
                             #{c.rank}
                           </Box>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                          <Typography variant="subtitle2" component="div" sx={{ fontWeight: 700, color: 'text.primary' }}>
                             {c.name}
                           </Typography>
                         </Stack>
@@ -1630,7 +1634,7 @@ export default function HomePage() {
               endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
               component={Link}
               href="/cracks"
-              sx={{ fontWeight: 700, textTransform: 'none' }}
+              sx={{ fontWeight: 700, textTransform: 'none', minHeight: 48, py: 1 }}
             >
               View Full Crack Tracker
             </Button>
@@ -1792,7 +1796,7 @@ export default function HomePage() {
             endIcon={<ArrowForwardIcon />}
             component={Link}
             href="/benchmarks"
-            sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap' }}
+            sx={{ fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', minHeight: 48, py: 1 }}
           >
             View &amp; Submit Benchmarks
           </Button>
@@ -1802,7 +1806,7 @@ export default function HomePage() {
           {benchmarks.map((bench) => (
             <Grid item xs={12} md={4} key={bench.id || bench.game}>
               <Card variant="outlined" sx={{ p: 3, borderRadius: 2.5, bgcolor: 'background.paper', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 700, mb: 0.5 }}>
+                <Typography variant="subtitle2" component="h3" sx={{ color: 'primary.main', fontWeight: 700, mb: 0.5 }}>
                   {bench.game}
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 2 }}>
