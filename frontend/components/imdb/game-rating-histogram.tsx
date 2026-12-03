@@ -146,7 +146,7 @@ export function GameRatingHistogram({
                 },
               }}
             >
-              {myRating ? `Your Rating: ${myRating}/10 ★` : 'Rate This Game'}
+              {myRating ? `Your Rating: ${myRating}/10 ★` : 'Rate & Review'}
             </Button>
           </Stack>
         </Stack>
@@ -222,6 +222,7 @@ export function GameRatingHistogram({
                   <LinearProgress
                     variant="determinate"
                     value={item.percentage}
+                    aria-label={`${item.star} star rating share`}
                     sx={{
                       height: 10,
                       borderRadius: 5,
