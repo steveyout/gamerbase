@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 
 import Box from '@mui/material/Box';
@@ -20,11 +20,15 @@ import { SignUpButton } from '../../../components/sign-up-button';
 
 export function NavMobile({ data, open, onClose, slots, sx }) {
   const pathname = usePathname();
+  const prevPathnameRef = useRef(pathname);
   const { authenticated } = useAuthContext();
 
   useEffect(() => {
-    if (open) {
-      onClose();
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      if (open) {
+        onClose();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);

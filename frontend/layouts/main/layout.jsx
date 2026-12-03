@@ -54,9 +54,7 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
 
   return (
     <>
-      {mobileNavOpen.value && (
-        <NavMobile data={navData} open={mobileNavOpen.value} onClose={mobileNavOpen.onFalse} />
-      )}
+      <NavMobile data={navData} open={mobileNavOpen.value} onClose={mobileNavOpen.onFalse} />
 
       <LayoutSection
         /** **************************************
