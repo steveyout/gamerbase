@@ -409,6 +409,7 @@ export function GameWatchlistButton({
           <span style={{ display: 'inline-flex', verticalAlign: 'middle' }}>
             <IconButton
               size={size}
+              aria-label={isSaved ? activeCfg?.label || 'Update watchlist status' : 'Add to watchlist'}
               onClick={handleOpenMenu}
               disabled={loading}
               sx={{

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Alert from '@mui/material/Alert';
 import { useTheme } from '@mui/material/styles';
 
@@ -9,14 +10,23 @@ import { useAuthContext } from 'src/auth/hooks';
 import { allLangs } from 'src/locales';
 
 import { Main } from './main';
-import { NavMobile } from './nav/mobile';
 import { NavDesktop } from './nav/desktop';
 import { Footer } from './footer';
 import { HeaderBase } from '../core/header-base';
 import { LayoutSection } from '../core/layout-section';
 import { useNavData } from '../config-nav-main';
-import { MobileBottomBar } from '../components/mobile-bottom-bar';
-import { BackToTop } from 'src/components/animate/back-to-top';
+
+const NavMobile = dynamic(() => import('./nav/mobile').then((m) => m.NavMobile), {
+  ssr: false,
+});
+const MobileBottomBar = dynamic(
+  () => import('../components/mobile-bottom-bar').then((m) => m.MobileBottomBar),
+  { ssr: false }
+);
+const BackToTop = dynamic(
+  () => import('src/components/animate/back-to-top').then((m) => m.BackToTop),
+  { ssr: false }
+);
 
 // ----------------------------------------------------------------------
 
@@ -44,7 +54,9 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
 
   return (
     <>
-      <NavMobile data={navData} open={mobileNavOpen.value} onClose={mobileNavOpen.onFalse} />
+      {mobileNavOpen.value && (
+        <NavMobile data={navData} open={mobileNavOpen.value} onClose={mobileNavOpen.onFalse} />
+      )}
 
       <LayoutSection
         /** **************************************

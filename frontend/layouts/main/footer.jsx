@@ -112,6 +112,7 @@ export function Footer({ layoutQuery, sx }) {
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`Follow GamerBase on ${social.label || social.name}`}
                 >
                   <SocialIcon icon={social.name} />
                 </IconButton>

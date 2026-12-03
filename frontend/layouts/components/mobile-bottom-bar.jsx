@@ -254,6 +254,8 @@ export function MobileBottomBar({ sx }) {
 
       {/* Floating Pill Mobile Dock */}
       <Paper
+        component="nav"
+        aria-label="Mobile navigation"
         elevation={0}
         sx={{
           position: 'fixed',
@@ -331,8 +333,12 @@ export function MobileBottomBar({ sx }) {
           }}
         >
           <Box
+            component="button"
+            type="button"
+            aria-label="Create and contribute"
             onClick={handleFabClick}
             sx={{
+              p: 0,
               position: 'absolute',
               top: -22,
               width: 54,
@@ -432,7 +438,7 @@ export function MobileBottomBar({ sx }) {
           }}
         >
           Create & Contribute
-          <IconButton size="small" onClick={() => setActionSheetOpen(false)}>
+          <IconButton size="small" aria-label="Close create menu" onClick={() => setActionSheetOpen(false)}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>

@@ -35,6 +35,7 @@ export function LanguagePopover({ data = [], sx, ...other }) {
         whileTap="tap"
         whileHover="hover"
         variants={varHover(1.05)}
+        aria-label="Change language"
         onClick={popover.onOpen}
         sx={{
           p: 0,

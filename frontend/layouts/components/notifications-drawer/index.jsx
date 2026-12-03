@@ -148,13 +148,17 @@ export function NotificationsDrawer({ sx, ...other }) {
 
       {!!totalUnRead && (
         <Tooltip title="Mark all as read">
-          <IconButton color="primary" onClick={handleMarkAllAsRead}>
+          <IconButton
+            color="primary"
+            aria-label="Mark all notifications as read"
+            onClick={handleMarkAllAsRead}
+          >
             <Iconify icon="eva:done-all-fill" />
           </IconButton>
         </Tooltip>
       )}
 
-      <IconButton onClick={drawer.onFalse}>
+      <IconButton aria-label="Close notifications" onClick={drawer.onFalse}>
         <Iconify icon="mingcute:close-line" />
       </IconButton>
     </Stack>
@@ -220,6 +224,7 @@ export function NotificationsDrawer({ sx, ...other }) {
         whileTap="tap"
         whileHover="hover"
         variants={varHover(1.05)}
+        aria-label="Notifications"
         color={drawer.value ? 'primary' : 'default'}
         onClick={drawer.onTrue}
         sx={sx}

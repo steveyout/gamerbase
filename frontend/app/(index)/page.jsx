@@ -4,6 +4,7 @@ import { GameWatchlistButton } from 'src/components/imdb/game-watchlist-button';
 import { AnimatedCounter } from 'src/components/animate/animated-counter';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -53,8 +54,12 @@ import { useAuthContext } from 'src/auth/hooks';
 import { useHardwareProbe } from 'src/hooks/use-hardware-probe';
 import { estimateGameForRig } from 'src/utils/rig-compatibility';
 import { HardwareProbeBar } from 'src/components/hardware/hardware-probe-bar';
-import { RecommendedGamesSection } from 'src/components/games/recommended-games-section';
 import { AdSlot } from 'src/components/monetization/ad-slot';
+
+const RecommendedGamesSection = dynamic(
+  () => import('src/components/games/recommended-games-section').then((m) => m.RecommendedGamesSection),
+  { ssr: false }
+);
 import { api } from 'src/utils/api';
 import { getSafeGameCover } from 'src/utils/game-image';
 import { fRelativeOrDate } from 'src/utils/format-time';
@@ -221,19 +226,24 @@ export default function HomePage() {
   const [contributors, setContributors] = useState([]);
 
   useEffect(() => {
+    let cancelled = false;
+
     // 1. Live platform statistics
     api
       .get('/platform-stats')
       .then((res) => {
-        if (res.data) setPlatformStats(res.data);
+        if (!cancelled && res.data) setPlatformStats(res.data);
       })
       .catch(() => {})
-      .finally(() => setStatsLoading(false));
+      .finally(() => {
+        if (!cancelled) setStatsLoading(false);
+      });
 
     // 2. Live featured games & distinct curated PC port notes
     api
       .get('/games/featured')
       .then((res) => {
+        if (cancelled) return;
         const list = res.data?.featured || res.data?.data || (Array.isArray(res.data) ? res.data : []);
         const portList = Array.isArray(res.data?.portNotes) && res.data.portNotes.length > 0 ? res.data.portNotes : list;
         if (Array.isArray(list) && list.length > 0) {
@@ -247,40 +257,43 @@ export default function HomePage() {
       })
       .catch(() => {});
 
-    // 4. Live latest discussions
-    api
-      .get('/community/discussions/latest')
-      .then((res) => {
-        if (Array.isArray(res.data)) {
-          setDiscussions(
-            res.data.map((d) => ({
-              id: d.id,
-              title: d.title,
-              slug: d.slug,
-              boardSlug: d.board?.slug || 'pc-gaming',
-              channel: d.board?.name || 'PC Gaming',
-              author: d.author?.fullName || 'AnonymousGamer',
-              karma: d.author?.karma || 0,
-              rankTier: d.author?.rankTier || 'Contributor',
-              rigProfile: d.author?.hardwareProfile
-                ? `${d.author.hardwareProfile.gpuModel || 'GPU'} • ${d.author.hardwareProfile.cpuModel || 'CPU'}`
-                : null,
-              helpfulReactions: d.helpfulReactionsCount || d.score || 0,
-              comments: d.commentsCount || 0,
-              timeAgo: fRelativeOrDate(d.createdAt),
-              tag: d.isSolution ? 'Verified Solution' : 'Discussion',
-              tagColor: d.isSolution ? 'success' : 'primary',
-            }))
-          );
-        }
-      })
-      .catch(() => {});
+    // Defer below-the-fold community & benchmark fetches until browser is idle to cut mobile TBT
+    const loadSecondarySections = async () => {
+      const [discRes, leaderRes, benchRes] = await Promise.allSettled([
+        api.get('/community/discussions/latest'),
+        api.get('/community/leaderboard'),
+        api.get('/benchmarks'),
+      ]);
 
-    // 5. Live top contributors
-    api
-      .get('/community/leaderboard')
-      .then((res) => {
-        const list = res.data?.leaderboard || (Array.isArray(res.data) ? res.data : []);
+      if (cancelled) return;
+
+      if (discRes.status === 'fulfilled' && Array.isArray(discRes.value.data)) {
+        setDiscussions(
+          discRes.value.data.map((d) => ({
+            id: d.id,
+            title: d.title,
+            slug: d.slug,
+            boardSlug: d.board?.slug || 'pc-gaming',
+            channel: d.board?.name || 'PC Gaming',
+            author: d.author?.fullName || 'AnonymousGamer',
+            karma: d.author?.karma || 0,
+            rankTier: d.author?.rankTier || 'Contributor',
+            rigProfile: d.author?.hardwareProfile
+              ? `${d.author.hardwareProfile.gpuModel || 'GPU'} • ${d.author.hardwareProfile.cpuModel || 'CPU'}`
+              : null,
+            helpfulReactions: d.helpfulReactionsCount || d.score || 0,
+            comments: d.commentsCount || 0,
+            timeAgo: fRelativeOrDate(d.createdAt),
+            tag: d.isSolution ? 'Verified Solution' : 'Discussion',
+            tagColor: d.isSolution ? 'success' : 'primary',
+          }))
+        );
+      }
+
+      if (leaderRes.status === 'fulfilled') {
+        const list =
+          leaderRes.value.data?.leaderboard ||
+          (Array.isArray(leaderRes.value.data) ? leaderRes.value.data : []);
         if (Array.isArray(list)) {
           setContributors(
             list.map((c) => ({
@@ -298,14 +311,12 @@ export default function HomePage() {
             }))
           );
         }
-      })
-      .catch(() => {});
+      }
 
-    // 6. Live community benchmarks
-    api
-      .get('/benchmarks')
-      .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+      if (benchRes.status === 'fulfilled') {
+        const list = Array.isArray(benchRes.value.data)
+          ? benchRes.value.data
+          : benchRes.value.data?.data || [];
         if (Array.isArray(list)) {
           setBenchmarks(
             list.slice(0, 6).map((b) => ({
@@ -320,8 +331,30 @@ export default function HomePage() {
             }))
           );
         }
-      })
-      .catch(() => {});
+      }
+    };
+
+    let idleHandle = null;
+    let timeoutHandle = null;
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(() => {
+        loadSecondarySections();
+      }, { timeout: 1000 });
+    } else {
+      timeoutHandle = setTimeout(() => {
+        loadSecondarySections();
+      }, 150);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleHandle !== null && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -935,6 +968,7 @@ export default function HomePage() {
                             variant="determinate"
                             value={item.shaderScore}
                             color={item.shaderScore >= 85 ? 'success' : 'warning'}
+                            aria-label={`${item.title} 1% low stability`}
                             sx={{ height: 6, borderRadius: 3 }}
                           />
                         </Box>
@@ -1786,7 +1820,13 @@ export default function HomePage() {
                   </Stack>
                 </Stack>
 
-                <LinearProgress variant="determinate" value={bench.stability} color="primary" sx={{ height: 6, borderRadius: 3 }} />
+                <LinearProgress
+                  variant="determinate"
+                  value={bench.stability}
+                  color="primary"
+                  aria-label={`${bench.game} frame stability`}
+                  sx={{ height: 6, borderRadius: 3 }}
+                />
               </Card>
             </Grid>
           ))}

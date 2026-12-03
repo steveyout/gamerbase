@@ -38,6 +38,7 @@ export function AccountButton({ open, photoURL, displayName, sx, ...other }) {
       whileTap="tap"
       whileHover="hover"
       variants={varHover(1.05)}
+      aria-label="Account menu"
       sx={{ p: 0, ...sx }}
       {...other}
     >

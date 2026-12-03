@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton';
 
 export function MenuButton({ sx, ...other }) {
   return (
-    <IconButton sx={sx} {...other}>
+    <IconButton aria-label="Open navigation menu" sx={sx} {...other}>
       <SvgIcon>
         <path
           opacity="0.32"

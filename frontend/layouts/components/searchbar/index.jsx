@@ -119,7 +119,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }) {
       }}
       {...other}
     >
-      <IconButton disableRipple>
+      <IconButton disableRipple aria-label="Search games and hardware">
         {/* https://icon-sets.iconify.design/eva/search-fill/ */}
         <SvgIcon sx={{ width: 20, height: 20 }}>
           <path
