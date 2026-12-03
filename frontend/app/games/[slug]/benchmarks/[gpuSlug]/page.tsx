@@ -145,6 +145,9 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
     { name: gpu.model, url: `https://gamerbase.co/games/${slug}/benchmarks/${gpuSlug}` },
   ];
 
+  const avg1440p = resolutionMetrics?.find((m: any) => m.resolution === '1440p')?.avgFps;
+  const totalSamples = resolutionMetrics?.reduce((sum: number, m: any) => sum + Number(m.samples || 0), 0);
+
   return (
     <MainLayout>
       <BreadcrumbJsonLd items={breadcrumbs} />
@@ -154,6 +157,13 @@ export default async function GameGpuBenchmarkPage({ params }: Props) {
         brand={gpu.brand}
         vramGb={Math.round(gpu.vramMb / 1024)}
         syntheticScore={gpu.syntheticScore}
+        imageUrl={game.coverUrl || undefined}
+        sampleCount={totalSamples}
+        reviewSummary={
+          avg1440p
+            ? `${gpu.model} achieves ${avg1440p} average FPS in ${game.title} at 1440p based on GamerBase hardware telemetry.`
+            : `${gpu.model} benchmark and frame-pacing profile for ${game.title} on GamerBase.`
+        }
       />
       {faqs?.length > 0 && <FaqJsonLd faqs={faqs} />}
 

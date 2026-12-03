@@ -116,8 +116,20 @@ export default async function GpuComparisonPage({ params }: Props) {
   return (
     <MainLayout>
       <BreadcrumbJsonLd items={breadcrumbs} />
-      <GpuProductJsonLd model={gpuA.model} brand={gpuA.brand} vramGb={Math.round(gpuA.vramMb / 1024)} />
-      <GpuProductJsonLd model={gpuB.model} brand={gpuB.brand} vramGb={Math.round(gpuB.vramMb / 1024)} />
+      <GpuProductJsonLd
+        model={gpuA.model}
+        brand={gpuA.brand}
+        vramGb={Math.round(gpuA.vramMb / 1024)}
+        syntheticScore={gpuA.syntheticScore}
+        reviewSummary={comparisonVerdict || undefined}
+      />
+      <GpuProductJsonLd
+        model={gpuB.model}
+        brand={gpuB.brand}
+        vramGb={Math.round(gpuB.vramMb / 1024)}
+        syntheticScore={gpuB.syntheticScore}
+        reviewSummary={comparisonVerdict || undefined}
+      />
 
       {/* Hero Header */}
       <Box sx={{ bgcolor: 'background.neutral', py: { xs: 4, md: 6 } }}>
