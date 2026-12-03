@@ -206,7 +206,7 @@ export function AdSlot({
               >
                 {creative.badge}
               </Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#F8FAFC' }}>
+              <Typography variant="subtitle2" component="div" sx={{ fontWeight: 800, color: '#F8FAFC' }}>
                 {creative.title}
               </Typography>
             </Box>
