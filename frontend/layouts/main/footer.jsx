@@ -101,9 +101,9 @@ export function Footer({ layoutQuery, sx }) {
               spacing={1}
               sx={{
                 mt: 3,
-                mb: 5,
+                mb: 2,
                 justifyContent: 'center',
-                [theme.breakpoints.up(layoutQuery)]: { mb: 0, justifyContent: 'flex-start' },
+                [theme.breakpoints.up(layoutQuery)]: { mb: 2, justifyContent: 'flex-start' },
               }}
             >
               {SOCIALS.map((social) => (
@@ -120,6 +120,31 @@ export function Footer({ layoutQuery, sx }) {
                 </IconButton>
               ))}
             </Stack>
+
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                mb: 5,
+                [theme.breakpoints.up(layoutQuery)]: { mb: 0, justifyContent: 'flex-start' },
+              }}
+            >
+              <a
+                href="https://startupfa.me/s/gamerbase?utm_source=gamerbase.co"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+              >
+                <img
+                  src="https://startupfa.me/badges/featured-badge-small.webp"
+                  alt="GamerBase - Featured on Startup Fame"
+                  width={224}
+                  height={36}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            </Box>
           </Grid>
 
           <Grid {...{ xs: 12, [layoutQuery]: 6 }}>
