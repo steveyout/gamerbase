@@ -1,8 +1,8 @@
 import env from '#start/env'
 import { defineConfig, transports } from '@adonisjs/mail'
 
-const smtpHost = env.get('SMTP_HOST') || '127.0.0.1'
-const smtpPort = Number(env.get('SMTP_PORT') || 25)
+const smtpHost = env.get('SMTP_HOST') || 'smtp-relay.brevo.com'
+const smtpPort = Number(env.get('SMTP_PORT') || 587)
 const smtpUser = env.get('SMTP_USERNAME') || ''
 const smtpPass = env.get('SMTP_PASSWORD') || ''
 const isLocalSmtp = smtpHost === '127.0.0.1' || smtpHost === 'localhost'

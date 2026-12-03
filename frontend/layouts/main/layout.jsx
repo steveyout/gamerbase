@@ -27,6 +27,10 @@ const BackToTop = dynamic(
   () => import('src/components/animate/back-to-top').then((m) => m.BackToTop),
   { ssr: false }
 );
+const FestivalEffects = dynamic(
+  () => import('src/components/seasonal/festival-effects').then((m) => m.FestivalEffects),
+  { ssr: false }
+);
 
 // ----------------------------------------------------------------------
 
@@ -124,6 +128,9 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
 
       {/* Mobile bottom navigation bar paired with top header */}
       <MobileBottomBar />
+
+      {/* Automatic seasonal festival effects (Halloween & Christmas) */}
+      <FestivalEffects />
     </>
   );
 }
