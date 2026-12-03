@@ -11,6 +11,7 @@ import Paper from '@mui/material/Paper';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
+import Alert from '@mui/material/Alert';
 
 import ShieldIcon from '@mui/icons-material/Shield';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
@@ -404,6 +405,20 @@ export function GameCrackStatusReport({
       {/* Main Content */}
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <AdSlot placement="leaderboard_top" slotId="game_crack_status_top" />
+
+        <Alert
+          severity="info"
+          sx={{
+            mb: 3,
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
+            color: 'text.secondary',
+            fontSize: 13,
+          }}
+        >
+          <strong>Informational Disclaimer:</strong> GamerBase does not host, provide, or promote any download links or pirated files. This report strictly documents public DRM protection status and PC compatibility telemetry.
+        </Alert>
 
         {/* 4 Key Telemetry Cards */}
         <Grid container spacing={2.5} sx={{ mb: 4 }}>

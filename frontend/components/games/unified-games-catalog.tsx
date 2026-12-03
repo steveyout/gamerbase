@@ -573,6 +573,22 @@ export function UnifiedGamesCatalog({
             </Grid>
           </Grid>
 
+          {trackerMode && (
+            <Alert
+              severity="info"
+              sx={{
+                mt: 2.5,
+                bgcolor: 'background.paper',
+                border: '1px solid',
+                borderColor: 'divider',
+                color: 'text.secondary',
+                fontSize: 13,
+              }}
+            >
+              <strong>Informational Only:</strong> GamerBase does not host, distribute, or promote any download links, crack files, or copyrighted software. All DRM and release entries are strictly for informational tracking.
+            </Alert>
+          )}
+
           {/* Secondary Intelligence Badges Row */}
           <Stack
             direction="row"

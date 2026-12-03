@@ -1625,9 +1625,14 @@ export default function HomePage() {
               gap: 1.5,
             }}
           >
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              Showing {filteredCracks.length} of {cracksTotal || filteredCracks.length} tracked PC releases
-            </Typography>
+            <Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
+                Showing {filteredCracks.length} of {cracksTotal || filteredCracks.length} tracked PC releases
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                Informational only — GamerBase does not host or promote any download links or copyrighted files.
+              </Typography>
+            </Box>
             <Button
               size="small"
               variant="text"

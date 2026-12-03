@@ -175,7 +175,22 @@ export function Footer({ layoutQuery, sx }) {
           </Grid>
         </Grid>
 
-        <Typography variant="body2" sx={{ mt: 10, color: 'text.secondary' }}>
+        <Box
+          sx={{
+            mt: 6,
+            p: 2,
+            borderRadius: 1.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'background.neutral',
+          }}
+        >
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.6 }}>
+            <strong>Disclaimer:</strong> GamerBase is strictly informational. We do not host, distribute, or promote any download links, crack files, or copyrighted software. All DRM, release group, and telemetry entries are published solely for PC compatibility tracking and educational reference.
+          </Typography>
+        </Box>
+
+        <Typography variant="body2" sx={{ mt: 3, color: 'text.secondary' }}>
           © 2026 GamerBase (gamerbase.co). All rights reserved.
         </Typography>
       </Container>
