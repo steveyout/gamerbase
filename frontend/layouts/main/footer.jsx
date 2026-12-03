@@ -124,9 +124,11 @@ export function Footer({ layoutQuery, sx }) {
             <Box
               sx={{
                 display: 'flex',
-                justifyContent: 'center',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 1.5,
                 mb: 5,
-                [theme.breakpoints.up(layoutQuery)]: { mb: 0, justifyContent: 'flex-start' },
+                [theme.breakpoints.up(layoutQuery)]: { mb: 0, alignItems: 'flex-start' },
               }}
             >
               <a
@@ -140,6 +142,21 @@ export function Footer({ layoutQuery, sx }) {
                   alt="GamerBase - Featured on Startup Fame"
                   width={224}
                   height={36}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+
+              <a
+                href="https://turbo0.com/item/gamerbase"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', minHeight: 54 }}
+              >
+                <img
+                  src="https://img.turbo0.com/badge-listed-light.svg"
+                  alt="Listed on Turbo0"
+                  style={{ height: 54, width: 'auto' }}
                   loading="lazy"
                   decoding="async"
                 />
