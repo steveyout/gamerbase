@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.gamerbase.mobile",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#141A21",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
