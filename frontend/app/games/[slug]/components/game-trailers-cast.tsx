@@ -518,9 +518,11 @@ export function GameTrailersAndCast({ trailers = [], voiceCast = [], gameTitle, 
           <Grid container spacing={2}>
             {castList.map((member) => {
               const displayRole = member.roleType || member.role || 'Cast Member';
-              // Use real headshot avatar URL directly; fallback to clean initial badge instead of robot Gravatar
+              // Use real headshot avatar URL directly; fallback to clean initial badge instead of robot Gravatar or stock photos
               const avatarSrc =
-                member.avatarUrl && !member.avatarUrl.includes('gravatar.com')
+                member.avatarUrl &&
+                !member.avatarUrl.includes('gravatar.com') &&
+                !member.avatarUrl.includes('images.unsplash.com')
                   ? member.avatarUrl
                   : `https://ui-avatars.com/api/?name=${encodeURIComponent(member.actorName)}&background=0284c7&color=fff&size=256&bold=true`;
 

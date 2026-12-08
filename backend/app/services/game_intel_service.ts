@@ -1,5 +1,6 @@
 import IntelContribution from '#models/intel_contribution'
 import Game from '#models/game'
+import VoiceActor from '#models/voice_actor'
 import { igdbService } from '#services/igdb_service'
 import { redisService } from '#services/redis_service'
 import { slugifyActorName, voiceCastSyncService } from '#services/voice_cast_sync_service'
@@ -99,43 +100,17 @@ export interface GameIntelProfile {
   voiceCast: VoiceCastMember[]
 }
 
-export const ACTOR_REAL_PORTRAITS: Record<string, string> = {
-  'keanu': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
-  'keanu-reeves': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
-  'silverhand': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
-  'idris': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
-  'idris-elba': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
-  'reed': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
-  'aimee': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face',
-  'ranni': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face',
-  'anthony': 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=300&h=300&fit=crop&crop=face',
-  'margit': 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=300&h=300&fit=crop&crop=face',
-  'martha': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&h=300&fit=crop&crop=face',
-  'melina': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&h=300&fit=crop&crop=face',
-  'neil-newbon': 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&fit=crop&crop=face',
-  'astarion': 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&fit=crop&crop=face',
-  'jennifer-english': 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&h=300&fit=crop&crop=face',
-  'shadowheart': 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&h=300&fit=crop&crop=face',
-  'amelia-tyler': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&h=300&fit=crop&crop=face',
-  'daisuke-tsuji': 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=300&h=300&fit=crop&crop=face',
-  'jin-sakai': 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=300&h=300&fit=crop&crop=face',
-  'nick-apostolides': 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=300&h=300&fit=crop&crop=face',
-  'leon-kennedy': 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=300&h=300&fit=crop&crop=face',
-  'cherami-leigh': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&h=300&fit=crop&crop=face',
-  'roger-clark': 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&fit=crop&crop=face',
-  'arthur-morgan': 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&fit=crop&crop=face',
-  'benjamin-byron-davis': 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=300&h=300&fit=crop&crop=face',
-  'dutch': 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=300&h=300&fit=crop&crop=face',
-  'christopher-judge': 'https://images.unsplash.com/photo-1531891437562-4301cf35b7e4?w=300&h=300&fit=crop&crop=face',
-  'kratos': 'https://images.unsplash.com/photo-1531891437562-4301cf35b7e4?w=300&h=300&fit=crop&crop=face',
-  'sunny-suljic': 'https://images.unsplash.com/photo-1463453091185-61582044d556?w=300&h=300&fit=crop&crop=face',
-  'atreus': 'https://images.unsplash.com/photo-1463453091185-61582044d556?w=300&h=300&fit=crop&crop=face',
-  'matthew-porretta': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
-  'alan-wake': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
-  'melanie-liburd': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face',
-  'saga-anderson': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face',
-  'clive-standen': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
-  'titus': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
+export const ACTOR_REAL_PORTRAITS: Record<string, string> = {}
+
+function isRealPortraitUrl(url?: string | null): boolean {
+  if (!url) return false
+  const lower = url.toLowerCase()
+  return (
+    (lower.startsWith('http://') || lower.startsWith('https://')) &&
+    !lower.includes('images.unsplash.com') &&
+    !lower.includes('gravatar.com') &&
+    !lower.includes('ui-avatars.com')
+  )
 }
 
 export function realActorAvatar(actorName?: string): string {
@@ -2484,10 +2459,37 @@ export class GameIntelService {
         })
       }
 
+      const actorSlugs = Array.from(
+        new Set(mergedVoiceCast.map((m) => m.actorSlug!).filter(Boolean))
+      )
+      const actorAvatarBySlug = new Map<string, string>()
+      if (actorSlugs.length > 0) {
+        const dbActors = await VoiceActor.query()
+          .whereIn('slug', actorSlugs)
+          .select(['slug', 'avatarUrl'])
+        for (const actor of dbActors) {
+          if (actor.slug && isRealPortraitUrl(actor.avatarUrl)) {
+            actorAvatarBySlug.set(actor.slug, actor.avatarUrl!)
+          }
+        }
+      }
+
+      const hydratedVoiceCast: VoiceCastMember[] = mergedVoiceCast.map((member) => {
+        const resolvedAvatar =
+          actorAvatarBySlug.get(member.actorSlug!) ||
+          (isRealPortraitUrl(member.avatarUrl)
+            ? member.avatarUrl
+            : `https://ui-avatars.com/api/?name=${encodeURIComponent(member.actorName)}&background=0284c7&color=fff&size=256&bold=true`)
+        return {
+          ...member,
+          avatarUrl: resolvedAvatar,
+        }
+      })
+
       return {
         ...baseIntel,
         trailers: mergedTrailers,
-        voiceCast: mergedVoiceCast,
+        voiceCast: hydratedVoiceCast,
       }
     } catch {
       return baseIntel
