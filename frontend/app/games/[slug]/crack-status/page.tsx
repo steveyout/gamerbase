@@ -14,7 +14,14 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  return buildCrackReportMetadata(slug, 'crack-status');
+  const meta = await buildCrackReportMetadata(slug, 'crack-status');
+  return {
+    ...meta,
+    robots: {
+      index: false,
+      follow: true,
+    },
+  };
 }
 
 export default async function GameCrackStatusPage({ params }: Props) {

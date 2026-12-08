@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
@@ -29,7 +29,6 @@ import { getSafeGameCover, getSafeGameBanner } from 'src/utils/game-image';
 import { getGamePlatformInfo, formatMetascore, formatCrackBadge } from 'src/utils/game-platform';
 import {
   SITE_URL,
-  SIMILAR_SITE_KEYWORDS,
   clampTitle,
   clampDescription,
   buildOpenGraphAndTwitter,
@@ -95,14 +94,10 @@ async function getGame(slug: string) {
   try {
     const cleanSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '');
     const targetUrl = `${API_URL}/games/${cleanSlug}`;
-    console.log('[getGame] Target URL:', targetUrl);
     const res = await fetch(targetUrl, {
-      cache: 'no-store',
+      next: { revalidate: 3600 },
     });
-    console.log('[getGame] Status for ' + cleanSlug + ':', res.status);
     if (!res.ok) {
-      const errText = await res.text();
-      console.log('[getGame] Error body for ' + cleanSlug + ':', errText);
       return null;
     }
     return await res.json();
@@ -119,10 +114,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: 'Game Not Found - GamerBase' };
   }
 
-  const canonicalUrl = `${SITE_URL}/games/${slug}/`;
-  const title = clampTitle(`${game.title} Specs, FPS & Crack Status`);
+  const canonicalSlug = game.slug || slug;
+  const canonicalUrl = `${SITE_URL}/games/${canonicalSlug}/`;
+  const title = clampTitle(`${game.title} System Requirements, Specs & FPS`);
   const description = clampDescription(
-    `Check if your PC can run ${game.title}. Minimum & recommended specs, FPS benchmarks, crack status, trailers, and stutter fixes.`
+    `Check if your PC can run ${game.title}. Minimum & recommended system requirements, community FPS benchmarks, DRM info, trailers, and stutter fixes.`
   );
   const coverImg = game.coverUrl || game.bannerUrl || `${SITE_URL}/icon-512.png`;
 
@@ -131,12 +127,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     keywords: [
       `${game.title} System Requirements`,
+      `${game.title} PC Specs`,
       `${game.title} Can I Run It`,
-      `${game.title} Crack Status`,
-      `${game.title} CrackWatch`,
-      `${game.title} IsItCracked`,
-      `${game.title} Benchmarks`,
-      ...SIMILAR_SITE_KEYWORDS,
+      `${game.title} FPS Benchmarks`,
+      `${game.title} Stutter Fix`,
     ],
     alternates: {
       canonical: canonicalUrl,
@@ -157,6 +151,11 @@ export default async function GameDetailPage({ params }: { params: Promise<{ slu
 
   if (!game) {
     notFound();
+  }
+
+  const normalizedSlug = decodeURIComponent(slug || '').trim().replace(/\/+$/, '');
+  if (game.slug && game.slug !== normalizedSlug) {
+    permanentRedirect(`/games/${game.slug}/`);
   }
 
   const platformInfo = getGamePlatformInfo(game);

@@ -2,21 +2,11 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.
 
 export const SIMILAR_SITE_KEYWORDS = [
   'GamerBase',
-  'CrackWatch',
-  'CrackWatch alternative',
-  'IsItCracked',
-  'GameStatus',
-  'PC Game Crack Tracker',
-  'Denuvo Crack Status',
-  'CanYouRunIt',
-  'Can I Run It',
-  'SystemRequirementsLab',
-  'PCGameBenchmark',
-  'PCGamingWiki',
-  'SteamDB',
   'PC System Requirements',
+  'Can I Run It',
   'FPS Benchmarks',
   'GPU Bottleneck Calculator',
+  'PC Game DRM Tracker',
   'PC Gaming Database',
 ];
 

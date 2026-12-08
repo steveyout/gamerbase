@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/cracks',
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
   openGraph: {
     title: 'PC Game Crack Status & Scene DRM Tracker | GamerBase',
     description:

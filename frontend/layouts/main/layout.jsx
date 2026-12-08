@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Alert from '@mui/material/Alert';
 import { useTheme } from '@mui/material/styles';
 
 import { usePathname } from 'src/routes/hooks';
@@ -85,11 +84,6 @@ export function MainLayout({ sx = undefined, data = undefined, children = null, 
               localization: true,
             }}
             slots={{
-              topArea: (
-                <Alert severity="info" sx={{ display: 'none', borderRadius: 0 }}>
-                  This is an info Alert.
-                </Alert>
-              ),
               centerArea: (
                 <NavDesktop
                   data={navData}

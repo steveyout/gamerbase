@@ -1,6 +1,5 @@
 'use client';
 
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 
 import { paths } from 'src/routes/paths';
@@ -44,11 +43,6 @@ export function AuthSplitLayout({ sx, section, children }) {
             helpLink: true,
           }}
           slots={{
-            topArea: (
-              <Alert severity="info" sx={{ display: 'none', borderRadius: 0 }}>
-                This is an info Alert.
-              </Alert>
-            ),
             rightAreaEnd: (
               <Button
                 component={RouterLink}

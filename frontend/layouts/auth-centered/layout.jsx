@@ -1,7 +1,5 @@
 'use client';
 
-import Alert from '@mui/material/Alert';
-
 import { useBoolean } from 'src/hooks/use-boolean';
 
 import { CONFIG } from 'src/config-global';
@@ -38,13 +36,6 @@ export function AuthCenteredLayout({ sx, children }) {
             menuButton: false,
             localization: false,
             notifications: false,
-          }}
-          slots={{
-            topArea: (
-              <Alert severity="info" sx={{ display: 'none', borderRadius: 0 }}>
-                This is an info Alert.
-              </Alert>
-            ),
           }}
           slotProps={{ container: { maxWidth: false } }}
           sx={{ position: { [layoutQuery]: 'fixed' } }}

@@ -15,7 +15,6 @@ const nextConfig = {
   turbopack: {},
   experimental: {
     agentUpgrade: 'security',
-    inlineCss: true,
     optimizePackageImports: ['@mui/material', '@mui/icons-material', '@mui/lab', 'framer-motion', 'lucide-react', 'recharts'],
   },
   images: {
@@ -40,6 +39,12 @@ const nextConfig = {
         source: '/icon-:size.png',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/(sitemap\\.xml|robots\\.txt)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400' },
         ],
       },
     ];

@@ -5,7 +5,6 @@ import Script from 'next/script';
 import { CONFIG } from 'src/config-global';
 import { primary } from 'src/theme/core/palette';
 import { LocalizationProvider } from 'src/locales';
-import { detectLanguage } from 'src/locales/server';
 import { I18nProvider } from 'src/locales/i18n-provider';
 import { ThemeProvider } from 'src/theme/theme-provider';
 import { getInitColorSchemeScript } from 'src/theme/color-scheme-script';
@@ -13,11 +12,9 @@ import { getInitColorSchemeScript } from 'src/theme/color-scheme-script';
 import { Snackbar } from 'src/components/snackbar';
 import { ProgressBar } from 'src/components/progress-bar';
 import { MotionLazy } from 'src/components/animate/motion-lazy';
-import { detectSettings } from 'src/components/settings/server';
 import { SettingsDrawer, defaultSettings, SettingsProvider } from 'src/components/settings';
 
 import { WebSiteJsonLd, OrganizationJsonLd } from 'src/components/seo/schema-markup';
-import { SIMILAR_SITE_KEYWORDS } from 'src/utils/seo';
 
 import { AuthProvider } from 'src/auth/context/jwt';
 import { HardwareProbeProvider } from 'src/context/hardware-probe-context';
@@ -35,16 +32,20 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gamerbase.co';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
+    default: 'GamerBase — PC Game Specs, System Requirements & FPS Benchmarks',
     template: '%s | GamerBase',
   },
   description:
-    'Check PC system requirements, compare real FPS benchmarks, and track live Denuvo & scene crack status in one place.',
+    'Check PC system requirements, compare real community FPS benchmarks, fix stutters, and track PC game DRM status in one place.',
   keywords: [
-    ...SIMILAR_SITE_KEYWORDS,
+    'GamerBase',
+    'PC Game System Requirements',
+    'Can I Run It',
+    'PC FPS Benchmarks',
+    'GPU Bottleneck Calculator',
+    'PC Game DRM Tracker',
     'Anti-Cheat Compatibility',
-    'PSU Calculator',
-    'PC Gaming Community',
+    'PC Gaming Database',
   ],
   authors: [{ name: 'GamerBase', url: SITE_URL }],
   creator: 'GamerBase',
@@ -62,9 +63,9 @@ export const metadata = {
     locale: 'en_US',
     url: `${SITE_URL}/`,
     siteName: 'GamerBase',
-    title: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
+    title: 'GamerBase — PC Game Specs, System Requirements & FPS Benchmarks',
     description:
-      'Check PC system requirements, compare FPS benchmarks, and track live PC DRM & crack status.',
+      'Check PC system requirements, compare real community FPS benchmarks, fix stutters, and track PC game DRM status in one place.',
     images: [
       {
         url: `${SITE_URL}/icon-512.png`,
@@ -76,9 +77,9 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GamerBase — PC Game Specs, Benchmarks & Crack Tracker',
+    title: 'GamerBase — PC Game Specs, System Requirements & FPS Benchmarks',
     description:
-      'Check PC specs, compare FPS benchmarks, and track live PC DRM & crack status.',
+      'Check PC system requirements, compare real community FPS benchmarks, fix stutters, and track PC game DRM status in one place.',
     images: ['/icon-512.png'],
     creator: '@GamerBaseGG',
     site: '@GamerBaseGG',
@@ -110,13 +111,9 @@ export const metadata = {
   manifest: '/site.webmanifest',
 };
 
-export default async function RootLayout({ children }) {
-  const lang = CONFIG.isStaticExport ? 'en' : await detectLanguage();
-
-  const settings = CONFIG.isStaticExport ? defaultSettings : await detectSettings();
-
+export default function RootLayout({ children }) {
   return (
-    <html lang={lang ?? 'en'} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <WebSiteJsonLd />
         <OrganizationJsonLd />
@@ -154,13 +151,13 @@ export default async function RootLayout({ children }) {
       <body>
         {getInitColorSchemeScript}
 
-        <I18nProvider lang={CONFIG.isStaticExport ? undefined : lang}>
+        <I18nProvider lang={undefined}>
           <LocalizationProvider>
             <AuthProvider>
               <HardwareProbeProvider>
                 <SettingsProvider
-                  settings={settings}
-                  caches={CONFIG.isStaticExport ? 'localStorage' : 'cookie'}
+                  settings={defaultSettings}
+                  caches="localStorage"
                 >
                   <ThemeProvider>
                     <MotionLazy>

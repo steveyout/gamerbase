@@ -5,7 +5,6 @@ import { MainLayout } from 'src/layouts/main';
 import { BreadcrumbJsonLd } from 'src/components/seo/schema-markup';
 import {
   SITE_URL,
-  SIMILAR_SITE_KEYWORDS,
   clampTitle,
   clampDescription,
   ensureTrailingSlash,
@@ -58,19 +57,18 @@ export async function generateMetadata({
     actor.biography ||
       `Explore ${actor.name}'s voice actor biography and video game credits${topRoles ? ` including ${topRoles}` : ''} on GamerBase.`
   );
+  const isThinProfile = (actor.biography || '').trim().length < 150 && (credits?.length || 0) < 2;
 
   return {
     title,
     description,
+    ...(isThinProfile ? { robots: { index: false, follow: true } } : {}),
     keywords: [
       actor.name,
       `${actor.name} voice actor`,
       `${actor.name} video games`,
       'voice actor biography',
       'video game voice cast',
-      'Behind The Voice Actors',
-      'IMDb',
-      ...SIMILAR_SITE_KEYWORDS,
     ],
     alternates: { canonical: pageUrl },
     ...buildOpenGraphAndTwitter({
